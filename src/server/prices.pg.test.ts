@@ -1,7 +1,11 @@
 // Price store contract (ADR-0064, #166) against real Postgres (PGlite + committed migrations).
 import { gunzipSync } from "node:zlib";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { FeedResult, Universe } from "@/domain/prices/universe";
+import {
+  type FeedResult,
+  UNIVERSE_KINDS,
+  type Universe,
+} from "@/domain/prices/universe";
 import { priceUniverses } from "./db/schema";
 import { migratedDb } from "./db/test-db";
 import type { Db } from "./guard";
@@ -209,7 +213,9 @@ describe("ingestAll (#167)", () => {
       () => {},
     );
     expect(results.find((r) => r.kind === "fx")?.status).toBe("stored");
-    expect(results.filter((r) => r.status === "failed")).toHaveLength(6);
+    expect(results.filter((r) => r.status === "failed")).toHaveLength(
+      UNIVERSE_KINDS.length - 1,
+    );
     expect(await rows()).toHaveLength(1);
   });
 });

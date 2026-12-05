@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { INR, isPrice } from "./price";
 
-/** One universe per instrument source, plus FX and precious metals. */
+/** One universe per instrument source, plus FX, precious metals and market indices. */
 export const UNIVERSE_KINDS = [
   "amfi",
   "nse",
@@ -15,6 +15,7 @@ export const UNIVERSE_KINDS = [
   "crypto",
   "fx",
   "metal",
+  "index",
 ] as const;
 export type UniverseKind = (typeof UNIVERSE_KINDS)[number];
 
@@ -24,7 +25,8 @@ const code = z.string().min(1).max(32);
 /**
  * The file the server serves and the client caches. `date` is the trading day the prices are
  * for; `fetchedAt` is when the server ingested them. `fx` prices are rupees per unit of the
- * currency code; `metal` prices are rupees per gram (`gold999`, `silver999`). The optional maps
+ * currency code; `metal` prices are rupees per gram (`gold999`, `silver999`); `index` prices are
+ * index points, by upper-cased index name (ADR-0079). The optional maps
  * serve the instrument picker (`names`), statement import by ISIN (`isins`, ISIN → code), and
  * codes whose own price date differs from `date`, such as a wound-up fund (`dates`).
  */
@@ -84,7 +86,10 @@ export const normaliseCode = (code: string) => code.trim().toUpperCase();
 /** The day's price for an instrument, if its universe is here and lists it. */
 export function lookup(
   universes: Universes,
-  instrument: { source: Exclude<UniverseKind, "fx" | "metal">; code: string },
+  instrument: {
+    source: Exclude<UniverseKind, "fx" | "metal" | "index">;
+    code: string;
+  },
 ): Quote | undefined {
   const u = universes[instrument.source];
   if (!u) return undefined;
