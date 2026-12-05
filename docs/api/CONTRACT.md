@@ -25,6 +25,7 @@ same contract. Every endpoint here is exercised by the shared contract test suit
 | DELETE | `/api/households/:householdId/invite` | The invitee declines their own invite |
 | PUT | `/api/blobs/:id` | Encrypted attachment upload (statements, receipts) |
 | GET | `/api/prices/universe/:kind/:date` | Public price universe, same bytes for everyone. See *Prices* below |
+| GET | `/api/prices/benchmark` | The whole Nifty 50 series, same bytes for everyone. See *Prices* below |
 
 ## Auth (ADR-0020)
 
@@ -174,7 +175,7 @@ get distinct, ordered `seq` values.
 
 ## Prices (ADR-0064, ADR-0065)
 
-`GET /api/prices/universe/:kind/:date`, `kind` one of `amfi nse bse us crypto fx metal`, `date`
+`GET /api/prices/universe/:kind/:date`, `kind` one of `amfi nse bse us crypto fx metal index` (`index`: NSE's all-indices close, [ADR-0079](../decisions/0079-nifty-index-universe.md)), `date`
 a trading day (`YYYY-MM-DD`) or `latest`. The body is the `universe` file
 (`src/domain/prices/universe.ts`). The same bytes go to every caller: the route needs a
 session, but never reads whose it is.
@@ -184,6 +185,12 @@ session, but never reads whose it is.
   when the client accepts it (plain JSON otherwise).
 - A day before today (IST) → `Cache-Control: private, max-age=31536000, immutable`. Today's
   or `latest` → `private, no-cache`; `If-None-Match` with the ETag → `304`.
+
+`GET /api/prices/benchmark` ([ADR-0080](../decisions/0080-benchmark-xirr.md)): `{ code: "NIFTY 50",
+points: [[date, level], …] }`, oldest first, every stored close (`benchmarkSeries` in
+`src/domain/insights/benchmark.ts`). No parameters, so the client never names a date. Session
+required, never read (`401` without). `404` until a close is stored. `private, no-cache`
+with an `ETag`; a matching `If-None-Match` → `304`.
 
 `GET /api/cron/prices` (staging's Vercel cron, [ADR-0066](../decisions/0066-price-ingest-schedule.md)):
 `Authorization: Bearer $CRON_SECRET` or `401`, with nothing run (also when the secret is

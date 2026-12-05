@@ -10,6 +10,7 @@ import type { Bucket } from "../records/catalogue";
 import type { SnapshotData } from "../records/snapshot";
 import type { TransactionData } from "../records/transaction";
 import { rangeStart } from "../timeline";
+import { type BenchmarkSeries, benchmarkReturn } from "./benchmark";
 import { cagr, type Flow, xirr, yearsBetween } from "./xirr";
 
 /** Money with a market-like return (§11.2): property, valuables, insurance and lending are out. */
@@ -55,8 +56,15 @@ export type ThisYear =
         growth: Paise;
         end: Paise;
       };
-      /** Money-weighted returns; `null` when they have no answer. */
-      returns: { portfolio: number | null; investments: number | null };
+      /**
+       * Money-weighted returns; `null` when they have no answer. `benchmark` is the portfolio's
+       * flows put into the index instead (ADR-0080); `null` too without enough index history.
+       */
+      returns: {
+        portfolio: number | null;
+        investments: number | null;
+        benchmark: number | null;
+      };
       /** §11.3: today's figure in the window's opening rupees. */
       real: {
         nominalGain: Paise;
@@ -146,6 +154,8 @@ export function thisYear(input: {
   legs: readonly TransactionData[];
   accounts: ReadonlyMap<string, LedgerAccount>;
   inflationBps?: number;
+  /** Index closes for the benchmark, when the device has them. */
+  benchmark?: BenchmarkSeries["points"];
 }): ThisYear {
   const { today, series, legs, accounts } = input;
   const inflationBps = input.inflationBps ?? INSIGHT_INFLATION_BPS;
@@ -172,6 +182,7 @@ export function thisYear(input: {
 
   const flowsOf = (buckets: readonly Bucket[]) =>
     bucketFlows(legs, accounts, buckets, from, to);
+  const portfolioFlows = flowsOf(PORTFOLIO_BUCKETS);
   return {
     status: "ok",
     from: open.date,
@@ -184,15 +195,18 @@ export function thisYear(input: {
       end,
     },
     returns: {
-      portfolio: returnOf(
-        open,
-        close,
-        flowsOf(PORTFOLIO_BUCKETS),
-        PORTFOLIO_BUCKETS,
-      ),
+      portfolio: returnOf(open, close, portfolioFlows, PORTFOLIO_BUCKETS),
       investments: returnOf(open, close, flowsOf(["investments"]), [
         "investments",
       ]),
+      benchmark: input.benchmark
+        ? benchmarkReturn(
+            { date: open.date, value: bucketTotal(open, PORTFOLIO_BUCKETS) },
+            portfolioFlows,
+            to,
+            input.benchmark,
+          )
+        : null,
     },
     real: {
       nominalGain,

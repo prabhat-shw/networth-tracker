@@ -21,6 +21,7 @@ import {
   Liquidity,
   MonthChanges,
 } from "./snapshot-cards";
+import { type BenchmarkState, useBenchmark } from "./use-benchmark";
 
 const pct = (r: number) =>
   `${r < 0 ? "−" : ""}${Math.abs(r * 100).toFixed(1)}%`;
@@ -51,6 +52,7 @@ function ComeBack({ readyOn }: { readyOn: string | null }) {
 export function Insights() {
   const { series, typed } = useSeries();
   const valuations = useValuations();
+  const bench = useBenchmark();
   const accounts = new Map<string, LedgerAccount>();
   const declared: { id: string; name: string; value: Paise }[] = [];
   const holdings: Holding[] = [];
@@ -83,6 +85,7 @@ export function Insights() {
     series,
     legs,
     accounts,
+    ...(bench.status === "ok" ? { benchmark: bench.points } : {}),
   });
 
   return (
@@ -94,7 +97,7 @@ export function Insights() {
         Worked out on this device from your daily check-ins and transactions.
       </p>
       <Bridge year={year} />
-      <Returns year={year} declared={declared} />
+      <Returns year={year} declared={declared} bench={bench} />
       <Real year={year} />
       <CardBoundary title="What changed this month">
         <MonthChanges series={series} today={today} />
@@ -150,9 +153,11 @@ function Bridge({ year }: { year: ThisYear }) {
 function Returns({
   year,
   declared,
+  bench,
 }: {
   year: ThisYear;
   declared: readonly { id: string; name: string; value: Paise }[];
+  bench: BenchmarkState;
 }) {
   const row = (label: string, r: number | null) => (
     <li className="flex justify-between gap-4">
@@ -172,6 +177,29 @@ function Returns({
             {row("Portfolio", year.returns.portfolio)}
             {row("Investments", year.returns.investments)}
           </ul>
+          <section
+            aria-label="Benchmark"
+            className="flex flex-col gap-1 border-t border-neutral-200 pt-2 text-sm dark:border-neutral-800"
+          >
+            <p className="flex justify-between gap-4">
+              <span>Same money in the Nifty 50</span>
+              <span className="tabular-nums font-medium">
+                {bench.status === "loading"
+                  ? "Loading…"
+                  : bench.status === "unavailable"
+                    ? "Couldn't load the index"
+                    : year.returns.benchmark === null
+                      ? "Index history doesn't reach back yet"
+                      : `${pct(year.returns.benchmark)} a year`}
+              </span>
+            </p>
+            <p className="text-xs text-neutral-500">
+              Your portfolio's opening value and every amount you added or took
+              out, put into the Nifty 50 on the same dates. This is the price
+              index, which excludes dividends (about 1.3% a year), so it
+              understates what an index fund earned.
+            </p>
+          </section>
           <p className="text-xs text-neutral-500">
             Portfolio is cash, deposits, investments and retirement. Property,
             gold, valuables and money lent are left out: their values aren't
