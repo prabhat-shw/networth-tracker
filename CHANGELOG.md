@@ -35,6 +35,12 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Insights snapshot cards (#200): four more cards on Insights. *What changed this month*
+  lists each category's move, both directions. *Data hygiene* ranks values old enough to
+  doubt by age times their share of assets, and says whether a late price feed or you should
+  fix it. *Concentration* shows employer and single-stock exposure and ranks institutions.
+  The *liquidity ladder* splits assets by how fast they become cash. A card that fails shows
+  its own alert; the rest still render.
 - Insights, this year (#199): a new Insights screen, linked from Home, answers why your
   number moved. It shows what you had about a year ago, what you added, what markets and
   interest did, and where you are today. It shows your money-weighted return (XIRR) for
