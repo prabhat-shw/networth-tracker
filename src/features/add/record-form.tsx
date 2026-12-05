@@ -14,7 +14,7 @@ import {
 import { KIND_BASE, KIND_FIELDS } from "./field-specs";
 import { fieldInputs, paiseToInput, readFields } from "./fields";
 import { FormActions } from "./form-actions";
-import { GoalTags, type Tag } from "./goal-tags";
+import { GoalTags, ruleTags, type Tag } from "./goal-tags";
 import { KindFields } from "./kind-fields";
 import {
   bpsToPercent,
@@ -58,9 +58,10 @@ export function RecordForm({
 }) {
   const sync = useHouseholdSync();
   const profiles = useMembers();
-  const goals = useGoals().flatMap((g) =>
-    g.result.status === "ok" ? [{ id: g.id, name: g.result.value.name }] : [],
+  const goalRecords = useGoals().flatMap((g) =>
+    g.result.status === "ok" ? [{ id: g.id, data: g.result.value }] : [],
   );
+  const goals = goalRecords.map((g) => ({ id: g.id, name: g.data.name }));
   const { save, remove } = useRecordWriter();
   const me = sync?.userId ?? "";
   const stored = editing?.data ?? {};
@@ -89,12 +90,15 @@ export function RecordForm({
   });
   const storedAllocations =
     (stored.allocations as Allocation[] | undefined) ?? [];
-  const [tags, setTags] = useState<Tag[]>(() =>
-    storedAllocations.flatMap((a) =>
-      a.mode === "percent"
-        ? [{ goalId: a.goalId, input: bpsToPercent(a.bps) }]
-        : [],
-    ),
+  // `null` until the member touches the tags of an untagged record: rules fill them meanwhile.
+  const [tags, setTags] = useState<Tag[] | null>(() =>
+    storedAllocations.length === 0
+      ? null
+      : storedAllocations.flatMap((a) =>
+          a.mode === "percent"
+            ? [{ goalId: a.goalId, input: bpsToPercent(a.bps) }]
+            : [],
+        ),
   );
   const [nominees, setNominees] = useState<NomineeInput[]>(() =>
     fromStored((stored.nominees as StoredNominee[] | undefined) ?? []),
@@ -112,6 +116,12 @@ export function RecordForm({
   }));
   const goalIds = new Set(goals.map((g) => g.id));
   const kindFields = readFields(specs, inputs);
+  // Auto-tag rules (ADR-0075) pre-fill an untagged record, visibly and removably.
+  const ruled =
+    tags === null
+      ? ruleTags(option.kind, kindFields.data.instrument, goalRecords)
+      : [];
+  const shown = tags ?? ruled;
   // Priced holdings (those listed on an exchange or AMFI) carry tax lots (#26).
   const hasLots =
     option.type === "asset" && specs.some((s) => s.input === "instrument");
@@ -122,7 +132,7 @@ export function RecordForm({
     ...storedAllocations.filter(
       (a) => a.mode === "fixed" && goalIds.has(a.goalId),
     ),
-    ...tags.map((t) => ({
+    ...shown.map((t) => ({
       goalId: t.goalId,
       mode: "percent" as const,
       bps: parsePercent(t.input) ?? 0,
@@ -233,7 +243,12 @@ export function RecordForm({
       />
       {text("As of", asOf, setAsOf, { type: "date", required: true })}
       <OwnedBy me={me} people={people} shares={shares} onChange={setShares} />
-      <GoalTags goals={goals} tags={tags} onChange={setTags} />
+      <GoalTags
+        goals={goals}
+        tags={shown}
+        fromRules={ruled.length > 0}
+        onChange={setTags}
+      />
       {hasLots && (
         <Lots
           held={typeof held === "string" ? held : undefined}

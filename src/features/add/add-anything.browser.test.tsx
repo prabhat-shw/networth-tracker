@@ -208,6 +208,64 @@ describe("AddAnything", () => {
     });
   });
 
+  it("pre-fills a goal's auto-tag rule, and the member can remove it", async () => {
+    const ruled = {
+      ...retireGoal,
+      data: {
+        ...(retireGoal.data as object),
+        autoTag: { kinds: ["ppf"], instrumentCodes: [], bps: 10_000 },
+      },
+    };
+    const { sync, saved } = fakeSync([ruled]);
+    const screen = await mount(sync);
+    await screen.getByRole("button", { name: "Add" }).click();
+    await screen
+      .getByRole("button", { name: "Retirement & Small Savings" })
+      .click();
+    await screen.getByRole("button", { name: "PPF" }).click();
+    await expect
+      .element(screen.getByLabelText("Share for Retirement"))
+      .toHaveValue("100");
+    await expect
+      .element(screen.getByText(/Pre-filled by your goal rules/))
+      .toBeVisible();
+    await screen.getByLabelText("Name").fill("PPF");
+    await screen.getByLabelText("Current value ₹").fill("500000");
+    await screen.getByRole("button", { name: "Untag Retirement" }).click();
+    await expect
+      .element(screen.getByLabelText("Share for Retirement"))
+      .not.toBeInTheDocument();
+    await screen.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    expect(saved().find((r) => r.type === "asset")?.data).toMatchObject({
+      allocations: [],
+    });
+  });
+
+  it("saves a rule's tag on an edited untagged record", async () => {
+    const ruled = {
+      ...retireGoal,
+      data: {
+        ...(retireGoal.data as object),
+        autoTag: { kinds: ["fixedDeposit"], instrumentCodes: [], bps: 4000 },
+      },
+    };
+    const { sync, saved } = fakeSync([ruled, fdRecord]);
+    const screen = await mount(
+      sync,
+      <AddAnything label="Edit" editing={{ id: FD_ID, data: storedFd }} />,
+    );
+    await screen.getByRole("button", { name: "Edit" }).click();
+    await expect
+      .element(screen.getByLabelText("Share for Retirement"))
+      .toHaveValue("40");
+    await screen.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    expect(saved().find((r) => r.id === FD_ID)?.data).toMatchObject({
+      allocations: [{ goalId: RETIRE, mode: "percent", bps: 4000 }],
+    });
+  });
+
   it("edits a record in place and keeps fields the form does not show", async () => {
     const { sync, saved } = fakeSync([fdRecord]);
     const screen = await mount(

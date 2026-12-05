@@ -58,7 +58,7 @@ describe("goalData", () => {
     expect(goalData.safeParse({ ...goal, colour: 8 }).success).toBe(true);
   });
 
-  it("upgrades v1 unchanged and reads v2 with a current SIP", () => {
+  it("upgrades v1 unchanged and reads a current SIP", () => {
     expect(
       readRecord(
         { goal: GOAL_CODEC },
@@ -71,9 +71,37 @@ describe("goalData", () => {
         { goal: GOAL_CODEC },
         { type: "goal", schemaVersion: 2, data: v2 },
       ),
-    ).toEqual({ status: "ok", value: v2, upgraded: false });
+    ).toEqual({ status: "ok", value: v2, upgraded: true });
     expect(
       goalData.safeParse({ ...goal, monthlyContribution: -1 }).success,
     ).toBe(false);
+  });
+
+  it("upgrades v2 unchanged and reads v3 with an auto-tag rule", () => {
+    const v2 = { ...goal, monthlyContribution: 9_000_00 };
+    expect(
+      readRecord(
+        { goal: GOAL_CODEC },
+        { type: "goal", schemaVersion: 2, data: v2 },
+      ),
+    ).toEqual({ status: "ok", value: v2, upgraded: true });
+    const autoTag = { kinds: ["nps"], instrumentCodes: [], bps: FULL_BPS };
+    expect(
+      readRecord(
+        { goal: GOAL_CODEC },
+        { type: "goal", schemaVersion: 3, data: { ...goal, autoTag } },
+      ),
+    ).toEqual({ status: "ok", value: { ...goal, autoTag }, upgraded: false });
+  });
+
+  it("refuses an empty rule, a 0% rule and extra rule fields", () => {
+    for (const autoTag of [
+      { kinds: [], instrumentCodes: [], bps: 5000 },
+      { kinds: ["nps"], instrumentCodes: [], bps: 0 },
+      { kinds: ["nps"], instrumentCodes: [], bps: 10_001 },
+      { kinds: ["nps"], instrumentCodes: [""], bps: 5000 },
+      { kinds: ["nps"], instrumentCodes: [], bps: 5000, extra: 1 },
+    ])
+      expect(goalData.safeParse({ ...goal, autoTag }).success).toBe(false);
   });
 });

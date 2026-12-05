@@ -1,5 +1,9 @@
 "use client";
 
+import { autoTags, rulesOf } from "@/domain/goals/auto-tag";
+import type { AutoTagRule } from "@/domain/records/goal";
+import { bpsToPercent } from "./kinds";
+
 const field =
   "rounded-md border border-neutral-300 px-2 py-1 dark:border-neutral-700";
 
@@ -10,16 +14,47 @@ export interface Tag {
 }
 
 /**
+ * The tags the goals' auto-tag rules propose for a new, untagged record of this kind
+ * (ADR-0075), as form rows. `instrument` is the form's, which may not be filled in yet.
+ */
+export function ruleTags(
+  kind: string,
+  instrument: unknown,
+  goals: readonly {
+    id: string;
+    data: { priority: number; autoTag?: AutoTagRule };
+  }[],
+): Tag[] {
+  const code = (instrument as { code?: unknown } | undefined)?.code;
+  const tags = autoTags(
+    {
+      kind,
+      instrument: typeof code === "string" ? { code } : undefined,
+      allocations: [],
+    },
+    rulesOf(goals),
+  );
+  return (tags ?? []).flatMap((a) =>
+    a.mode === "percent"
+      ? [{ goalId: a.goalId, input: bpsToPercent(a.bps) }]
+      : [],
+  );
+}
+
+/**
  * "Tag to goal (optional)" (UX §4.2): earmark a percent of this record for one or more goals.
- * The allocation editor with fixed amounts and auto-tag rules is M5. Hidden with no goals.
+ * Fixed amounts are set in the allocation editor. `fromRules`: the rows were pre-filled by
+ * auto-tag rules and the member hasn't changed them yet. Hidden with no goals.
  */
 export function GoalTags({
   goals,
   tags,
+  fromRules = false,
   onChange,
 }: {
   goals: readonly { id: string; name: string }[];
   tags: readonly Tag[];
+  fromRules?: boolean;
   onChange: (next: Tag[]) => void;
 }) {
   if (goals.length === 0) return null;
@@ -54,6 +89,11 @@ export function GoalTags({
           </button>
         </div>
       ))}
+      {fromRules && (
+        <p className="text-xs text-neutral-500">
+          Pre-filled by your goal rules. Change or remove it here.
+        </p>
+      )}
       {unused.length > 0 && (
         <select
           aria-label="Tag to goal"

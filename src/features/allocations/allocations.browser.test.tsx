@@ -230,6 +230,41 @@ describe("bulk tagging", () => {
       .toHaveValue("100");
   });
 
+  it("applies goal rules to untagged accounts only after confirming", async () => {
+    const ruled = {
+      ...goal(RAINY, "Emergency"),
+      data: {
+        ...(goal(RAINY, "Emergency").data as object),
+        autoTag: { kinds: ["fixedDeposit"], instrumentCodes: [], bps: 10_000 },
+      },
+    };
+    const { sync, writes } = fake([
+      ...HOUSEHOLD.slice(0, 1),
+      ruled,
+      ...HOUSEHOLD.slice(2),
+    ]);
+    const screen = await mount(sync, <BulkTag />);
+    // SBI FD is partly tagged, so only HDFC FD is the rule's to tag.
+    await screen
+      .getByRole("button", { name: "Apply rules to 1 untagged account" })
+      .click();
+    await screen.getByRole("button", { name: "Cancel" }).click();
+    expect(writes).toHaveLength(0);
+    await screen
+      .getByRole("button", { name: "Apply rules to 1 untagged account" })
+      .click();
+    await screen.getByRole("button", { name: "Yes, tag 1" }).click();
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes[0]).toEqual(
+      expect.objectContaining({
+        id: HDFC,
+        data: expect.objectContaining({
+          allocations: [{ goalId: RAINY, mode: "percent", bps: 10_000 }],
+        }),
+      }),
+    );
+  });
+
   it("says when everything is tagged", async () => {
     const { sync } = fake([
       goal(RETIRE, "Retirement"),

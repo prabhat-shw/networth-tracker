@@ -177,6 +177,37 @@ describe("Goals", () => {
       });
   });
 
+  it("saves an auto-tag rule from the form", async () => {
+    const { sync, all } = fakeSync([goal(), fd]);
+    const screen = await mount(sync);
+    await screen.getByRole("button", { name: "Ananya's Education" }).click();
+    const dialog = screen.getByRole("dialog");
+    await dialog.getByText("Auto-tag rule (optional)").click();
+    await dialog
+      .getByRole("combobox", { name: "Add a kind to the rule" })
+      .selectOptions("ppf");
+    await dialog
+      .getByRole("combobox", { name: "Add a kind to the rule" })
+      .selectOptions("sukanyaSamriddhi");
+    await dialog
+      .getByRole("button", { name: "Remove PPF from the rule" })
+      .click();
+    await dialog
+      .getByLabelText("Instrument codes (optional)")
+      .fill("120503, 120503 infy");
+    await dialog.getByLabelText("Rule share %").fill("50");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect
+      .poll(() => all().find((r) => r.id === GOAL)?.data)
+      .toMatchObject({
+        autoTag: {
+          kinds: ["sukanyaSamriddhi"],
+          instrumentCodes: ["120503", "infy"],
+          bps: 5000,
+        },
+      });
+  });
+
   it("explains the empty state and still shows Unallocated when there is net worth", async () => {
     const screen = await mount(fakeSync([fd]).sync);
     await expect.element(screen.getByText(/No goals yet/)).toBeVisible();
