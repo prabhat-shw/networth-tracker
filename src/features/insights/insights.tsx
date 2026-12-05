@@ -11,7 +11,9 @@ import {
 import { formatINR, type Paise } from "@/domain/money";
 import { ASSET_PLACEMENT } from "@/domain/records/catalogue";
 import { istDate } from "@/domain/records/snapshot";
+import { useNetWorth } from "@/features/home/net-worth";
 import { useValuations } from "@/features/sync/typed-records";
+import { PostTaxCard } from "@/features/tax/post-tax";
 import { useSeries } from "@/features/timeline/timeline";
 import {
   Card,
@@ -53,6 +55,7 @@ export function Insights() {
   const { series, typed } = useSeries();
   const valuations = useValuations();
   const bench = useBenchmark();
+  const worth = useNetWorth();
   const accounts = new Map<string, LedgerAccount>();
   const declared: { id: string; name: string; value: Paise }[] = [];
   const holdings: Holding[] = [];
@@ -110,6 +113,14 @@ export function Insights() {
       </CardBoundary>
       <CardBoundary title="Liquidity ladder">
         <Liquidity holdings={holdings} />
+      </CardBoundary>
+      <CardBoundary title="After tax">
+        <Card title="After tax">
+          <PostTaxCard
+            estimate={worth.tax ?? null}
+            net={worth.lenses.household.net}
+          />
+        </Card>
       </CardBoundary>
     </div>
   );
