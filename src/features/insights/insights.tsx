@@ -13,6 +13,7 @@ import { ASSET_PLACEMENT } from "@/domain/records/catalogue";
 import { istDate } from "@/domain/records/snapshot";
 import { useValuations } from "@/features/sync/typed-records";
 import { useSeries } from "@/features/timeline/timeline";
+import { NomineeGaps } from "./nominee-gaps";
 import {
   Card,
   CardBoundary,
@@ -104,6 +105,9 @@ export function Insights() {
       </CardBoundary>
       <CardBoundary title="Data hygiene">
         <Hygiene holdings={holdings} today={today} />
+      </CardBoundary>
+      <CardBoundary title="Nominees">
+        <NomineeGaps holdings={holdings} />
       </CardBoundary>
       <CardBoundary title="Concentration">
         <Concentration holdings={holdings} />

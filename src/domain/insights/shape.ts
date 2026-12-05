@@ -24,6 +24,8 @@ export interface Holding {
   earmarked: Paise;
   /** `source:code` for a listed holding. */
   instrument?: string;
+  /** Set when the record names at least one nominee (#25, #31). */
+  nominated?: true;
 }
 
 /** A holding from a record and its valuation; `null` when it sits outside net worth. */
@@ -48,6 +50,7 @@ export function holdingOf(
     ...("instrument" in data
       ? { instrument: `${data.instrument.source}:${data.instrument.code}` }
       : {}),
+    ...(data.nominees?.length ? { nominated: true as const } : {}),
   };
 }
 
