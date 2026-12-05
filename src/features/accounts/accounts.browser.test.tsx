@@ -113,6 +113,33 @@ const mount = (sync: HouseholdSync) =>
   );
 
 describe("Accounts", () => {
+  it("lists one bucket from Home's composition bar, with a way back", async () => {
+    const screen = await render(
+      <SyncProvider
+        keys={{} as KeySession}
+        userId={ASHA}
+        start={() => fakeSync(HOUSEHOLD).sync}
+      >
+        <Accounts bucket="deposits" />
+      </SyncProvider>,
+    );
+    await expect
+      .element(screen.getByText(/Showing Deposits only/))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "Show all" }))
+      .toHaveAttribute("href", "/accounts");
+    await expect
+      .element(
+        screen.getByRole("table", { name: "Deposits" }).getByText("SBI FD"),
+      )
+      .toBeVisible();
+    await expect.element(screen.getByText("Amex")).not.toBeInTheDocument();
+    await expect
+      .element(screen.getByText("Foreign", { exact: true }))
+      .not.toBeInTheDocument();
+  });
+
   it("groups records by section and keeps empty sections visible", async () => {
     const screen = await mount(fakeSync(HOUSEHOLD).sync);
     const deposits = screen.getByRole("table", { name: "Deposits" });

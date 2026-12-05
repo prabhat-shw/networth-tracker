@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { formatINR } from "@/domain/money";
 import { lensAmount } from "@/domain/networth";
 import type { AssetData } from "@/domain/records/asset";
 import {
   ASSET_PLACEMENT,
+  type Bucket,
   LIABILITY_PLACEMENT,
   SECTIONS,
   type Section,
@@ -14,7 +16,7 @@ import type { ReadResult } from "@/domain/records/evolution";
 import type { LiabilityData } from "@/domain/records/liability";
 import { FORMER_MEMBER } from "@/domain/records/member";
 import { AddAnything } from "@/features/add/add-anything";
-import { optionFor } from "@/features/add/kinds";
+import { BUCKET_LABEL, optionFor } from "@/features/add/kinds";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
 import {
   showsCaption,
@@ -54,6 +56,11 @@ const sectionOf = (r: Row): Section =>
     ? ASSET_PLACEMENT[(r.data as AssetData).kind].section
     : LIABILITY_PLACEMENT[(r.data as LiabilityData).kind].section;
 
+const bucketOf = (r: Row): Bucket =>
+  r.side === "asset"
+    ? ASSET_PLACEMENT[(r.data as AssetData).kind].bucket
+    : LIABILITY_PLACEMENT[(r.data as LiabilityData).kind].bucket;
+
 const cell = "px-2 py-2 align-top";
 const wide = `${cell} hidden sm:table-cell`;
 
@@ -62,8 +69,9 @@ const wide = `${cell} hidden sm:table-cell`;
  * sections stay visible so the taxonomy is learnable; a record this build can't read is its
  * own error row and never hides the rest. Tapping a name opens its edit form (#136). Under a
  * member's lens (ADR-0071 §1) only what they own is listed, at their share (ADR-0055).
+ * `bucket` (Home's composition bar, #194) lists one bucket only, with a way back to all.
  */
-export function Accounts() {
+export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
   const me = useHouseholdSync()?.userId ?? "";
   const profiles = useMembers();
   const assets = useAssets();
@@ -112,7 +120,10 @@ export function Accounts() {
       `${r.data.name} ${r.data.institution ?? ""} ${optionFor(r.data.kind)?.label ?? ""}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   };
-  const shown = rows.filter((r) => inLens(r) && matches(r));
+  const shown = rows.filter(
+    (r) => inLens(r) && matches(r) && (!bucket || bucketOf(r) === bucket),
+  );
+  const narrowed = words.length > 0 || bucket !== undefined;
 
   return (
     <section aria-label="Accounts" className="flex w-full flex-col gap-4">
@@ -128,13 +139,21 @@ export function Accounts() {
         />
         <AddAnything />
       </div>
+      {bucket && (
+        <p className="text-sm">
+          Showing {BUCKET_LABEL[bucket]} only ·{" "}
+          <Link href="/accounts" className="underline">
+            Show all
+          </Link>
+        </p>
+      )}
       {broken.length > 0 && <BrokenRows entries={broken} />}
       {words.length > 0 && shown.length === 0 && (
         <p className="text-sm text-neutral-500">No accounts match.</p>
       )}
       {SECTIONS.map((section) => {
         const list = shown.filter((r) => sectionOf(r) === section);
-        if (words.length > 0 && list.length === 0) return null;
+        if (narrowed && list.length === 0) return null;
         const total = list.reduce((t, r) => t + worth(r), 0);
         return (
           <details key={section} open className="group">

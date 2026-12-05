@@ -20,7 +20,7 @@ import {
   timelineSeries,
 } from "@/domain/timeline";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
-import { useUniverses } from "@/features/sync/sync-provider";
+import { useHouseholdSync, useUniverses } from "@/features/sync/sync-provider";
 import { useTypedRecords } from "@/features/sync/typed-records";
 import { Breakdown, SeriesTable } from "./breakdown";
 
@@ -40,7 +40,7 @@ const SLOT_HEX = [
  * A chart slot's colour from the `--chart-N` token (dark mode included). SVG presentation
  * attributes don't take `var()`, so the value is resolved here.
  */
-function slotColour(slot: number): string {
+export function slotColour(slot: number): string {
   const css =
     typeof document === "undefined"
       ? ""
@@ -70,15 +70,19 @@ const pill =
   "rounded px-3 py-1 aria-pressed:bg-white aria-pressed:font-medium aria-pressed:shadow-sm dark:aria-pressed:bg-neutral-700";
 
 /** Today's figure and every snapshot, oldest first (ADR-0071 §2). */
-function useSeries() {
+export function useSeries() {
   const typed = useTypedRecords();
   const universes = useUniverses();
+  const me = useHouseholdSync()?.userId;
   return useMemo(() => {
     const ok = <T,>(list: { result: { status: string; value?: T } }[]) =>
       list.flatMap((e) =>
         e.result.status === "ok" ? [e.result.value as T] : [],
       );
-    const members = [...typed.profiles.keys()];
+    // The viewer has a lens ("Me") before they set a name, so their share counts today too.
+    const members = [
+      ...new Set([...(me ? [me] : []), ...typed.profiles.keys()]),
+    ];
     const live =
       typed.asset.length + typed.liability.length > 0
         ? buildSnapshot(
@@ -95,7 +99,7 @@ function useSeries() {
         : [],
     );
     return { series: timelineSeries(stamped, live), typed };
-  }, [typed, universes]);
+  }, [typed, universes, me]);
 }
 
 /**

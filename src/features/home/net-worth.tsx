@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { formatINR } from "@/domain/money";
 import {
   type AllLenses,
@@ -93,8 +93,15 @@ const ZERO: NetWorth = { assets: 0, liabilities: 0, net: 0 };
 /**
  * The Home hero (UX.md §3.2) with the ownership lens (§2.1): Me · Household · each other
  * member. The lens is the device-wide choice (ADR-0071 §1), shared with Accounts and Goals.
+ * `delta` is the month's change under the figure (#194).
  */
-export function NetWorthHero({ summary }: { summary: NetWorthSummary }) {
+export function NetWorthHero({
+  summary,
+  delta,
+}: {
+  summary: NetWorthSummary;
+  delta?: ReactNode;
+}) {
   const { id: lens } = useLens();
   const { lenses, me, others, unreadable } = summary;
   const figure =
@@ -111,20 +118,18 @@ export function NetWorthHero({ summary }: { summary: NetWorthSummary }) {
   return (
     <section
       aria-label="Net worth"
-      className="flex w-full flex-col items-center gap-3 rounded-lg border border-neutral-200 p-6 dark:border-neutral-800"
+      className="flex w-full flex-col items-center gap-2 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800"
     >
       <LensBar />
       <h2 className="text-sm text-neutral-500">{heading}</h2>
       <p className="text-4xl font-semibold tabular-nums">
         {formatINR(figure.net)}
       </p>
+      {delta}
       <p className="text-xs text-neutral-500 tabular-nums">
         Assets {formatINR(figure.assets)} · Liabilities{" "}
         {formatINR(figure.liabilities)}
       </p>
-      <Link href="/networth" className="text-sm underline">
-        See it over time
-      </Link>
       {summary.prices.asOf && (
         <PriceCaption
           asOf={summary.prices.asOf}

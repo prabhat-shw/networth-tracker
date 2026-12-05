@@ -24,6 +24,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Linked transfer** | Money moved between two of the household's own accounts (savings into an FD). Stored as two legs sharing a `transferId`, so it never counts as money added or withdrawn ([ADR-0062](../decisions/0062-linked-transfers.md)) |
 | **Liquidity** | How fast an asset becomes spendable money |
 | **NAV** | Net Asset Value — price of one mutual fund unit, published daily |
+| **Nudge** | A short card on Home pointing at something to act on: money not earmarked to a goal, a goal behind or past its date, stale prices. At most three, most important first ([ADR-0072](../decisions/0072-home-dashboard.md)) |
 | **Ownership lens** | Whose view the figures take: *Household* counts everything in full; *Me* or a named member counts only that person's share of each record (half of a 50/50 joint FD). Toggled on Home ([ADR-0055](../decisions/0055-networth-lenses-and-rounding.md), [ADR-0059](../decisions/0059-home-hero-and-sync-status.md)) |
 | **NPS** | National Pension System — market-linked retirement account |
 | **NSDL / CDSL** | The two depositories holding Indian shares electronically |
