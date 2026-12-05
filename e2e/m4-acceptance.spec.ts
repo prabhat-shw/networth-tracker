@@ -5,6 +5,7 @@
 // old, so the stale warning shows. A poisoned file is rejected at ingest and the last good one
 // keeps serving (ADR-0065). The DB scan and household isolation still hold.
 import { expect, type Page, type Request, test } from "@playwright/test";
+import { UNIVERSE_KINDS } from "@/domain/prices/universe";
 import {
   allFixtures,
   fixture,
@@ -158,7 +159,9 @@ test("M4: identical price requests, values to the paisa, stale warning, poisoned
 
     // Three-day-old files for every kind, through the real ingest.
     const stored = await ingestFixtures(allFixtures(seeded));
-    expect(stored.map((r) => r.status)).toEqual(Array(7).fill("stored"));
+    expect(stored.map((r) => r.status)).toEqual(
+      UNIVERSE_KINDS.map(() => "stored"),
+    );
 
     // A poisoned AMFI file for today (one code where there were three) is refused.
     const [poison] = await ingestFixtures([
@@ -200,7 +203,7 @@ test("M4: identical price requests, values to the paisa, stale warning, poisoned
     // Different holdings, the same requests (404s first, then the files): one per kind,
     // each a fixed URL with no query and no body.
     const distinct = (l: string[]) => [...new Set(l)].sort();
-    expect(distinct(log.a)).toHaveLength(7);
+    expect(distinct(log.a)).toHaveLength(UNIVERSE_KINDS.length);
     for (const line of distinct(log.a))
       expect(line).toMatch(/^GET \S+\/api\/prices\/universe\/[a-z]+\/latest\n/);
     for (const line of distinct(log.a)) expect(line.endsWith("\n")).toBe(true);
