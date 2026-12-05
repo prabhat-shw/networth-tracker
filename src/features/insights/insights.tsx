@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type Holding, holdingOf } from "@/domain/insights/shape";
 import {
   DECLARED_RATE_KINDS,
   type LedgerAccount,
@@ -13,9 +13,14 @@ import { ASSET_PLACEMENT } from "@/domain/records/catalogue";
 import { istDate } from "@/domain/records/snapshot";
 import { useValuations } from "@/features/sync/typed-records";
 import { useSeries } from "@/features/timeline/timeline";
-
-const cardClass =
-  "flex flex-col gap-2 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800";
+import {
+  Card,
+  CardBoundary,
+  Concentration,
+  Hygiene,
+  Liquidity,
+  MonthChanges,
+} from "./snapshot-cards";
 
 const pct = (r: number) =>
   `${r < 0 ? "−" : ""}${Math.abs(r * 100).toFixed(1)}%`;
@@ -27,15 +32,6 @@ const longDate = (d: string) =>
     month: "short",
     year: "numeric",
   });
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-label={title} className={cardClass}>
-      <h2 className="font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
 
 function ComeBack({ readyOn }: { readyOn: string | null }) {
   return (
@@ -49,17 +45,21 @@ function ComeBack({ readyOn }: { readyOn: string | null }) {
 
 /**
  * Insights, "This year" (UX.md §3.10, #199, ADR-0077): contribution vs growth, money-weighted
- * returns beside declared rates, and nominal vs real. Household figures; computed on the
- * device from snapshots and transactions.
+ * returns beside declared rates, and nominal vs real; then the snapshot cards (#200,
+ * ADR-0078). Household figures; computed on the device from snapshots and transactions.
  */
 export function Insights() {
   const { series, typed } = useSeries();
   const valuations = useValuations();
   const accounts = new Map<string, LedgerAccount>();
   const declared: { id: string; name: string; value: Paise }[] = [];
+  const holdings: Holding[] = [];
   for (const e of typed.asset) {
     if (e.result.status !== "ok") continue;
     const a = e.result.value;
+    const v = valuations.get(e.id);
+    const held = v && holdingOf(e.id, a, v);
+    if (held) holdings.push(held);
     accounts.set(e.id, {
       bucket: ASSET_PLACEMENT[a.kind].bucket,
       owners: a.owners,
@@ -77,8 +77,9 @@ export function Insights() {
   const legs = typed.transaction.flatMap((e) =>
     e.result.status === "ok" ? [e.result.value] : [],
   );
+  const today = istDate(new Date());
   const year = thisYear({
-    today: istDate(new Date()),
+    today,
     series,
     legs,
     accounts,
@@ -95,6 +96,18 @@ export function Insights() {
       <Bridge year={year} />
       <Returns year={year} declared={declared} />
       <Real year={year} />
+      <CardBoundary title="What changed this month">
+        <MonthChanges series={series} today={today} />
+      </CardBoundary>
+      <CardBoundary title="Data hygiene">
+        <Hygiene holdings={holdings} today={today} />
+      </CardBoundary>
+      <CardBoundary title="Concentration">
+        <Concentration holdings={holdings} />
+      </CardBoundary>
+      <CardBoundary title="Liquidity ladder">
+        <Liquidity holdings={holdings} />
+      </CardBoundary>
     </div>
   );
 }

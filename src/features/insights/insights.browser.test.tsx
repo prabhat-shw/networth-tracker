@@ -141,7 +141,19 @@ describe("Insights: this year", () => {
       )
       .toBeVisible();
     // A snapshot-only card still shows: declared-rate accounts need no history.
-    await expect.element(screen.getByText("Asha's PPF")).toBeVisible();
+    await expect
+      .element(
+        screen
+          .getByRole("region", { name: "Declared-rate accounts" })
+          .getByText("Asha's PPF"),
+      )
+      .toBeVisible();
+    // So do the snapshot cards that need only today's shape (#200).
+    const ladder = screen.getByRole("region", { name: "Liquidity ladder" });
+    await expect.element(ladder.getByText("Reachable today")).toBeVisible();
+    await expect
+      .element(screen.getByRole("region", { name: "Concentration" }))
+      .toBeVisible();
     expect(screen.container.textContent).not.toMatch(/NaN|Infinity/);
   });
 });

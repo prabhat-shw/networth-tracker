@@ -9,7 +9,7 @@ export default function InsightsPage() {
         <Link href="/" className="text-sm underline">
           ← Home
         </Link>
-        <h1 className="text-2xl font-semibold">Insights: this year</h1>
+        <h1 className="text-2xl font-semibold">Insights</h1>
         <Insights />
       </main>
     </AppGate>
