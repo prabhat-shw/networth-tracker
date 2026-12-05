@@ -35,6 +35,13 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Insights, this year (#199): a new Insights screen, linked from Home, answers why your
+  number moved. It shows what you had about a year ago, what you added, what markets and
+  interest did, and where you are today. It shows your money-weighted return (XIRR) for
+  your portfolio and investments, with EPF, PPF, NPS and Sukanya Samriddhi listed apart
+  because their rate is declared, not earned in a market. It also shows how much of the
+  gain was real after 8% inflation. Until you have two months of daily history, each card
+  tells you when it will be ready.
 - Transactions on an account (#198): each account in Accounts has a Transactions link.
   Record money in or out with a date and a description, or a transfer to or from another
   of your accounts, which shows on both. Editing or deleting a transfer changes both sides
