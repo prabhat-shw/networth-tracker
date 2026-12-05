@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   capital-gains tax worked out on this device from the tax lots you entered. Insights splits
   the tax by type and term. It's labelled an estimate, assumes the 30% slab, and says which
   holdings have no lots. Not tax advice.
+- Nominee gap alerts (#31): Insights lists the assets with no nominee recorded, largest
+  first, so the money your family would struggle to claim shows up top. Accounts rows show a
+  "No nominee" chip. Dismiss any one you've handled elsewhere; dismissals stay on this device.
 - Nifty 50 benchmark (#214, #215): Insights now shows what your portfolio's money would
   have earned in the Nifty 50, put in and taken out on the same dates as yours, beside your
   own return. It's the price index, which leaves out dividends, and the card says so. A year

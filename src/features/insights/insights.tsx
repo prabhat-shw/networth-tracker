@@ -15,6 +15,7 @@ import { useNetWorth } from "@/features/home/net-worth";
 import { useValuations } from "@/features/sync/typed-records";
 import { PostTaxCard } from "@/features/tax/post-tax";
 import { useSeries } from "@/features/timeline/timeline";
+import { NomineeGaps } from "./nominee-gaps";
 import {
   Card,
   CardBoundary,
@@ -107,6 +108,9 @@ export function Insights() {
       </CardBoundary>
       <CardBoundary title="Data hygiene">
         <Hygiene holdings={holdings} today={today} />
+      </CardBoundary>
+      <CardBoundary title="Nominees">
+        <NomineeGaps holdings={holdings} />
       </CardBoundary>
       <CardBoundary title="Concentration">
         <Concentration holdings={holdings} />
