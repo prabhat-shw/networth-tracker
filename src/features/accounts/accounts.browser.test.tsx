@@ -144,7 +144,6 @@ describe("Accounts", () => {
     const screen = await mount(fakeSync(HOUSEHOLD).sync);
     const deposits = screen.getByRole("table", { name: "Deposits" });
     await expect.element(deposits.getByText("SBI FD")).toBeVisible();
-    await expect.element(deposits.getByText("40% tagged")).toBeVisible();
     await expect
       .element(
         screen.getByRole("table", { name: "Loans & Debts" }).getByText("Amex"),

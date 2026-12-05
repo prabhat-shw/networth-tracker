@@ -1,15 +1,21 @@
 import Link from "next/link";
 import { BUCKETS } from "@/domain/records/catalogue";
 import { Accounts } from "@/features/accounts/accounts";
+import { BulkTag } from "@/features/allocations/bulk-tag";
 import { AppGate } from "@/features/auth/app-gate";
 
-/** `?bucket=` from Home's composition bar (#194); anything else lists every account. */
+/**
+ * `?bucket=` from Home's composition bar (#194); `?untagged=1` (with an optional `goal`) is
+ * the bulk-tagging view from Unallocated and goal detail (#196); anything else lists all.
+ */
 export default async function AccountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ bucket?: string | string[] }>;
+  searchParams: Promise<
+    Partial<Record<"bucket" | "untagged" | "goal", string | string[]>>
+  >;
 }) {
-  const { bucket } = await searchParams;
+  const { bucket, untagged, goal } = await searchParams;
   const only = BUCKETS.find((b) => b === bucket);
   return (
     <AppGate>
@@ -17,8 +23,17 @@ export default async function AccountsPage({
         <Link href="/" className="text-sm underline">
           ← Home
         </Link>
-        <h1 className="text-2xl font-semibold">Accounts</h1>
-        <Accounts bucket={only} />
+        {untagged ? (
+          <>
+            <h1 className="text-2xl font-semibold">Tag untagged money</h1>
+            <BulkTag goalId={typeof goal === "string" ? goal : undefined} />
+          </>
+        ) : (
+          <>
+            <h1 className="text-2xl font-semibold">Accounts</h1>
+            <Accounts bucket={only} />
+          </>
+        )}
       </main>
     </AppGate>
   );
