@@ -35,6 +35,11 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Transactions on an account (#198): each account in Accounts has a Transactions link.
+  Record money in or out with a date and a description, or a transfer to or from another
+  of your accounts, which shows on both. Editing or deleting a transfer changes both sides
+  together. The list is newest first. Recording a transaction doesn't change the account's
+  value; it gives returns real dates to work from.
 - Auto-tag rules (#197): give a goal a rule such as "all NPS and EPF" or "these fund codes",
   and new accounts that match arrive with the tag already filled in. You can see it on the
   form and remove it before saving. Goals' untagged view offers "Apply rules to N untagged

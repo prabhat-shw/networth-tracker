@@ -31,6 +31,7 @@ import {
   useRecordWriter,
   useValuations,
 } from "@/features/sync/typed-records";
+import { TransactionsSheet } from "@/features/transactions/transactions-sheet";
 import { ownershipBadge } from "./badge";
 
 export const SECTION_LABEL: Readonly<Record<Section, string>> = {
@@ -212,6 +213,10 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                             recordId={r.id}
                             allocations={r.data.allocations}
                             value={valued?.value ?? netWorthValue(r.data)}
+                          />
+                          <TransactionsSheet
+                            accountId={r.id}
+                            name={r.data.name}
                           />
                         </td>
                         <td className={wide}>{r.data.institution}</td>
