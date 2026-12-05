@@ -59,6 +59,9 @@ export function Home({
         <Link href="/goals" className="underline">
           Goals
         </Link>
+        <Link href="/insights" className="underline">
+          Insights
+        </Link>
         <Link href="/settings" className="underline">
           Settings
         </Link>

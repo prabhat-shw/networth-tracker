@@ -1,0 +1,147 @@
+// Insights "This year" (#199, UX.md §3.10): the three history cards and the empty state.
+import { describe, expect, it } from "vitest";
+import { render } from "vitest-browser-react";
+import type { PlainRecord } from "@/crypto/record-codec";
+import { istDate } from "@/domain/records/snapshot";
+import type { KeySession } from "@/features/lock/key-session";
+import { SyncProvider } from "@/features/sync/sync-provider";
+import type { HouseholdSync } from "@/sync/household-sync";
+import { Insights } from "./insights";
+
+const ASHA = "0a000000-0000-4000-8000-0000000000a1";
+const NO_PRICES = {};
+const LAKH = 1_00_000_00;
+const SBI = "1a000000-0000-4000-8000-0000000000a0";
+
+let n = 0;
+const record = (
+  type: string,
+  data: unknown,
+  id = `1a000000-0000-4000-8000-${String(++n).padStart(12, "0")}`,
+): PlainRecord => ({
+  id,
+  version: 1,
+  deleted: false,
+  type,
+  schemaVersion: 1,
+  data,
+  modifiedAt: "2026-10-30T00:00:00.000Z",
+  modifiedBy: ASHA,
+});
+
+const daysAgo = (d: number) => istDate(new Date(Date.now() - d * 86_400_000));
+const snapshot = (date: string, net: number) =>
+  record("snapshot", {
+    date,
+    household: { assets: net, liabilities: 0, net },
+    members: { [ASHA]: { assets: net, liabilities: 0, net } },
+    formerMembers: { assets: 0, liabilities: 0, net: 0 },
+    buckets: { cashBank: net },
+    stale: false,
+  });
+
+const common = {
+  owners: [{ memberId: ASHA, shareBps: 10_000 }],
+  includeInNetWorth: true,
+  tags: [],
+  asOf: "2026-10-30",
+  allocations: [],
+};
+const savings = record(
+  "asset",
+  {
+    ...common,
+    kind: "bankAccount",
+    accountType: "savings",
+    name: "SBI",
+    value: 12 * LAKH,
+  },
+  SBI,
+);
+const ppf = record("asset", {
+  ...common,
+  kind: "ppf",
+  name: "Asha's PPF",
+  value: 3 * LAKH,
+});
+
+const fake = (records: PlainRecord[]): HouseholdSync => ({
+  householdId: "h",
+  userId: ASHA,
+  records: () => records,
+  write: async () => ({}) as never,
+  status: () => ({ state: "synced", lastSyncedAt: null, pending: false }),
+  universes: () => NO_PRICES,
+  sync: async () => ({}) as never,
+  subscribe: () => () => {},
+  stop() {},
+});
+
+const mount = (records: PlainRecord[]) =>
+  render(
+    <SyncProvider
+      keys={{} as KeySession}
+      userId={ASHA}
+      start={() => fake(records)}
+    >
+      <Insights />
+    </SyncProvider>,
+  );
+
+describe("Insights: this year", () => {
+  it("bridges the year, solves XIRR and lists declared-rate accounts apart", async () => {
+    // A year ago ₹10 L in SBI; ₹2 L saved into it since; today SBI ₹12 L + PPF ₹3 L.
+    const screen = await mount([
+      snapshot(daysAgo(300), 10 * LAKH),
+      savings,
+      ppf,
+      record("transaction", {
+        kind: "in",
+        accountId: SBI,
+        amount: 2 * LAKH,
+        date: daysAgo(200),
+      }),
+    ]);
+    const bridge = screen.getByRole("region", {
+      name: "Contribution vs growth",
+    });
+    await expect.element(bridge.getByText("₹10,00,000")).toBeVisible();
+    await expect.element(bridge.getByText("+₹2,00,000")).toBeVisible();
+    // 15 L − 10 L − 2 L = 3 L of growth (the PPF counts as revaluation).
+    await expect.element(bridge.getByText("+₹3,00,000")).toBeVisible();
+    await expect.element(bridge.getByText("₹15,00,000")).toBeVisible();
+
+    const returns = screen.getByRole("region", {
+      name: "Money-weighted return (XIRR)",
+    });
+    await expect.element(returns.getByText(/% a year/).first()).toBeVisible();
+    await expect
+      .element(
+        returns
+          .getByRole("region", { name: "Declared-rate accounts" })
+          .getByText("Asha's PPF"),
+      )
+      .toBeVisible();
+
+    const real = screen.getByRole("region", { name: "Nominal vs real" });
+    await expect.element(real.getByText(/Of the ₹5,00,000 gain/)).toBeVisible();
+    await expect.element(real.getByText(/8% inflation/)).toBeVisible();
+    expect(screen.container.textContent).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("asks to come back later without two months of history", async () => {
+    const screen = await mount([
+      snapshot(daysAgo(20), 10 * LAKH),
+      savings,
+      ppf,
+    ]);
+    await expect
+      .element(
+        screen.getByText(/Come back once you've had a few check-ins/).first(),
+      )
+      .toBeVisible();
+    // A snapshot-only card still shows: declared-rate accounts need no history.
+    await expect.element(screen.getByText("Asha's PPF")).toBeVisible();
+    expect(screen.container.textContent).not.toMatch(/NaN|Infinity/);
+  });
+});
