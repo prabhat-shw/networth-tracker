@@ -12,6 +12,7 @@ import {
   parseCoinGecko,
 } from "@/domain/prices/crypto";
 import { parseFrankfurter } from "@/domain/prices/fx";
+import { parseIndexClose } from "@/domain/prices/indices";
 import { parseIbja } from "@/domain/prices/metal";
 import type { FeedResult, UniverseKind } from "@/domain/prices/universe";
 import { parseSpark, sparkBatches } from "@/domain/prices/us";
@@ -28,6 +29,7 @@ const HEADERS = {
 };
 
 const ymd = (date: string) => date.replaceAll("-", "");
+const dmy = (date: string) => date.split("-").reverse().join("");
 
 export const FEED_URLS = {
   amfi: "https://portal.amfiindia.com/spages/NAVAll.txt",
@@ -41,6 +43,8 @@ export const FEED_URLS = {
     `https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${COINGECKO_PER_PAGE}&page=${page}`,
   fx: "https://api.frankfurter.dev/v1/latest?base=EUR",
   metal: "https://ibjarates.com/",
+  index: (date: string) =>
+    `https://nsearchives.nseindia.com/content/indices/ind_close_all_${dmy(date)}.csv`,
 } as const;
 
 async function get(
@@ -109,7 +113,18 @@ export async function fetchBse(
   return parseBse(await res.text(), now());
 }
 
-/** One universe for `date` (IST trading day; only the bhavcopies use it). */
+/** NSE's close of every index for a trading day (ADR-0079): one public file for everyone. */
+export async function fetchIndex(
+  date: string,
+  f: Fetch = fetch,
+): Promise<FeedResult> {
+  return parseIndexClose(
+    await (await get(f, FEED_URLS.index(date))).text(),
+    now(),
+  );
+}
+
+/** One universe for `date` (IST trading day; the bhavcopies and the index file use it). */
 export function fetchUniverse(
   kind: UniverseKind,
   date: string,
@@ -130,5 +145,7 @@ export function fetchUniverse(
       return fetchFx(f);
     case "metal":
       return fetchMetal(f);
+    case "index":
+      return fetchIndex(date, f);
   }
 }

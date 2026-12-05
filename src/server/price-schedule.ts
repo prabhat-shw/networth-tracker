@@ -7,6 +7,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { UNIVERSE_KINDS } from "@/domain/prices/universe";
 import { deny } from "./guard";
+import { backfillStep } from "./price-backfill";
 import { type IngestDeps, type IngestResult, ingest } from "./prices";
 
 const IST_MS = (5 * 60 + 30) * 60 * 1000;
@@ -40,7 +41,10 @@ export function logLine(r: IngestResult): string {
   return JSON.stringify({ event: "price-ingest", ...r });
 }
 
-/** Ingests every universe for `date`, in parallel; one kind failing never stops another. */
+/**
+ * Ingests every universe for `date`, in parallel; one kind failing never stops another. Then
+ * one backfill step for the index history (ADR-0079), logged but not returned.
+ */
 export async function ingestAll(
   deps: IngestDeps,
   date: string,
@@ -50,6 +54,18 @@ export async function ingestAll(
     UNIVERSE_KINDS.map((kind) => ingest(deps, kind, date)),
   );
   for (const r of results) log(logLine(r));
+  try {
+    for (const r of await backfillStep(deps, "index", date))
+      log(JSON.stringify({ event: "price-backfill", ...r }));
+  } catch (e) {
+    log(
+      JSON.stringify({
+        event: "price-backfill",
+        status: "crashed",
+        error: (e as Error).message,
+      }),
+    );
+  }
   return results;
 }
 

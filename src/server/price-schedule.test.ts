@@ -95,9 +95,12 @@ describe("ingestAll", () => {
     );
     expect(results.map((r) => r.kind)).toEqual([...UNIVERSE_KINDS]);
     expect(results.every((r) => r.status === "failed")).toBe(true);
-    expect(lines.map((l) => JSON.parse(l).event)).toEqual(
-      UNIVERSE_KINDS.map(() => "price-ingest"),
-    );
+    // Then one backfill line: this fake has no database, so the step crashes, logged.
+    expect(lines.map((l) => JSON.parse(l).event)).toEqual([
+      ...UNIVERSE_KINDS.map(() => "price-ingest"),
+      "price-backfill",
+    ]);
+    expect(JSON.parse(lines.at(-1) ?? "").status).toBe("crashed");
   });
 });
 

@@ -4,7 +4,7 @@
  */
 import { normaliseCode, type UniverseKind, type Universes } from "./universe";
 
-export type InstrumentSource = Exclude<UniverseKind, "fx" | "metal">;
+export type InstrumentSource = Exclude<UniverseKind, "fx" | "metal" | "index">;
 
 export interface Match {
   source: InstrumentSource;
