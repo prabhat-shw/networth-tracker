@@ -10,38 +10,27 @@ import {
   type Trend,
   trend,
 } from "@/domain/dashboard";
-import { earmarks } from "@/domain/earmarks";
-import { projectGoal } from "@/domain/goals/projection";
 import { formatINR, type Paise } from "@/domain/money";
 import { netWorthValue } from "@/domain/networth";
-import { priceSummary } from "@/domain/prices/valuation";
 import { ASSET_PLACEMENT, type Bucket } from "@/domain/records/catalogue";
-import { istDate } from "@/domain/records/snapshot";
 import { BUCKET_LABEL } from "@/features/add/kinds";
-import { sources } from "@/features/goals/goals";
+import { useGoalBook } from "@/features/goals/goal-status";
 import { useLens } from "@/features/lens/lens-bar";
-import {
-  useAssets,
-  useGoals,
-  useLiabilities,
-  useValuations,
-} from "@/features/sync/typed-records";
+import { useAssets, useValuations } from "@/features/sync/typed-records";
 import { BUCKET_SLOT } from "@/features/timeline/breakdown";
 import { slotColour, useSeries } from "@/features/timeline/timeline";
 
 /**
  * Everything Home draws beside the hero (UX.md §3.2, #194), in the device's lens: the trend
- * from the snapshots plus today, composition by bucket, and the ranked nudges. Goals are
- * projected with no current SIP until goals carry one (ADR-0071 §4).
+ * from the snapshots plus today, composition by bucket, and the ranked nudges. Goals come
+ * from the Goals screen's book, so a nudge and a card never disagree (ADR-0073).
  */
 export function useOverview() {
   const { series } = useSeries();
   const { id, lens } = useLens();
   const assets = useAssets();
-  const liabilities = useLiabilities();
-  const goals = useGoals();
   const valuations = useValuations();
-  const today = istDate(new Date());
+  const book = useGoalBook();
   return useMemo(() => {
     const parts: CompositionSource[] = assets.flatMap((e) =>
       e.result.status === "ok"
@@ -56,39 +45,21 @@ export function useOverview() {
           ]
         : [],
     );
-    const readable = goals.flatMap((g) =>
-      g.result.status === "ok" ? [{ id: g.id, data: g.result.value }] : [],
-    );
-    const { byGoal, unallocated } = earmarks(
-      [
-        ...sources("asset", assets, valuations),
-        ...sources("liability", liabilities),
-      ],
-      new Set(readable.map((g) => g.id)),
-      lens,
-    );
     return {
-      trend: trend(series, id, today),
+      trend: trend(series, id, book.today),
       composition: composition(parts, lens),
       nudges: nudges({
-        unallocated,
-        goals: readable.map(({ id: goalId, data }) => ({
-          id: goalId,
-          name: data.name,
-          priority: data.priority,
-          projection: projectGoal(
-            {
-              ...data,
-              earmarked: byGoal.get(goalId) ?? 0,
-              monthlyContribution: 0,
-            },
-            today,
-          ),
+        unallocated: book.unallocated,
+        goals: book.goals.map((g) => ({
+          id: g.id,
+          name: g.data.name,
+          priority: g.data.priority,
+          projection: g.projection,
         })),
-        prices: priceSummary([...valuations.values()]),
+        prices: book.prices,
       }),
     };
-  }, [series, id, lens, assets, liabilities, goals, valuations, today]);
+  }, [series, id, lens, assets, valuations, book]);
 }
 
 const DATE = new Intl.DateTimeFormat("en-IN", {

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { FULL_BPS } from "@/domain/records/common";
 import {
   DEFAULT_INFLATION_BPS,
@@ -19,66 +19,17 @@ import { DEFAULT_RETURN_BPS, GOAL_KIND_LABEL } from "./goal-kinds";
 
 const field =
   "rounded-md border border-neutral-300 px-2 py-1 dark:border-neutral-700";
-const primary =
+export const primary =
   "rounded-md bg-neutral-900 px-3 py-2 font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900";
 const secondary =
   "rounded-md border border-neutral-300 px-3 py-2 font-medium disabled:opacity-50 dark:border-neutral-700";
 
 /**
- * Add or edit a goal (#139, ADR-0060) in the same native `<dialog>` as Add anything. The
- * target is in today's rupees; inflation starts at the kind's default (PLAN.md §1.1) and
- * changes with the kind until the member edits it. Earmarking happens on the account.
+ * The goal fields (#139, ADR-0060), inside `GoalDialog`. The target is in today's rupees;
+ * inflation starts at the kind's default (PLAN.md §1.1) and changes with the kind until the
+ * member edits it. The current SIP is optional (ADR-0071 §4). Earmarking happens on accounts.
  */
-export function GoalDialog({
-  label = "Add a goal",
-  editing,
-}: {
-  label?: string;
-  editing?: { id: string; data: GoalData };
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  const titleId = useId();
-  useEffect(() => {
-    const d = ref.current;
-    if (open && d && !d.open) d.showModal();
-    if (!open && d?.open) d.close();
-  }, [open]);
-  const close = () => setOpen(false);
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={editing ? "text-left font-medium underline" : primary}
-      >
-        {label}
-      </button>
-      <dialog
-        ref={ref}
-        aria-labelledby={titleId}
-        onClose={close}
-        className="m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-xl bg-white p-4 text-neutral-900 backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-xl dark:bg-neutral-900 dark:text-neutral-100"
-      >
-        {open && (
-          <div className="flex flex-col gap-4">
-            <header className="flex items-center gap-2">
-              <h2 id={titleId} className="flex-1 text-lg font-semibold">
-                {editing ? "Edit goal" : "New goal"}
-              </h2>
-              <button type="button" onClick={close} aria-label="Close">
-                ✕
-              </button>
-            </header>
-            <GoalForm editing={editing} onDone={close} />
-          </div>
-        )}
-      </dialog>
-    </>
-  );
-}
-
-function GoalForm({
+export function GoalForm({
   editing,
   onDone,
 }: {
@@ -95,6 +46,11 @@ function GoalForm({
     stored ? paiseToInput(stored.targetAmount) : "",
   );
   const [targetDate, setTargetDate] = useState(stored?.targetDate ?? "");
+  const [sip, setSip] = useState(
+    stored?.monthlyContribution === undefined
+      ? ""
+      : paiseToInput(stored.monthlyContribution),
+  );
   const [priority, setPriority] = useState(stored?.priority ?? 3);
   const [inflation, setInflation] = useState(
     bpsToPercent(stored?.inflationBps ?? DEFAULT_INFLATION_BPS[kind]),
@@ -132,6 +88,7 @@ function GoalForm({
     inflationBps: parsePercent(inflation) ?? undefined,
     expectedReturnBps: parsePercent(expected) ?? undefined,
     priority,
+    monthlyContribution: sip.trim() ? (parseRupees(sip) ?? -1) : undefined,
     owners: shares.map((s) => ({ memberId: s.memberId, shareBps: s.bps ?? 0 })),
     notes: notes.trim() || undefined,
   });
@@ -210,6 +167,10 @@ function GoalForm({
       {input("Target date", targetDate, setTargetDate, {
         type: "date",
         required: true,
+      })}
+      {input("Investing now ₹/month (optional)", sip, setSip, {
+        inputMode: "decimal",
+        "aria-invalid": sip.trim() !== "" && parseRupees(sip) === null,
       })}
       <label className="flex flex-col gap-1">
         Priority

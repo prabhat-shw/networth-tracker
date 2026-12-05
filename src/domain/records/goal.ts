@@ -7,7 +7,8 @@ import { z } from "zod";
 import { isoDate, owners, paise, rateBps, text } from "./common";
 import type { TypeCodec } from "./evolution";
 
-export const GOAL_SCHEMA_VERSION = 1;
+/** v2 (ADR-0071 §4): optional `monthlyContribution`; v1 upgrades unchanged. */
+export const GOAL_SCHEMA_VERSION = 2;
 
 export const GOAL_KINDS = [
   "house",
@@ -44,6 +45,8 @@ export const goalData = z.strictObject({
   /** 1 is the most important; ties are fine. */
   priority: z.int().min(1).max(5),
   owners,
+  /** What the household puts in each month today (paise), user-entered; unset reads as 0. */
+  monthlyContribution: paise.min(0).optional(),
   /** One of the 8 categorical chart slots (UX.md §6.3); unset uses the accent hue. */
   colour: z.int().min(1).max(8).optional(),
   notes: z.string().max(2000).optional(),
@@ -54,5 +57,5 @@ export type GoalData = z.infer<typeof goalData>;
 export const GOAL_CODEC: TypeCodec<GoalData> = {
   current: GOAL_SCHEMA_VERSION,
   schema: goalData,
-  upgrades: {},
+  upgrades: { 1: (data) => data },
 };
