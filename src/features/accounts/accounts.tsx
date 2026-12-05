@@ -18,6 +18,7 @@ import { FORMER_MEMBER } from "@/domain/records/member";
 import { AddAnything } from "@/features/add/add-anything";
 import { BUCKET_LABEL, optionFor } from "@/features/add/kinds";
 import { AllocationStrip } from "@/features/allocations/allocation-editor";
+import { NomineeChip } from "@/features/insights/nominee-gaps";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
 import {
   showsCaption,
@@ -204,6 +205,13 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                               >,
                             }}
                           />
+                          {r.side === "asset" && (
+                            <NomineeChip
+                              id={r.id}
+                              asset={r.data as AssetData}
+                              value={valued?.value ?? netWorthValue(r.data)}
+                            />
+                          )}
                           {badge && (
                             <span className="block text-xs text-neutral-500">
                               {badge}

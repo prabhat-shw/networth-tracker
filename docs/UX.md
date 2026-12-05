@@ -685,6 +685,9 @@ governs the ownership lens). "This year" is the default panel and a scrollable s
 9. **Data hygiene** — a list of manually-tracked values old enough to drag on trust, worst
    first (in the reference data, the flat's 5-month-old valuation — 70% of net worth priced off
    a stale manual estimate — outranks the 2-day-old gold price feed lag).
+   **Nominees** (#31, [ADR-0084](decisions/0084-nominee-gap-alerts.md)) sits beside it: assets
+   with no nominee recorded, largest first, each dismissible on this device; Accounts rows
+   carry a matching "No nominee" chip.
 10. **Milestone** — next round-number stat tile with a meter and a doubling-time caveat that is
     explicit about *what* is doubling (last year's overall pace, including new savings — not a
     pure investment return, and the copy says so, per Principle 6).
