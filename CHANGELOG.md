@@ -35,6 +35,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Nifty 50 benchmark (#214, #215): Insights now shows what your portfolio's money would
+  have earned in the Nifty 50, put in and taken out on the same dates as yours, beside your
+  own return. It's the price index, which leaves out dividends, and the card says so. A year
+  of index history fills in on the server over the week after an update.
 - Insights snapshot cards (#200): four more cards on Insights. *What changed this month*
   lists each category's move, both directions. *Data hygiene* ranks values old enough to
   doubt by age times their share of assets, and says whether a late price feed or you should

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Bucket } from "../records/catalogue";
 import type { SnapshotData } from "../records/snapshot";
 import type { TransactionData } from "../records/transaction";
+import { benchmarkReturn } from "./benchmark";
 import {
   bucketFlows,
   type LedgerAccount,
@@ -117,6 +118,40 @@ describe("thisYear", () => {
         { date: TODAY, amount: 7.3 * LAKH },
       ]),
     );
+  });
+
+  it("benchmarks the portfolio's own opening value and flow dates against the index", () => {
+    const pts: [string, string][] = [
+      ["2025-12-05", "100"],
+      ["2026-02-27", "104"],
+      [TODAY, "110"],
+    ];
+    const y = thisYear({
+      today: TODAY,
+      series: [open, close],
+      legs,
+      accounts,
+      benchmark: pts,
+    });
+    if (y.status !== "ok") throw new Error(y.status);
+    // ₹10 L in at 100; the ₹1 L of 1 Mar (a Sunday) at the Friday close, 104.
+    expect(y.returns.benchmark).toBe(
+      benchmarkReturn(
+        { date: "2025-12-05", value: 10 * LAKH },
+        [{ date: "2026-03-01", amount: -LAKH }],
+        TODAY,
+        pts,
+      ),
+    );
+    expect(y.returns.benchmark).not.toBeNull();
+    // Without index history on the device, no benchmark.
+    const bare = thisYear({
+      today: TODAY,
+      series: [open, close],
+      legs,
+      accounts,
+    });
+    expect(bare.status === "ok" && bare.returns.benchmark).toBeNull();
   });
 
   it("deflates at 8%: real gain, inflation and CAGR", () => {

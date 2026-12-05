@@ -1,5 +1,5 @@
 // Insights "This year" (#199, UX.md §3.10): the three history cards and the empty state.
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render } from "vitest-browser-react";
 import type { PlainRecord } from "@/crypto/record-codec";
 import { istDate } from "@/domain/records/snapshot";
@@ -77,6 +77,21 @@ const fake = (records: PlainRecord[]): HouseholdSync => ({
   stop() {},
 });
 
+/** The benchmark route, stubbed: the whole series, or a 404 before any history exists. */
+const serveSeries = (points: [string, string][] | null) =>
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string) => {
+      expect(url).toBe("/api/prices/benchmark");
+      return points
+        ? Response.json({ code: "NIFTY 50", points })
+        : new Response(null, { status: 404 });
+    }),
+  );
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 const mount = (records: PlainRecord[]) =>
   render(
     <SyncProvider
@@ -91,6 +106,11 @@ const mount = (records: PlainRecord[]) =>
 describe("Insights: this year", () => {
   it("bridges the year, solves XIRR and lists declared-rate accounts apart", async () => {
     // A year ago ₹10 L in SBI; ₹2 L saved into it since; today SBI ₹12 L + PPF ₹3 L.
+    serveSeries([
+      [daysAgo(300), "100"],
+      [daysAgo(200), "105"],
+      [daysAgo(0), "110"],
+    ]);
     const screen = await mount([
       snapshot(daysAgo(300), 10 * LAKH),
       savings,
@@ -115,6 +135,10 @@ describe("Insights: this year", () => {
       name: "Money-weighted return (XIRR)",
     });
     await expect.element(returns.getByText(/% a year/).first()).toBeVisible();
+    // The benchmark: the same ₹10 L and ₹2 L, on the same dates, in the Nifty 50.
+    const bench = returns.getByRole("region", { name: "Benchmark" });
+    await expect.element(bench.getByText(/^\d+\.\d% a year$/)).toBeVisible();
+    await expect.element(bench.getByText(/excludes dividends/)).toBeVisible();
     await expect
       .element(
         returns
@@ -130,6 +154,7 @@ describe("Insights: this year", () => {
   });
 
   it("asks to come back later without two months of history", async () => {
+    serveSeries(null);
     const screen = await mount([
       snapshot(daysAgo(20), 10 * LAKH),
       savings,
