@@ -35,6 +35,11 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Post-tax net worth (#28): a Pre-tax · Post-tax switch on Home and Insights shows what the
+  household would keep if it sold its funds, shares and crypto today, after an estimated
+  capital-gains tax worked out on this device from the tax lots you entered. Insights splits
+  the tax by type and term. It's labelled an estimate, assumes the 30% slab, and says which
+  holdings have no lots. Not tax advice.
 - Nominee gap alerts (#31): Insights lists the assets with no nominee recorded, largest
   first, so the money your family would struggle to claim shows up top. Accounts rows show a
   "No nominee" chip. Dismiss any one you've handled elsewhere; dismissals stay on this device.
