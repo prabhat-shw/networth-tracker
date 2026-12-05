@@ -19,7 +19,8 @@ import {
 import { GoalDialog } from "./goal-form";
 import { GOAL_KIND_LABEL } from "./goal-kinds";
 
-function sources(
+/** Readable records as earmark sources, priced holdings at their market value. */
+export function sources(
   side: EarmarkSource["side"],
   list: readonly Entry<AssetData | LiabilityData>[],
   valuations: ReadonlyMap<string, Valuation> = new Map(),

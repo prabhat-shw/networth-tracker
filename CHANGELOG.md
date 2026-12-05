@@ -35,6 +35,11 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Home dashboard (#194): the hero now shows this month's change (▲/▼ with the amount), a
+  12-month sparkline that opens the timeline, and an "Assets by type" bar whose parts open
+  Accounts filtered to that bucket. Up to three nudges (unearmarked money, a goal behind or
+  past its date, stale prices), most important first; a phone shows the top one and "N more".
+  With fewer than two check-ins the trend says so instead of drawing a flat line.
 - Net worth over time (#193): a new screen, opened from "See it over time" on Home, draws
   your net worth from each daily check-in plus today. Pick 1M, 3M, 1Y or All, compare up to
   two other people, see today's split by asset type or by member, or read it all as a table.

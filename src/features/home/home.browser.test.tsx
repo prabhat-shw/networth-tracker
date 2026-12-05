@@ -1,7 +1,11 @@
 // Home (#105, #138): zero-state until records exist, then the hero per lens and the sync indicator.
 import { afterEach, describe, expect, it } from "vitest";
+// Real styles, so the phone layout (hidden nudges, one-screen height) is what ships.
+import "@/app/globals.css";
+import { page } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import type { PlainRecord } from "@/crypto/record-codec";
+import { istDate } from "@/domain/records/snapshot";
 import { useLensStore } from "@/features/lens/lens-store";
 import type { KeySession } from "@/features/lock/key-session";
 import { SyncProvider } from "@/features/sync/sync-provider";
@@ -179,6 +183,116 @@ describe("Home", () => {
       fakeSync(HOUSEHOLD, { ...SYNCED, state: "recovery", pending: true }),
     );
     await expect.element(screen.getByText(/Changes are waiting/)).toBeVisible();
+  });
+});
+
+const daysAgo = (d: number) => istDate(new Date(Date.now() - d * 86_400_000));
+const yearsOn = (y: number) => `${Number(daysAgo(0).slice(0, 4)) + y}-01-01`;
+const tot = (net: number) => ({ assets: net, liabilities: 0, net });
+// A month-old check-in at ₹12,60,000 (Asha 4.6L, Bala 8L) against today's live ₹14,60,000.
+const SNAPSHOT = record("snapshot", {
+  date: daysAgo(40),
+  household: tot(12_60_000_00),
+  members: { [ASHA]: tot(4_60_000_00), [BALA]: tot(8_00_000_00) },
+  formerMembers: tot(0),
+  buckets: {},
+  stale: false,
+});
+const goal = (name: string, targetDate: string, priority = 1) =>
+  record("goal", {
+    kind: "education",
+    name,
+    targetAmount: 50_00_000_00,
+    targetDate,
+    inflationBps: 1000,
+    expectedReturnBps: 1200,
+    priority,
+    owners: [{ memberId: ASHA, shareBps: 10_000 }],
+  });
+
+describe("Home dashboard (#194)", () => {
+  it("draws the month delta and a sparkline that opens the timeline", async () => {
+    const screen = await mount(fakeSync([...HOUSEHOLD, SNAPSHOT]));
+    await expect
+      .element(screen.getByText("▲ +₹2,00,000 this month"))
+      .toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: /Last 12 months/ }))
+      .toHaveAttribute("href", "/networth");
+
+    await screen
+      .getByRole("group", { name: "Whose net worth" })
+      .getByRole("button", { name: "Me" })
+      .click();
+    await expect
+      .element(screen.getByText("▲ +₹2,00,000 this month"))
+      .toBeVisible(); // 4.6L → 6.6L
+  });
+
+  it("hides the delta and sparkline honestly with one point", async () => {
+    const screen = await mount(fakeSync(HOUSEHOLD));
+    await expect
+      .element(screen.getByText("Your trend starts after two check-ins."))
+      .toBeVisible();
+    await expect
+      .element(screen.getByText(/this month|since/))
+      .not.toBeInTheDocument();
+  });
+
+  it("breaks assets down by bucket in the lens; each part opens Accounts filtered", async () => {
+    const screen = await mount(fakeSync(HOUSEHOLD));
+    const bar = screen.getByRole("region", { name: "Assets by type" });
+    await expect
+      .element(bar.getByRole("link", { name: /Deposits ₹10 L/ }))
+      .toHaveAttribute("href", "/accounts?bucket=deposits");
+    await expect
+      .element(bar.getByRole("link", { name: /Cash & Bank ₹3 L/ }))
+      .toHaveAttribute("href", "/accounts?bucket=cashBank");
+
+    await screen
+      .getByRole("group", { name: "Whose net worth" })
+      .getByRole("button", { name: "Bala" })
+      .click();
+    await expect
+      .element(bar.getByRole("link", { name: /Deposits ₹5 L/ }))
+      .toBeVisible();
+    await expect
+      .element(bar.getByRole("link", { name: /Retirement/ }))
+      .not.toBeInTheDocument();
+  });
+
+  it("ranks nudges and shows the top one with N more on a phone", async () => {
+    await page.viewport(390, 844);
+    const screen = await mount(
+      fakeSync([
+        ...HOUSEHOLD,
+        SNAPSHOT,
+        goal("College", yearsOn(10)),
+        goal("Old trip", "2020-01-01", 2),
+      ]),
+    );
+    const rail = screen.getByRole("complementary", { name: "Nudges" });
+    await expect
+      .element(rail.getByText(/₹14.6 L isn't earmarked to a goal/))
+      .toBeVisible();
+    await expect
+      .element(rail.getByText(/College is off track/))
+      .not.toBeVisible();
+    await rail.getByRole("button", { name: "2 more" }).click();
+    await expect.element(rail.getByText(/College is off track/)).toBeVisible();
+    await expect
+      .element(rail.getByText(/Old trip: its target date has passed/))
+      .toBeVisible();
+  });
+
+  it("fits one unscrolled phone screen", async () => {
+    await page.viewport(390, 844);
+    const screen = await mount(
+      fakeSync([...HOUSEHOLD, SNAPSHOT, goal("College", yearsOn(10))]),
+    );
+    await expect.element(screen.getByText(/this month/)).toBeVisible();
+    // The page adds a ~100px title above Home; the rest of the screen is Home's.
+    expect(screen.container.getBoundingClientRect().height).toBeLessThan(700);
   });
 });
 

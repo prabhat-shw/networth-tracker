@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { type ReactNode, useId, useState } from "react";
-import { NetWorthHero, useNetWorth } from "./net-worth";
+import { NetWorthHero, type NetWorthSummary, useNetWorth } from "./net-worth";
+import { Nudges } from "./nudges";
+import { CompositionBar, Delta, Sparkline, useOverview } from "./overview";
 import { SyncIndicator } from "./sync-status";
 
 /**
  * Home after sign-in (UX.md §3.2, ADR-0059): the sync indicator, then the net-worth hero with
- * its lens toggle, or the first-run zero-state until the household adds anything. It fits one
- * screen (#34): no sparkline, composition or goals until M5. The household panel is behind a
+ * its lens toggle, month delta, sparkline, composition and nudges (#194), or the first-run
+ * zero-state until the household adds anything. It fits one phone screen (#34): one nudge
+ * shows, the rest behind "N more"; on desktop hero, trend and composition share a row and
+ * the nudges become a rail. The household panel is behind a
  * secondary "Invite a member" action, so inviting reads as optional. The panel and the add
  * flow are passed in, so Home knows nothing about keys or invites.
  */
@@ -27,15 +31,12 @@ export function Home({
   const panelId = useId();
   const summary = useNetWorth();
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-6 text-center">
+    <div className="flex w-full max-w-md flex-col items-center gap-4 text-center lg:max-w-6xl">
       <SyncIndicator />
       {summary.empty ? (
         <ZeroState add={add} />
       ) : (
-        <>
-          <NetWorthHero summary={summary} />
-          {addMore}
-        </>
+        <Dashboard summary={summary} addMore={addMore} />
       )}
       <button
         type="button"
@@ -63,6 +64,33 @@ export function Home({
         </Link>
       </nav>
     </div>
+  );
+}
+
+/** Hero, trend and composition, then nudges: stacked on a phone, a row and a rail on desktop. */
+function Dashboard({
+  summary,
+  addMore,
+}: {
+  summary: NetWorthSummary;
+  addMore?: ReactNode;
+}) {
+  const o = useOverview();
+  return (
+    <>
+      <div className="grid w-full gap-3 lg:grid-cols-[1fr_18rem] lg:gap-4">
+        <div className="grid gap-3 lg:grid-cols-3 lg:items-start lg:gap-4">
+          <NetWorthHero
+            summary={summary}
+            delta={<Delta delta={o.trend.delta} />}
+          />
+          <Sparkline points={o.trend.points} />
+          <CompositionBar parts={o.composition} />
+        </div>
+        <Nudges items={o.nudges} />
+      </div>
+      {addMore}
+    </>
   );
 }
 
