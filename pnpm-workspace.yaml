@@ -7,4 +7,5 @@ allowBuilds:
 overrides:
   "sharp@<0.35.5": "^0.35.5"
   "source-map-js@<1.2.2": "^1.2.2"
+  "ws@<8.23.0": "^8.23.0"
   "zod@<4.6.6": "^4.6.6"
