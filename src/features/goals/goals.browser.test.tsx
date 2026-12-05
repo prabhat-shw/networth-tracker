@@ -102,13 +102,79 @@ describe("Goals", () => {
   it("shows what accounts earmark to each goal and the Unallocated rest", async () => {
     const screen = await mount(fakeSync([goal(), fd]).sync);
     await expect
-      .element(screen.getByText("₹4,00,000 of ₹50,00,000 (2040)"))
+      // Against the inflated target, not today's ₹50,00,000.
+      .element(screen.getByText(/^₹4,00,000 of ₹[\d,]+ \(2040\)$/))
       .toBeVisible();
     const rest = screen.getByRole("listitem", { name: "Unallocated" });
     await expect.element(rest.getByText("₹6,00,000")).toBeVisible();
     await expect
       .element(screen.getByText("₹4,00,000 earmarked of ₹10,00,000 net worth"))
       .toBeVisible();
+  });
+
+  it("shows status as icon and word, the meter, and needed vs current SIP", async () => {
+    const screen = await mount(
+      fakeSync([
+        goal({ monthlyContribution: 9_000_00 }),
+        fd,
+        record("goal", {
+          kind: "travel",
+          name: "Weekend trip",
+          targetAmount: 1_000_00,
+          targetDate: "2040-01-01",
+          inflationBps: 600,
+          expectedReturnBps: 800,
+          priority: 2,
+          owners: mine,
+        }),
+        record("goal", {
+          kind: "vehicle",
+          name: "Old car",
+          targetAmount: 1_00_000_00,
+          targetDate: "2020-01-01",
+          inflationBps: 600,
+          expectedReturnBps: 800,
+          priority: 3,
+          owners: mine,
+        }),
+      ]).sync,
+    );
+    const cards = screen.getByRole("listitem");
+    const college = cards.filter({ hasText: "Ananya's Education" });
+    await expect.element(college.getByText(/Off track/)).toBeVisible();
+    await expect
+      .element(college.getByRole("progressbar", { name: "Progress to target" }))
+      .toBeInTheDocument(); // No stylesheet here, so the bar has no height to be "visible".
+    await expect
+      .element(college.getByText(/^Needs ₹[\d,]+\/mo · has ₹9,000$/))
+      .toBeVisible();
+    await expect
+      .element(college.getByRole("link", { name: "Details" }))
+      .toHaveAttribute("href", `/goals/${GOAL}`);
+
+    // Nothing earmarked, but a ₹1,000 target 13 years out needs only a small SIP.
+    const trip = cards.filter({ hasText: "Weekend trip" });
+    await expect.element(trip.getByText(/no SIP set$/)).toBeVisible();
+
+    const car = cards.filter({ hasText: "Old car" });
+    await expect
+      .element(car.getByRole("alert").getByText(/target date has passed/))
+      .toBeVisible();
+    expect(screen.container.textContent).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("saves the current SIP from the form", async () => {
+    const { sync, all } = fakeSync([goal(), fd]);
+    const screen = await mount(sync);
+    await screen.getByRole("button", { name: "Ananya's Education" }).click();
+    const dialog = screen.getByRole("dialog");
+    await dialog.getByLabelText(/Investing now/).fill("9,000");
+    await dialog.getByRole("button", { name: "Save" }).click();
+    await expect
+      .poll(() => all().find((r) => r.id === GOAL)?.data)
+      .toMatchObject({
+        monthlyContribution: 9_000_00,
+      });
   });
 
   it("explains the empty state and still shows Unallocated when there is net worth", async () => {

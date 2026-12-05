@@ -58,12 +58,22 @@ describe("goalData", () => {
     expect(goalData.safeParse({ ...goal, colour: 8 }).success).toBe(true);
   });
 
-  it("reads through readRecord at v1", () => {
+  it("upgrades v1 unchanged and reads v2 with a current SIP", () => {
     expect(
       readRecord(
         { goal: GOAL_CODEC },
         { type: "goal", schemaVersion: 1, data: goal },
       ),
-    ).toEqual({ status: "ok", value: goal, upgraded: false });
+    ).toEqual({ status: "ok", value: goal, upgraded: true });
+    const v2 = { ...goal, monthlyContribution: 9_000_00 };
+    expect(
+      readRecord(
+        { goal: GOAL_CODEC },
+        { type: "goal", schemaVersion: 2, data: v2 },
+      ),
+    ).toEqual({ status: "ok", value: v2, upgraded: false });
+    expect(
+      goalData.safeParse({ ...goal, monthlyContribution: -1 }).success,
+    ).toBe(false);
   });
 });

@@ -111,7 +111,7 @@ describe("shared lens", () => {
     const screen = await mount();
     const bars = screen.getByRole("group", { name: "Whose net worth" });
     await expect
-      .element(screen.getByText("₹10,00,000 of ₹50,00,000 (2032)"))
+      .element(screen.getByText(/^₹10,00,000 of ₹[\d,]+ \(2032\)$/))
       .toBeVisible();
     await expect.element(screen.getByText("Asha Savings")).toBeVisible();
 
@@ -123,7 +123,7 @@ describe("shared lens", () => {
         .element(bar.getByRole("button", { name: "Bala" }))
         .toHaveAttribute("aria-pressed", "true");
     await expect
-      .element(screen.getByText("₹5,00,000 of ₹50,00,000 (2032)"))
+      .element(screen.getByText(/^₹5,00,000 of ₹[\d,]+ \(2032\)$/))
       .toBeVisible();
     await expect
       .element(screen.getByText("Asha Savings"))

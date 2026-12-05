@@ -35,6 +35,12 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Goal status and detail (#195): each goal card shows ✓ On track / ⚠ At risk / ✕ Off track,
+  a progress bar against the inflation-adjusted target, and the monthly SIP it needs beside
+  the one you invest now (a new optional field on the goal). Tap Details for the shortfall,
+  the accounts funding the goal, warnings when one doesn't suit it (an FD maturing after the
+  target date), and a plain-language projection. A past target date shows a clear message
+  instead of numbers.
 - Home dashboard (#194): the hero now shows this month's change (▲/▼ with the amount), a
   12-month sparkline that opens the timeline, and an "Assets by type" bar whose parts open
   Accounts filtered to that bucket. Up to three nudges (unearmarked money, a goal behind or
