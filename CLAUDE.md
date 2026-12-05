@@ -37,6 +37,9 @@ Nothing else unless the issue needs it. [`docs/PLAN.md`](docs/PLAN.md) is the fu
    `Closes #N`. Trivial chores are exempt.
 7. **Parallelise tool calls, not agents.** Batch independent reads/edits into one message.
    Do not spawn subagents unless the owner explicitly asks — each restarts from cold context.
+   When the owner asks for parallel tracks ([ADR-0081](docs/decisions/0081-parallel-issue-tracks.md)):
+   one background agent per independent issue, each in its own worktree and branch, ADR
+   numbers reserved up front, at most three at once; agents never merge.
 
 ## Non-negotiable technical invariants
 

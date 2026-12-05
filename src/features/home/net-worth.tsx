@@ -15,7 +15,9 @@ import { priceSummary, type Valuation } from "@/domain/prices/valuation";
 import type { AssetData } from "@/domain/records/asset";
 import type { LiabilityData } from "@/domain/records/liability";
 import type { MemberData } from "@/domain/records/member";
+import { istDate } from "@/domain/records/snapshot";
 import type { Entry } from "@/domain/records/typed";
+import type { TaxEstimate } from "@/domain/tax/capital-gains";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
 import { PriceCaption } from "@/features/prices/price-caption";
 import { useHouseholdSync } from "@/features/sync/sync-provider";
@@ -25,6 +27,13 @@ import {
   useMembers,
   useValuations,
 } from "@/features/sync/typed-records";
+import {
+  TaxCaveat,
+  TaxToggle,
+  taxEstimateOf,
+  taxFor,
+  usePostTaxStore,
+} from "@/features/tax/post-tax";
 
 export interface NetWorthSummary {
   /** No asset or liability at all, readable or not: Home shows the first-run CTA. */
@@ -37,6 +46,8 @@ export interface NetWorthSummary {
   others: { id: string; name: string }[];
   /** The oldest market price behind the figure, and whether any is stale. */
   prices: { asOf?: string; stale: boolean };
+  /** Capital-gains tax if sold today (#28); absent: no toggle. `null`: no rules for today. */
+  tax?: TaxEstimate | null;
 }
 
 /**
@@ -83,7 +94,10 @@ export function useNetWorth(): NetWorthSummary {
   const liabilities = useLiabilities();
   const valuations = useValuations();
   return useMemo(
-    () => summarize(assets, liabilities, profiles, me, valuations),
+    () => ({
+      ...summarize(assets, liabilities, profiles, me, valuations),
+      tax: taxEstimateOf(assets, valuations, istDate(new Date())),
+    }),
     [assets, liabilities, profiles, me, valuations],
   );
 }
@@ -103,17 +117,20 @@ export function NetWorthHero({
   delta?: ReactNode;
 }) {
   const { id: lens } = useLens();
-  const { lenses, me, others, unreadable } = summary;
+  const postTax = usePostTaxStore((s) => s.postTax);
+  const { lenses, me, others, unreadable, tax } = summary;
   const figure =
     lens === "household"
       ? lenses.household
       : (lenses.byMember.get(lens) ?? ZERO);
-  const heading =
+  const owed = postTax && tax ? taxFor(tax, lens) : undefined;
+  const heading = `${
     lens === "household"
       ? "Household net worth"
       : lens === me
         ? "Your net worth"
-        : `${others.find((o) => o.id === lens)?.name ?? "Their"}'s net worth`;
+        : `${others.find((o) => o.id === lens)?.name ?? "Their"}'s net worth`
+  }${owed === undefined ? "" : ", after tax"}`;
 
   return (
     <section
@@ -123,13 +140,16 @@ export function NetWorthHero({
       <LensBar />
       <h2 className="text-sm text-neutral-500">{heading}</h2>
       <p className="text-4xl font-semibold tabular-nums">
-        {formatINR(figure.net)}
+        {formatINR(figure.net - (owed ?? 0))}
       </p>
       {delta}
       <p className="text-xs text-neutral-500 tabular-nums">
         Assets {formatINR(figure.assets)} · Liabilities{" "}
         {formatINR(figure.liabilities)}
+        {owed !== undefined && ` · Estimated tax ${formatINR(owed)}`}
       </p>
+      {tax && tax.covered + tax.withoutLots > 0 && <TaxToggle />}
+      {owed !== undefined && tax && <TaxCaveat estimate={tax} />}
       {summary.prices.asOf && (
         <PriceCaption
           asOf={summary.prices.asOf}

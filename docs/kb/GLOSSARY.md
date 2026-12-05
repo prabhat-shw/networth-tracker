@@ -36,6 +36,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Required SIP** | Monthly investment needed to close a goal's gap. Each goal card shows it beside the SIP the household says it invests now; status (on track, at risk, off track) compares where that SIP lands with the inflated target ([ADR-0073](../decisions/0073-goal-status-and-detail.md)) |
 | **RSU** | Restricted Stock Unit — employer shares that vest over time |
 | **Tax lot** | One purchase of a holding: units, what they cost and when. A sell uses up the oldest lots first (FIFO), which decides the gain and whether it is short- or long-term ([ADR-0063](../decisions/0063-tax-lots.md)) |
+| **Post-tax net worth** | What the household would keep if it sold every priced holding today, after an *estimated* capital-gains tax worked out from its tax lots and a rule table per financial year. Not tax advice ([ADR-0082](../decisions/0082-post-tax-networth.md)) |
 | **Grandfathering (2018)** | Equity and equity funds bought by 31 Jan 2018 count their gain only from that day's market value, so each such lot can store it |
 | **SGB** | Sovereign Gold Bond — government bond priced to gold |
 | **SIP** | Systematic Investment Plan — fixed monthly investing |
