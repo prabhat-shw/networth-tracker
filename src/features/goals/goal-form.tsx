@@ -15,6 +15,7 @@ import { bpsToPercent, parsePercent, parseRupees } from "@/features/add/kinds";
 import { OwnedBy, type Share } from "@/features/add/owned-by";
 import { useHouseholdSync } from "@/features/sync/sync-provider";
 import { useMembers, useRecordWriter } from "@/features/sync/typed-records";
+import { AutoTagFields, readRule, ruleInput } from "./auto-tag-fields";
 import { DEFAULT_RETURN_BPS, GOAL_KIND_LABEL } from "./goal-kinds";
 
 const field =
@@ -60,6 +61,7 @@ export function GoalForm({
     bpsToPercent(stored?.expectedReturnBps ?? DEFAULT_RETURN_BPS),
   );
   const [notes, setNotes] = useState(stored?.notes ?? "");
+  const [rule, setRule] = useState(() => ruleInput(stored?.autoTag));
   const [shares, setShares] = useState<Share[]>(() =>
     stored
       ? stored.owners.map((o) => ({
@@ -90,6 +92,7 @@ export function GoalForm({
     priority,
     monthlyContribution: sip.trim() ? (parseRupees(sip) ?? -1) : undefined,
     owners: shares.map((s) => ({ memberId: s.memberId, shareBps: s.bps ?? 0 })),
+    autoTag: readRule(rule),
     notes: notes.trim() || undefined,
   });
 
@@ -213,6 +216,7 @@ export function GoalForm({
           })}
         </div>
       </details>
+      <AutoTagFields value={rule} onChange={setRule} />
       <details open={notes !== ""}>
         <summary className="cursor-pointer">Notes (optional)</summary>
         <textarea

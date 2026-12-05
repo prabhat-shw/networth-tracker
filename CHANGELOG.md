@@ -35,6 +35,11 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Auto-tag rules (#197): give a goal a rule such as "all NPS and EPF" or "these fund codes",
+  and new accounts that match arrive with the tag already filled in. You can see it on the
+  form and remove it before saving. Goals' untagged view offers "Apply rules to N untagged
+  accounts", which runs only after you confirm, and never changes an account that already
+  has a tag.
 - Goal allocation editor and bulk tagging (#196): every account shows a coloured strip of
   which goals it funds. Tap it to set each goal's share with a slider, or keep a fixed amount
   (say ₹5 L of an FD for Emergency) whatever the balance does, and watch the Unallocated chip

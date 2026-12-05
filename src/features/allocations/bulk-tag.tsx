@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { tagRemainder } from "@/domain/allocation-edit";
 import { unallocatedOf } from "@/domain/earmarks";
+import { autoTags, rulesOf } from "@/domain/goals/auto-tag";
 import { formatINR } from "@/domain/money";
 import { netWorthValue } from "@/domain/networth";
 import type { AssetData } from "@/domain/records/asset";
@@ -11,6 +12,7 @@ import type { LiabilityData } from "@/domain/records/liability";
 import { useLens } from "@/features/lens/lens-bar";
 import {
   useAssets,
+  useGoals,
   useLiabilities,
   useRecordWriter,
   useValuations,
@@ -25,6 +27,7 @@ const field =
  * Bulk tagging (UX.md §2.2, #196): every account with untagged money, each with an inline
  * "Tag to…" that hands all of its untagged part to one goal. Opened from the Unallocated
  * card; `goalId` (from goal detail) offers that goal as a one-tap button on every row.
+ * Goals' auto-tag rules (ADR-0075) are applied to fully untagged rows only on confirm.
  */
 export function BulkTag({ goalId }: { goalId?: string }) {
   const assets = useAssets();
@@ -33,7 +36,14 @@ export function BulkTag({ goalId }: { goalId?: string }) {
   const goals = useGoalNames();
   const { lens } = useLens();
   const { save } = useRecordWriter();
+  const rules = rulesOf(
+    useGoals().flatMap((g) =>
+      g.result.status === "ok" ? [{ id: g.id, data: g.result.value }] : [],
+    ),
+  );
   const [error, setError] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
   const known = new Set(goals.map((g) => g.id));
   const focus = goals.find((g) => g.id === goalId);
 
@@ -62,8 +72,16 @@ export function BulkTag({ goalId }: { goalId?: string }) {
         allocations,
         owners: data.owners,
       });
+      const ruled = autoTags(
+        {
+          kind: data.kind,
+          instrument: (data as { instrument?: { code: string } }).instrument,
+          allocations,
+        },
+        rules,
+      );
       return untagged > 0
-        ? [{ id: e.id, side, data, value, allocations, untagged }]
+        ? [{ id: e.id, side, data, value, allocations, untagged, ruled }]
         : [];
     }),
   );
@@ -95,12 +113,66 @@ export function BulkTag({ goalId }: { goalId?: string }) {
     }
   }
 
+  const pending = rows.filter((r) => r.ruled !== null);
+
+  async function applyRules() {
+    setBusy(true);
+    setError("");
+    const failed: string[] = [];
+    for (const r of pending) {
+      try {
+        await save(r.side, { ...r.data, allocations: r.ruled } as never, r.id);
+      } catch {
+        failed.push(r.data.name);
+      }
+    }
+    if (failed.length)
+      setError(`Couldn't tag ${failed.join(", ")}. Try again.`);
+    setConfirming(false);
+    setBusy(false);
+  }
+
+  const plural = (n: number) => `${n} untagged account${n === 1 ? "" : "s"}`;
+
   return (
     <section aria-label="Untagged accounts" className="flex flex-col gap-3">
       <p className="text-sm text-neutral-500">
         Accounts with money not earmarked to a goal. Tagging hands all of the
         untagged part to the goal; fine-tune it from the account's allocation.
       </p>
+      {pending.length > 0 &&
+        (confirming ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-300 p-2 text-sm dark:border-neutral-700">
+            <span className="flex-1">
+              Tag {plural(pending.length)} by your goal rules? Accounts that
+              already have a tag stay as they are.
+            </span>
+            <button
+              type="button"
+              onClick={applyRules}
+              disabled={busy}
+              className={field}
+            >
+              Yes, tag {pending.length}
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              disabled={busy}
+              className={field}
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className={`${field} self-start text-sm`}
+          >
+            Apply rules to {plural(pending.length)}
+          </button>
+        ))}
       {error && (
         <p role="alert" className="text-sm text-red-600">
           {error}
