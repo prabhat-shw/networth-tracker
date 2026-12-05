@@ -118,9 +118,9 @@ export function Goals() {
           >
             <span className="font-medium">Unallocated</span>
             <span className="tabular-nums">{formatINR(unallocated)}</span>
-            <span className="text-xs">
-              Not earmarked yet. Tag an account to a goal from Accounts.
-            </span>
+            <Link href="/accounts?untagged=1" className="text-xs underline">
+              Not earmarked yet. Tag it to a goal
+            </Link>
           </li>
         )}
       </ul>

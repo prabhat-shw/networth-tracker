@@ -8,6 +8,7 @@ import {
   type Warning,
 } from "@/domain/goals/suitability";
 import { formatINR } from "@/domain/money";
+import { AllocationEditor } from "@/features/allocations/allocation-editor";
 import { LensBar } from "@/features/lens/lens-bar";
 import { GoalDialog } from "./goal-dialog";
 import { GOAL_KIND_LABEL } from "./goal-kinds";
@@ -73,30 +74,49 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function FundingList({ funding }: { funding: readonly Funding[] }) {
+function FundingList({
+  goalId,
+  funding,
+}: {
+  goalId: string;
+  funding: readonly Funding[];
+}) {
+  const more = `/accounts?untagged=1&goal=${goalId}`;
   if (funding.length === 0)
     return (
       <p className="text-sm text-neutral-500">
         Nothing funding this goal yet.{" "}
-        <Link href="/accounts" className="underline">
+        <Link href={more} className="underline">
           Tag an account
         </Link>
       </p>
     );
   return (
-    <ul className="flex flex-col divide-y divide-neutral-100 text-sm dark:divide-neutral-900">
-      {funding.map((f) => (
-        <li key={f.recordId} className="flex justify-between gap-2 py-2">
-          <Link href={`/accounts?bucket=${f.bucket}`} className="underline">
-            {f.name}
-          </Link>
-          <span className="tabular-nums">
-            {f.side === "liability" ? "−" : ""}
-            {formatINR(f.claim)}
-          </span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className="flex flex-col divide-y divide-neutral-100 text-sm dark:divide-neutral-900">
+        {funding.map((f) => (
+          <li key={f.recordId} className="flex flex-col gap-1 py-2">
+            <span className="flex justify-between gap-2">
+              <Link href={`/accounts?bucket=${f.bucket}`} className="underline">
+                {f.name}
+              </Link>
+              <span className="tabular-nums">
+                {f.side === "liability" ? "−" : ""}
+                {formatINR(f.claim)}
+              </span>
+            </span>
+            <AllocationEditor
+              recordId={f.recordId}
+              label={`Edit allocation for ${f.name}`}
+              focusGoalId={goalId}
+            />
+          </li>
+        ))}
+      </ul>
+      <Link href={more} className="text-sm underline">
+        Tag more accounts
+      </Link>
+    </>
   );
 }
 
@@ -180,7 +200,7 @@ function Detail({ goal, today }: { goal: GoalView; today: string }) {
       </div>
       <section aria-label="Funding" className={card}>
         <h3 className="font-medium">Funding</h3>
-        <FundingList funding={funding} />
+        <FundingList goalId={id} funding={funding} />
       </section>
     </section>
   );

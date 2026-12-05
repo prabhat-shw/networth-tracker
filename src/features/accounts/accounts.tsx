@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatINR } from "@/domain/money";
-import { lensAmount } from "@/domain/networth";
+import { lensAmount, netWorthValue } from "@/domain/networth";
 import type { AssetData } from "@/domain/records/asset";
 import {
   ASSET_PLACEMENT,
@@ -17,6 +17,7 @@ import type { LiabilityData } from "@/domain/records/liability";
 import { FORMER_MEMBER } from "@/domain/records/member";
 import { AddAnything } from "@/features/add/add-anything";
 import { BUCKET_LABEL, optionFor } from "@/features/add/kinds";
+import { AllocationStrip } from "@/features/allocations/allocation-editor";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
 import {
   showsCaption,
@@ -30,7 +31,7 @@ import {
   useRecordWriter,
   useValuations,
 } from "@/features/sync/typed-records";
-import { ownershipBadge, taggedPercent } from "./badge";
+import { ownershipBadge } from "./badge";
 
 export const SECTION_LABEL: Readonly<Record<Section, string>> = {
   cashBank: "Cash & Bank",
@@ -178,7 +179,6 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                     <th className={cell}>Name</th>
                     <th className={wide}>Institution</th>
                     <th className={`${cell} text-right`}>Value</th>
-                    <th className={wide}>Tagged</th>
                     <th className={wide}>As of</th>
                   </tr>
                 </thead>
@@ -187,7 +187,6 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                     const badge = ownershipBadge(r.data.owners, me, nameOf);
                     const value = worth(r);
                     const valued = valuations.get(r.id);
-                    const tagged = taggedPercent(r.data.allocations, value);
                     return (
                       <tr
                         key={r.id}
@@ -209,6 +208,11 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                               {badge}
                             </span>
                           )}
+                          <AllocationStrip
+                            recordId={r.id}
+                            allocations={r.data.allocations}
+                            value={valued?.value ?? netWorthValue(r.data)}
+                          />
                         </td>
                         <td className={wide}>{r.data.institution}</td>
                         <td className={`${cell} text-right tabular-nums`}>
@@ -218,9 +222,6 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                               <ValuationCaption v={valued} />
                             </span>
                           )}
-                        </td>
-                        <td className={wide}>
-                          {tagged > 0 ? `${tagged}% tagged` : ""}
                         </td>
                         <td className={wide}>
                           <ValuationCaption

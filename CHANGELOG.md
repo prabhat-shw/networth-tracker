@@ -35,6 +35,12 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Goal allocation editor and bulk tagging (#196): every account shows a coloured strip of
+  which goals it funds. Tap it to set each goal's share with a slider, or keep a fixed amount
+  (say ₹5 L of an FD for Emergency) whatever the balance does, and watch the Unallocated chip
+  update. The editor won't save more than 100% or more than the account is worth. Tap
+  Unallocated on Goals to see every account with untagged money and tag it to a goal in
+  one step. Goal detail edits each funding account's allocation directly.
 - Goal status and detail (#195): each goal card shows ✓ On track / ⚠ At risk / ✕ Off track,
   a progress bar against the inflation-adjusted target, and the monthly SIP it needs beside
   the one you invest now (a new optional field on the goal). Tap Details for the shortfall,
