@@ -14,6 +14,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "guide:shots": "playwright test -c playwright.guide.config.ts",
+    "guide:pdf": "node scripts/guide-pdf.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "docs:sync": "node scripts/sync-docs.mjs",
