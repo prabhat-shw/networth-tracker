@@ -532,6 +532,15 @@ most — a household with 20+ records should be scannable in one screen height o
   renders as a red-outlined placeholder ("Couldn't load this record — [Retry] [Remove]"); it
   never blocks the rest of the list from rendering.
 
+**Import a spreadsheet** (#223, [ADR-0092](decisions/0092-import-review-screen.md)): a link
+beside the Accounts heading opens `/import`. Pick the interim template's `.xlsx`; it is read on
+the device in a worker. One review screen, then one confirm: "Names to confirm" asks once per
+owner name that matches no member (or several) and per goal name (an unknown goal defaults to
+"create it", which asks only target ₹ and date); "Rows" lists each row as New / Updates an
+existing record / Already up to date / Same as row N / Needs an answer / Can't import (with the
+parser's reasons; fix the file and pick it again), each with Skip. Defaults the parser filled in
+and columns the kind doesn't use are shown in muted text. `Import N rows` is the only write.
+
 ### 3.5 Add / Edit flow — "Add anything"
 
 Its own deep-dive is §4; screen mechanics here.
@@ -1414,7 +1423,7 @@ recompute cascade on every keystroke, not a modelling limitation.
 
 Called out so nobody mistakes an absence for an oversight:
 
-- Statement/CAS PDF import UI (parsing infra lands per `PLAN.md` M6; v1 is manual entry only).
+- Statement/CAS PDF import UI (parsing infra lands per `PLAN.md` M6). The interim spreadsheet import (§3.4) is the one import in v1 so far.
 - Any bank/broker account-linking or aggregator integration — this app never asks for
   net-banking credentials or account-aggregator consent; that would break the zero-knowledge
   premise at the door.

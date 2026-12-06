@@ -30,7 +30,12 @@ export default async function AccountsPage({
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-semibold">Accounts</h1>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h1 className="text-2xl font-semibold">Accounts</h1>
+              <Link href="/import" className="text-sm underline">
+                Import a spreadsheet
+              </Link>
+            </div>
             <Accounts bucket={only} />
           </>
         )}
