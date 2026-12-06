@@ -94,6 +94,8 @@ test("dialogs trap focus and return it to their opener", async ({
           const added = (await ids()).filter((id) => !before.has(id));
           // The first save may also write today's snapshot: the asset opens the edit form.
           for (const id of added) {
+            // A fresh load each time: a hash-only change on /accounts would not reload.
+            await page.goto("about:blank");
             await page.goto(`/accounts#edit=${id}`);
             const edit = page.getByRole("dialog", {
               name: "Edit Fixed deposit",
