@@ -35,6 +35,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Commission drag (#29): a "Regular vs direct" card on Insights shows what your regular-plan
+  mutual funds have cost against the same scheme's direct plan, per fund and in total,
+  worked out on this device from AMFI's public NAVs. It counts from when this app's NAV
+  history starts, says so, and is labelled an estimate.
 - Post-tax net worth (#28): a Pre-tax · Post-tax switch on Home and Insights shows what the
   household would keep if it sold its funds, shares and crypto today, after an estimated
   capital-gains tax worked out on this device from the tax lots you entered. Insights splits

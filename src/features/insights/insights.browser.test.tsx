@@ -77,11 +77,16 @@ const fake = (records: PlainRecord[]): HouseholdSync => ({
   stop() {},
 });
 
-/** The benchmark route, stubbed: the whole series, or a 404 before any history exists. */
+/**
+ * The benchmark route, stubbed: the whole series, or a 404 before any history exists. The
+ * AMFI baseline (commission drag) is a 404 here; its card has its own test.
+ */
 const serveSeries = (points: [string, string][] | null) =>
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string) => {
+      if (url === "/api/prices/universe/amfi/oldest")
+        return new Response(null, { status: 404 });
       expect(url).toBe("/api/prices/benchmark");
       return points
         ? Response.json({ code: "NIFTY 50", points })

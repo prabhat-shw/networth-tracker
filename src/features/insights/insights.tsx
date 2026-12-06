@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { DragHolding } from "@/domain/insights/commission-drag";
 import { type Holding, holdingOf } from "@/domain/insights/shape";
 import {
   DECLARED_RATE_KINDS,
@@ -12,9 +13,11 @@ import { formatINR, type Paise } from "@/domain/money";
 import { ASSET_PLACEMENT } from "@/domain/records/catalogue";
 import { istDate } from "@/domain/records/snapshot";
 import { useNetWorth } from "@/features/home/net-worth";
+import { useUniverses } from "@/features/sync/sync-provider";
 import { useValuations } from "@/features/sync/typed-records";
 import { PostTaxCard } from "@/features/tax/post-tax";
 import { useSeries } from "@/features/timeline/timeline";
+import { CommissionDrag, useAmfiBaseline } from "./commission-drag";
 import { NomineeGaps } from "./nominee-gaps";
 import {
   Card,
@@ -56,13 +59,17 @@ export function Insights() {
   const { series, typed } = useSeries();
   const valuations = useValuations();
   const bench = useBenchmark();
+  const amfiBaseline = useAmfiBaseline();
+  const amfiToday = useUniverses().amfi;
   const worth = useNetWorth();
   const accounts = new Map<string, LedgerAccount>();
   const declared: { id: string; name: string; value: Paise }[] = [];
   const holdings: Holding[] = [];
+  const funds: DragHolding[] = [];
   for (const e of typed.asset) {
     if (e.result.status !== "ok") continue;
     const a = e.result.value;
+    if (a.kind === "mutualFund") funds.push({ id: e.id, data: a });
     const v = valuations.get(e.id);
     const held = v && holdingOf(e.id, a, v);
     if (held) holdings.push(held);
@@ -117,6 +124,15 @@ export function Insights() {
       </CardBoundary>
       <CardBoundary title="Liquidity ladder">
         <Liquidity holdings={holdings} />
+      </CardBoundary>
+      <CardBoundary title="Regular vs direct">
+        <Card title="Regular vs direct">
+          <CommissionDrag
+            holdings={funds}
+            today={amfiToday}
+            baseline={amfiBaseline}
+          />
+        </Card>
       </CardBoundary>
       <CardBoundary title="After tax">
         <Card title="After tax">
