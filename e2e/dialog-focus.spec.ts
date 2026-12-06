@@ -92,6 +92,11 @@ test("dialogs trap focus and return it to their opener", async ({
       .poll(
         async () => {
           const added = (await ids()).filter((id) => !before.has(id));
+          // Records are pushed on a sync trigger: a reload is one (see settle() in M5).
+          if (added.length === 0) {
+            await page.reload();
+            await expect(appHeading(page)).toBeVisible({ timeout: 30_000 });
+          }
           // The first save may also write today's snapshot: the asset opens the edit form.
           for (const id of added) {
             // A fresh load each time: a hash-only change on /accounts would not reload.
@@ -114,7 +119,8 @@ test("dialogs trap focus and return it to their opener", async ({
           }
           return "";
         },
-        { timeout: 90_000 },
+        // Slow enough to stay under the auth rate limit (30 calls a minute) on reloads.
+        { timeout: 90_000, intervals: [3_000] },
       )
       .not.toBe("");
 
