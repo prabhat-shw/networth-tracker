@@ -38,15 +38,19 @@ export function useModal({
   }, [open]);
 
   // A layout cleanup runs before React detaches the DOM, so focus is still where it was.
+  // While the dialog is open nothing behind it can hold focus, so body counts as ours too
+  // (a form disables its focused Save button while it writes).
   useLayoutEffect(() => {
     const o = opener.current;
     const d = dialog.current;
     return () => {
       const a = document.activeElement;
-      if (!a || (a !== o && !d?.contains(a))) return;
+      const lost = !a || a === document.body;
+      if (!(a === o || (a && d?.contains(a)) || (d?.open && lost))) return;
       setTimeout(() => {
         const now = document.activeElement;
-        if (!now || now === document.body) focusPageHeading();
+        if (!now || now === document.body || !now.isConnected)
+          focusPageHeading();
       });
     };
   }, []);

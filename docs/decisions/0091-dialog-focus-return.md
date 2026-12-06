@@ -27,8 +27,10 @@ the trap, Escape and the scrim, and on close restores focus to whatever held it 
    in the list.
 3. **When the opener is gone, focus goes to the page's `h1`** (`main h1`, given
    `tabindex="-1"` if it has none, without scrolling). A layout-effect cleanup checks, before
-   React detaches the DOM, whether the opener or its dialog held focus; only then, and only if
-   focus is on the body a tick later, does it move. A row that unmounts while the person is
+   React detaches the DOM, whether the opener or its dialog held focus, or the dialog was still
+   open with focus on the body (a form disables its focused Save button while it writes; first
+   E2E run caught this). Only then, and only if focus is on the body (or a detached node) a
+   tick later, does it move. A row that unmounts while the person is
    elsewhere never steals focus.
 4. **The native trap is the trap.** Past the last control, Chrome hands focus to its own UI
    and the next Tab wraps back into the dialog; focus never reaches the page behind. That is

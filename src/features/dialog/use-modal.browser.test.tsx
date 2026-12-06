@@ -87,6 +87,32 @@ describe("useModal", () => {
       .toHaveFocus();
   });
 
+  it("also falls back when a busy form had dropped focus to the body", async () => {
+    function Page() {
+      const [shown, setShown] = useState(true);
+      return (
+        <main>
+          <h1>Home</h1>
+          <button type="button" onClick={() => setShown(false)}>
+            Remove
+          </button>
+          {shown && <Probe />}
+        </main>
+      );
+    }
+    const screen = await render(<Page />);
+    await screen.getByRole("button", { name: "Open" }).click();
+    await expect.element(screen.getByRole("dialog")).toBeVisible();
+    // A disabled Save button blurs: focus is on the body while the dialog is still open.
+    (document.activeElement as HTMLElement | null)?.blur();
+    expect(document.activeElement).toBe(document.body);
+    const remove = screen.getByRole("button", { name: "Remove" });
+    remove.element().dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await expect
+      .element(screen.getByRole("heading", { name: "Home" }))
+      .toHaveFocus();
+  });
+
   it("closes a dialog opened on mount (a deep link) to its opener", async () => {
     const screen = await render(<Probe startOpen />);
     await expect.element(screen.getByRole("dialog")).toBeVisible();
