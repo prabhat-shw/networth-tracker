@@ -185,6 +185,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 - Docs: plan, architecture, threat model, session/context framework, ADRs 0001–0009.
 
 ### Fixed
+- Keyboard focus in dialogs (#233): closing a form opened from an Insights link now puts focus
+  on that account's name in the list, and when the button that opened a dialog is gone (your
+  first account saved, a row deleted) focus moves to the page heading instead of being lost.
 - Dark mode (#84): the page now follows the system theme, so inputs and buttons no longer
   turn black or invisible on a white page.
 - Sign-in (#82): switching to the mail app for the code and coming back no longer empties the
