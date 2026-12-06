@@ -15,6 +15,7 @@ import { KIND_BASE, KIND_FIELDS } from "./field-specs";
 import { fieldInputs, paiseToInput, readFields } from "./fields";
 import { FormActions } from "./form-actions";
 import { GoalTags, ruleTags, type Tag } from "./goal-tags";
+import { INSTITUTION_LIST_ID, InstitutionOptions } from "./institution-options";
 import { KindFields } from "./kind-fields";
 import {
   bpsToPercent,
@@ -224,7 +225,10 @@ export function RecordForm({
       {text("Name", name, setName, { maxLength: 80, required: true })}
       {text("Institution (optional)", institution, setInstitution, {
         maxLength: 80,
+        list: INSTITUTION_LIST_ID,
+        autoComplete: "off",
       })}
+      <InstitutionOptions />
       {text(
         option.type === "liability" ? "Outstanding ₹" : "Current value ₹",
         value,

@@ -331,4 +331,25 @@ describe("AddAnything", () => {
       .element(screen.getByRole("button", { name: "Save", exact: true }))
       .toBeDisabled();
   });
+
+  it("suggests institutions the household has typed, kept out of form history", async () => {
+    const { sync } = fakeSync([
+      {
+        ...fdRecord,
+        data: { ...storedFd, institution: "State Bank of India" },
+      },
+    ]);
+    const screen = await mount(sync);
+    await screen.getByRole("button", { name: "Add" }).click();
+    await screen.getByRole("button", { name: "Deposits" }).click();
+    await screen.getByRole("button", { name: "Fixed deposit" }).click();
+    const field = screen.getByLabelText("Institution (optional)");
+    await expect.element(field).toHaveAttribute("autocomplete", "off");
+    const list = document.getElementById(
+      field.element().getAttribute("list") ?? "",
+    );
+    expect(
+      [...(list?.querySelectorAll("option") ?? [])].map((o) => o.value),
+    ).toEqual(["State Bank of India"]);
+  });
 });

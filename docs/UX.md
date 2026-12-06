@@ -447,6 +447,13 @@ this name ([ADR-0054](decisions/0054-typed-records-and-member-profiles.md)).
 - **Hierarchy:** hero number > delta > trend > composition > nudges > goals preview. Nudges
   are capped at 3, most-important first (unallocated > at-risk goal > stale price), so a good
   month can show zero nudge cards and just feel calm.
+- **One screen on a phone (#34, [ADR-0072](decisions/0072-home-dashboard.md)):** the phone shows
+  only the top nudge and an "N more" link that reveals the rest in place; the desktop rail
+  shows all of them. Each nudge ends in its action: *See goals* (unallocated), *Review* (a
+  goal at risk, with the monthly SIP that gets it on track). A stale price has no action;
+  prices refresh by themselves.
+- **No outlook line yet.** The prototype's hero carried a one-line outlook linking to
+  Forecast (§3.11). It waits until the owner places Forecast in PLAN.md.
 - **Key components:** hero stat tile, sparkline (Recharts `AreaChart`, single series, sequential
   blue wash), horizontal stacked composition bar, nudge `Alert` cards, goal `Card` carousel.
 - **Loading:** skeleton hero (grey bar), skeleton composition bar, skeleton goal cards — never
