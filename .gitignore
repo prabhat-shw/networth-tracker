@@ -51,3 +51,6 @@ next-env.d.ts
 # Playwright E2E output (ADR-0035)
 /test-results/
 /playwright-report/
+
+# user guide PDF: built on demand, attached to releases (ADR-0087)
+/user-guide.pdf

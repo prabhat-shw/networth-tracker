@@ -294,10 +294,10 @@ Each milestone is a handful of issues; each issue is one session.
 | **M2** | Encrypted sync engine | Record envelope, versioning, `pull`/`push`, tombstones, offline queue, Dexie store, contract + plaintext-scan tests |
 | **M3** | Data model & manual entry | Households/members/ownership shares, accounts, holdings, transactions, liabilities, **goals + allocations**, nominees (#25), tax lots (#26), linked transfers (#27); entry forms; net-worth engine with tests |
 | **M4** | Prices & valuation | Daily AMFI, NSE/BSE bhavcopy, US and crypto top-N lists, Frankfurter FX, IBJA gold/silver (ADR-0064); universe download; client valuation; daily snapshots for the timeline |
-| **M5** | Dashboard, goals & insights | Net worth over time, allocation, per-owner views, XIRR/CAGR, **goal tagging UI, auto-tag rules, inflated targets, required SIP, on-track projections, Unallocated bucket**, drill-down, post-tax net worth (#28), commission drag (#29), Nifty 50 benchmark (#30 → #214, #215; price index, not TRI: ADR-0079); mobile + dense desktop |
+| **M5** | Dashboard, goals & insights | Net worth over time, allocation, per-owner views, XIRR/CAGR, **goal tagging UI, auto-tag rules, inflated targets, required SIP, on-track projections, Unallocated bucket**, drill-down, post-tax net worth (#28), commission drag (#29), Nifty 50 benchmark (#30 → #214, #215; price index, not TRI: ADR-0079); mobile + dense desktop; **user guide** (#183 → #230, #231; ADR-0087) |
 | **M6** | Statement import | NSDL/CDSL CAS PDF (on-device), CAMS/KFin, broker + bank CSV, mapping UI, dedupe |
 | **M7** | Long-tail coverage | Insurance surrender values, property, vehicles, money lent, chit funds, EPF/PPF/NPS/SSY accrual calculators, RSU/ESPP vesting, nominee gap alerts (#31) |
-| **M8** | Hardening & home deploy | CSP, rate limits, security review, backups + **restore drill**, Tailscale production, user guide, succession packet (#32), **v1.0** |
+| **M8** | Hardening & home deploy | CSP, rate limits, security review, backups + **restore drill**, Tailscale production, succession packet (#32), **v1.0** |
 | **M9** | Backend v2 (learning) | Rust/Axum reimplementation of sync + price service behind the identical contract; parity proven by contract tests |
 
 Features borrowed from other apps (#14) are placed per [ADR-0016](decisions/0016-features-borrowed-from-other-apps.md).

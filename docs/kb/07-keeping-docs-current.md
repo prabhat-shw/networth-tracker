@@ -47,6 +47,7 @@ Each document has one job. When something changes, this table says what to updat
 | `docs/DEPLOYMENT.md` | How to deploy, exactly | Deploy steps or environment change |
 | `docs/decisions/` | Why, permanently | A decision is made, or reversed |
 | `docs/kb/` | Explaining the app to newcomers | A concept becomes wrong or a new one appears |
+| `docs/guide/` | The end-user guide, with generated screenshots ([ADR-0087](../decisions/0087-user-guide-pipeline.md)) | A screen or flow it shows changes: rerun `pnpm guide:shots`, fix the text |
 | `CHANGELOG.md` | What shipped | Every user-visible change |
 
 **ADRs are never edited to hide history.** A reversed decision gets a new ADR that supersedes
