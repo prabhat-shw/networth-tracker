@@ -98,14 +98,21 @@ test("dialogs trap focus and return it to their opener", async ({
             const edit = page.getByRole("dialog", {
               name: "Edit Fixed deposit",
             });
-            if (await edit.isVisible({ timeout: 15_000 }).catch(() => false)) {
+            // `isVisible` checks once; wait for the app to unlock and list the records.
+            const opened = await edit
+              .waitFor({ state: "visible", timeout: 20_000 })
+              .then(
+                () => true,
+                () => false,
+              );
+            if (opened) {
               fd = id;
               return id;
             }
           }
           return "";
         },
-        { timeout: 60_000 },
+        { timeout: 90_000 },
       )
       .not.toBe("");
 
