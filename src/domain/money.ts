@@ -52,6 +52,24 @@ export function splitByWeight(
   return out;
 }
 
+/**
+ * "12,34,567.89" → paise, by string arithmetic so no float touches the amount. Commas and
+ * spaces are ignored; anything else, or more than 2 decimals, is not an amount.
+ */
+export function parseRupees(input: string): Paise | null {
+  const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(input.replace(/[,\s]/g, ""));
+  if (!m) return null;
+  return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+}
+
+/** "50" or "33.33" → basis points (shares, rates); at most 2 decimals, 0–100. */
+export function parsePercent(input: string): number | null {
+  const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(input.trim());
+  if (!m) return null;
+  const bps = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  return bps <= 10_000 ? bps : null;
+}
+
 export function sum(amounts: readonly Paise[]): Paise {
   return amounts.reduce((total, amount) => total + amount, 0);
 }
