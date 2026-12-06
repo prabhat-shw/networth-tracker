@@ -3,15 +3,11 @@
 import Link from "next/link";
 import { Component, type ReactNode } from "react";
 import { hygiene, monthChange } from "@/domain/insights/changes";
-import {
-  concentration,
-  type Holding,
-  liquidityLadder,
-  type Tier,
-} from "@/domain/insights/shape";
+import { concentration, type Holding } from "@/domain/insights/shape";
 import { formatINR, type Paise } from "@/domain/money";
 import type { SnapshotData } from "@/domain/records/snapshot";
 import { BUCKET_LABEL } from "@/features/add/kinds";
+import { cardId } from "./card-index";
 
 export const cardClass =
   "flex flex-col gap-2 rounded-xl border border-neutral-200 p-4 dark:border-neutral-800";
@@ -25,6 +21,15 @@ const shortDate = (d: string) =>
     year: "numeric",
   });
 
+/**
+ * Accounts searched for `q`, or with one record's form open (#227, ADR-0089). The fragment
+ * never leaves the browser, so a holding's name stays out of server requests and logs.
+ */
+export const searchAccounts = (q: string) =>
+  `/accounts#q=${encodeURIComponent(q)}`;
+const editOnAccounts = (id: string) =>
+  `/accounts#edit=${encodeURIComponent(id)}`;
+
 export function Card({
   title,
   children,
@@ -33,7 +38,11 @@ export function Card({
   children: ReactNode;
 }) {
   return (
-    <section aria-label={title} className={cardClass}>
+    <section
+      id={cardId(title)}
+      aria-label={title}
+      className={`${cardClass} scroll-mt-16`}
+    >
       <h2 className="font-semibold">{title}</h2>
       {children}
     </section>
@@ -61,73 +70,6 @@ export class CardBoundary extends Component<
   }
 }
 
-const TIER_LABEL: Readonly<Record<Tier, string>> = {
-  today: "Reachable today",
-  month: "Within a month",
-  year: "Within a year",
-  locked: "Locked until retirement or maturity",
-  illiquid: "Illiquid",
-};
-const TIER_CLASS: Readonly<Record<Tier, string>> = {
-  today: "bg-emerald-600",
-  month: "bg-emerald-500",
-  year: "bg-emerald-400",
-  locked: "bg-emerald-300",
-  illiquid: "bg-neutral-300 dark:bg-neutral-600",
-};
-
-export function Liquidity({ holdings }: { holdings: readonly Holding[] }) {
-  const l = liquidityLadder(holdings);
-  const quick = l.tiers.filter((t) => t.tier === "today" || t.tier === "month");
-  const quickAmount = quick.reduce((s, t) => s + t.amount, 0);
-  const quickTagged = quick.reduce((s, t) => s + t.earmarked, 0);
-  return (
-    <Card title="Liquidity ladder">
-      {l.total === 0 ? (
-        <p className="text-sm text-neutral-500">Add an account to see this.</p>
-      ) : (
-        <>
-          <div className="flex h-3 overflow-hidden rounded-full" aria-hidden>
-            {l.tiers.map((t) => (
-              <div
-                key={t.tier}
-                className={TIER_CLASS[t.tier]}
-                style={{ width: `${(t.amount / l.total) * 100}%` }}
-              />
-            ))}
-          </div>
-          <ul className="flex flex-col gap-1 text-sm">
-            {l.tiers.map((t) => (
-              <li key={t.tier} className="flex justify-between gap-4">
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`size-2 rounded-full ${TIER_CLASS[t.tier]}`}
-                  />
-                  {TIER_LABEL[t.tier]}
-                </span>
-                <span className="tabular-nums">{formatINR(t.amount)}</span>
-              </li>
-            ))}
-          </ul>
-          {quickTagged > 0 && (
-            <p className="text-xs text-neutral-500">
-              {formatINR(quickTagged)} of the {formatINR(quickAmount)} you can
-              reach within a month is earmarked for goals.
-            </p>
-          )}
-          {(l.goldHaircut || l.breakPenalty) && (
-            <p className="text-xs text-neutral-500">
-              {l.goldHaircut &&
-                "Gold is shown at its price; selling it costs a discount. "}
-              {l.breakPenalty && "A deposit broken early pays a penalty."}
-            </p>
-          )}
-        </>
-      )}
-    </Card>
-  );
-}
-
 export function Concentration({ holdings }: { holdings: readonly Holding[] }) {
   const c = concentration(holdings);
   const top = c.institutions[0]?.amount ?? 0;
@@ -141,15 +83,31 @@ export function Concentration({ holdings }: { holdings: readonly Holding[] }) {
             <div>
               <dt className="text-neutral-500">Employer</dt>
               <dd className="font-medium">
-                {c.employer
-                  ? `${c.employer.name}: ${pctOf(c.employer.bps)}`
-                  : "None set"}
+                {c.employer ? (
+                  <Link
+                    href={searchAccounts(c.employer.name)}
+                    className="underline"
+                  >
+                    {c.employer.name}: {pctOf(c.employer.bps)}
+                  </Link>
+                ) : (
+                  "None set"
+                )}
               </dd>
             </div>
             <div>
               <dt className="text-neutral-500">Largest single stock</dt>
               <dd className="font-medium">
-                {c.stock ? `${c.stock.name}: ${pctOf(c.stock.bps)}` : "None"}
+                {c.stock ? (
+                  <Link
+                    href={searchAccounts(c.stock.name)}
+                    className="underline"
+                  >
+                    {c.stock.name}: {pctOf(c.stock.bps)}
+                  </Link>
+                ) : (
+                  "None"
+                )}
               </dd>
             </div>
           </dl>
@@ -167,7 +125,9 @@ export function Concentration({ holdings }: { holdings: readonly Holding[] }) {
               {c.institutions.map((i) => (
                 <li key={i.name} className="flex flex-col gap-0.5">
                   <span className="flex justify-between gap-4">
-                    <span>{i.name}</span>
+                    <Link href={searchAccounts(i.name)} className="underline">
+                      {i.name}
+                    </Link>
                     <span className="tabular-nums">
                       {formatINR(i.amount)} · {pctOf(i.bps)}
                     </span>
@@ -222,11 +182,15 @@ export function MonthChanges({
             <ul className="flex flex-col gap-1 text-sm">
               {c.lines.map((l) => (
                 <li key={l.line} className="flex justify-between gap-4">
-                  <span>
+                  {/* Loans and cards live in the lending-and-loans bucket on Accounts. */}
+                  <Link
+                    href={`/accounts?bucket=${l.line === "liabilities" ? "lendingLoans" : l.line}`}
+                    className="underline"
+                  >
                     {l.line === "liabilities"
                       ? "Loans and cards"
                       : BUCKET_LABEL[l.line]}
-                  </span>
+                  </Link>
                   <span
                     className={`tabular-nums ${l.amount < 0 ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400"}`}
                   >
@@ -266,7 +230,12 @@ export function Hygiene({
             {items.map((i) => (
               <li key={i.id} className="flex flex-col">
                 <span className="flex justify-between gap-4">
-                  <span className="font-medium">{i.name}</span>
+                  <Link
+                    href={editOnAccounts(i.id)}
+                    className="font-medium underline"
+                  >
+                    {i.name}
+                  </Link>
                   <span className="tabular-nums">{pctOf(i.bps)} of assets</span>
                 </span>
                 <span className="text-xs text-neutral-500">

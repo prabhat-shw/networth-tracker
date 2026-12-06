@@ -209,6 +209,33 @@ describe("Accounts", () => {
     await expect.element(screen.getByLabelText("Name")).toHaveValue("SBI FD");
   });
 
+  it("starts searched, or with one record's form open, from an Insights link (#227)", async () => {
+    try {
+      window.location.hash = "q=SBI%20FD";
+      const searched = await mount(fakeSync(HOUSEHOLD).sync);
+      await expect
+        .element(searched.getByRole("searchbox", { name: "Search accounts" }))
+        .toHaveValue("SBI FD");
+      await expect.element(searched.getByText("SBI FD")).toBeVisible();
+      await expect.element(searched.getByText("Amex")).not.toBeInTheDocument();
+      await searched.unmount();
+
+      const fd = HOUSEHOLD.find(
+        (r) => (r.data as { name?: string }).name === "SBI FD",
+      );
+      window.location.hash = `edit=${fd?.id}`;
+      const editing = await mount(fakeSync(HOUSEHOLD).sync);
+      await expect
+        .element(editing.getByRole("heading", { name: "Edit Fixed deposit" }))
+        .toBeVisible();
+      await expect
+        .element(editing.getByLabelText("Name"))
+        .toHaveValue("SBI FD");
+    } finally {
+      window.location.hash = "";
+    }
+  });
+
   it("shows the first-run CTA for an empty household", async () => {
     const screen = await mount(fakeSync([]).sync);
     await expect

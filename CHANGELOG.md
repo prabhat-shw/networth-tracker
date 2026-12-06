@@ -35,6 +35,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Insights card actions and index (#227): a row of chips at the top of Insights jumps to any
+  card, and every card now leads somewhere: the timeline, a bucket or a search on Accounts,
+  or straight into a stale record's form to update it. Names travel in the part of the link
+  the browser never sends to the server.
 - Institution suggestions (#34): the Institution field on the account form now offers the
   bank and broker names your household has already typed, most used first, so "HDFC Bank"
   stays one name. The suggestions come from your own records on this device, and the browser

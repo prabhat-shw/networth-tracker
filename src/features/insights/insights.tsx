@@ -17,14 +17,15 @@ import { useUniverses } from "@/features/sync/sync-provider";
 import { useValuations } from "@/features/sync/typed-records";
 import { PostTaxCard } from "@/features/tax/post-tax";
 import { useSeries } from "@/features/timeline/timeline";
+import { CardIndex } from "./card-index";
 import { CommissionDrag, useAmfiBaseline } from "./commission-drag";
+import { Liquidity } from "./liquidity";
 import { NomineeGaps } from "./nominee-gaps";
 import {
   Card,
   CardBoundary,
   Concentration,
   Hygiene,
-  Liquidity,
   MonthChanges,
 } from "./snapshot-cards";
 import { type BenchmarkState, useBenchmark } from "./use-benchmark";
@@ -107,6 +108,7 @@ export function Insights() {
           : "Household figures."}{" "}
         Worked out on this device from your daily check-ins and transactions.
       </p>
+      <CardIndex />
       <Bridge year={year} />
       <Returns year={year} declared={declared} bench={bench} />
       <Real year={year} />
@@ -175,6 +177,9 @@ function Bridge({ year }: { year: ThisYear }) {
             "Added" counts the money in and out you've recorded on accounts.
             Transfers between your own accounts aren't new money.
           </p>
+          <Link href="/networth" className="text-xs underline">
+            See it on the timeline
+          </Link>
         </>
       )}
     </Card>
@@ -236,6 +241,9 @@ function Returns({
             gold, valuables and money lent are left out: their values aren't
             priced often enough for a return to mean much.
           </p>
+          <Link href="/accounts" className="text-xs underline">
+            Check the money in and out on Accounts
+          </Link>
         </>
       )}
       {declared.length > 0 && (

@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import type { Holding } from "@/domain/insights/shape";
 import type { SnapshotData } from "@/domain/records/snapshot";
+import { Liquidity } from "./liquidity";
 import {
   CardBoundary,
   Concentration,
   Hygiene,
-  Liquidity,
   MonthChanges,
 } from "./snapshot-cards";
 
@@ -83,6 +83,13 @@ describe("Insights snapshot cards", () => {
     await expect
       .element(screen.getByText(/₹70,00,000 has no institution/))
       .toBeVisible();
+    // Each name opens Accounts searched for it (#227).
+    await expect
+      .element(screen.getByRole("link", { name: "HDFC Bank" }))
+      .toHaveAttribute("href", "/accounts#q=HDFC%20Bank");
+    await expect
+      .element(screen.getByRole("link", { name: "Acme: 25%" }))
+      .toHaveAttribute("href", "/accounts#q=Acme");
   });
 
   it("ranks stale values and says who can fix them", async () => {
@@ -92,6 +99,10 @@ describe("Insights snapshot cards", () => {
       .element(screen.getByText(/153 days ago. Only you can update it/))
       .toBeVisible();
     await expect.element(screen.getByText("70% of assets")).toBeVisible();
+    const flat = household.find((x) => x.name === "Flat");
+    await expect
+      .element(screen.getByRole("link", { name: "Flat" }))
+      .toHaveAttribute("href", `/accounts#edit=${flat?.id}`);
   });
 
   it("lists this month's moves, or asks to come back", async () => {
@@ -107,6 +118,12 @@ describe("Insights snapshot cards", () => {
     await expect.element(screen.getByText("+₹1,00,000")).toBeVisible();
     await expect.element(screen.getByText("▲ +₹3,00,000")).toBeVisible();
     await expect.element(screen.getByText("▼ −₹2,00,000")).toBeVisible();
+    await expect
+      .element(screen.getByRole("link", { name: "Loans and cards" }))
+      .toHaveAttribute("href", "/accounts?bucket=lendingLoans");
+    await expect
+      .element(screen.getByRole("link", { name: "Cash & Bank" }))
+      .toHaveAttribute("href", "/accounts?bucket=cashBank");
 
     const early = await render(
       <MonthChanges series={[point("2026-11-20", LAKH)]} today={TODAY} />,
