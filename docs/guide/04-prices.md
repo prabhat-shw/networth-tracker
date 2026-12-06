@@ -1,0 +1,38 @@
+# Prices, "as of", stale and manual values
+
+## Where prices come from
+
+Every day NetWorth downloads whole public price lists: every mutual fund NAV from AMFI, NSE and
+BSE share prices, a list of US shares, gold and silver rates, exchange rates and the Nifty
+indices. Your device then looks up your own holdings in those lists. Because every household
+downloads the same full lists, the server never learns what you hold.
+
+## Picking a fund or share
+
+For a mutual fund, share or coin, type part of its name or code. The matches come from the
+price list already on your device; nothing is sent while you search. Pick one and enter the
+units you hold, and NetWorth can fill in the value from the latest price.
+
+![Searching the fund list on the device](img/instrument-picker-phone.png)
+
+## "As of"
+
+Every market value carries the date of the price it uses, such as "as of 5 Dec". Prices are
+closing prices, so a value "as of" yesterday is normal on a weekday morning.
+
+## Stale prices
+
+If the newest price list is more than 36 hours old, values show **⚠ price stale · as of …**.
+The figures are still right for that date; they just aren't today's. This usually clears by
+itself after the next daily download. If it doesn't, tell whoever runs your server.
+
+![A stale price on the Accounts screen](img/price-stale-phone.png)
+
+## Manual values
+
+When there is no price for something (a flat, a PPF, or a fund before the first price list
+arrives), NetWorth uses the value you typed. A holding with a code and units switches to the
+market price as soon as one exists, and falls back to your typed value if the code can't be
+found.
+
+![A fund saved with a typed value before prices arrive](img/manual-value-phone.png)
