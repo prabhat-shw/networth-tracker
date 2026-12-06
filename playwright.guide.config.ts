@@ -11,7 +11,8 @@ export default defineConfig({
   retries: 0,
   timeout: 180_000,
   reporter: "list",
-  use: { baseURL: E2E_ORIGIN },
+  // A step that can't happen fails at its own line instead of eating the whole test timeout.
+  use: { baseURL: E2E_ORIGIN, actionTimeout: 30_000 },
   projects: [
     {
       name: "chrome",

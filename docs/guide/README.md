@@ -30,14 +30,14 @@ day from public price lists.
 > If you forget your passphrase and have no passkey or recovery kit, nobody (not even the
 > person running the server) can get your data back. Keep at least two ways back in.
 
-## Signing in
+## Contents
 
-You sign in with your email address. NetWorth sends a six-digit code (or a link) to that
-address; there is no password to remember for the sign-in itself.
-
-![The sign-in screen](img/sign-in-phone.png)
-
-## More sections
-
-The remaining sections (adding accounts, the Me / Household lens, prices, goals, the
-timeline, inviting a member, lock and recovery, offline and sync) arrive with issue #231.
+1. [Signing in and keeping a way back in](01-signing-in.md)
+2. [Adding accounts and joint ownership](02-accounts.md)
+3. [Me, Household, or one member: the lens](03-lens.md)
+4. [Prices, "as of", stale and manual values](04-prices.md)
+5. [Goals and earmarking](05-goals.md)
+6. [Home and the timeline](06-dashboard.md)
+7. [Inviting a member](07-inviting.md)
+8. [Lock, unlock and getting back in](08-lock-and-recovery.md)
+9. [Offline and sync](09-offline-and-sync.md)
