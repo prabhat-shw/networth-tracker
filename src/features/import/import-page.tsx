@@ -1,0 +1,223 @@
+"use client";
+
+import Link from "next/link";
+import { type ChangeEvent, useId, useMemo, useState } from "react";
+import { existingOf } from "@/domain/import/dedupe";
+import {
+  type Choices,
+  householdOf,
+  type ImportRow,
+  NO_CHOICES,
+  review,
+  writesOf,
+} from "@/domain/import/review";
+import { today } from "@/features/add/kinds";
+import { useHouseholdSync } from "@/features/sync/sync-provider";
+import { useTypedRecords } from "@/features/sync/typed-records";
+import { choiceOf, Questions } from "./questions";
+import { ImportFileError, readImportFile } from "./read-file";
+import { ReviewRows } from "./review";
+import {
+  type ImportResult,
+  type NewGoalInput,
+  newGoalData,
+  useImportWriter,
+} from "./use-import-writer";
+
+type Step =
+  | { at: "pick" }
+  | { at: "reading" }
+  | { at: "review"; rows: ImportRow[] }
+  | { at: "writing"; rows: ImportRow[] }
+  | { at: "done"; result: ImportResult };
+
+const NO_ROWS: ImportRow[] = [];
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/**
+ * Import the interim net-worth spreadsheet (#190, ADR-0092). The file is read in a worker
+ * on this device and held only in this component's state; nothing is written until the
+ * review is confirmed, and then only through the same validated writes as the add form.
+ */
+export function ImportPage() {
+  const sync = useHouseholdSync();
+  const typed = useTypedRecords();
+  const write = useImportWriter();
+  const me = sync?.userId ?? "";
+  const household = useMemo(() => householdOf(typed, me), [typed, me]);
+  const existing = useMemo(() => existingOf(typed), [typed]);
+  const [step, setStep] = useState<Step>({ at: "pick" });
+  const [choices, setChoices] = useState<Choices>(NO_CHOICES);
+  const [goalInputs, setGoalInputs] = useState<Record<string, NewGoalInput>>(
+    {},
+  );
+  const [error, setError] = useState("");
+  const inputId = useId();
+
+  const rows =
+    step.at === "review" || step.at === "writing" ? step.rows : NO_ROWS;
+  const plan = useMemo(
+    () => review(rows, household, existing, choices),
+    [rows, household, existing, choices],
+  );
+
+  async function pick(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setError("");
+    setStep({ at: "reading" });
+    try {
+      const read = await readImportFile(file, today());
+      setChoices(NO_CHOICES);
+      setGoalInputs({});
+      setStep({ at: "review", rows: read });
+    } catch (err) {
+      setError(
+        err instanceof ImportFileError
+          ? err.message
+          : "This file couldn't be read.",
+      );
+      setStep({ at: "pick" });
+    }
+  }
+
+  if (!sync) return null;
+
+  if (step.at === "done")
+    return (
+      <section className="flex flex-col gap-3" aria-live="polite">
+        <p className="font-medium">
+          Imported: {plural(step.result.created, "new record")},{" "}
+          {plural(step.result.updated, "update")}
+          {step.result.goals
+            ? `, ${plural(step.result.goals, "new goal")}`
+            : ""}
+          .
+        </p>
+        <p className="text-sm text-neutral-500">
+          They sync to the rest of the household like anything you add.
+        </p>
+        <Link href="/accounts" className="underline">
+          See them in Accounts
+        </Link>
+      </section>
+    );
+
+  const writes = writesOf(plan);
+  const goalsReady = plan.newGoals.every((name) =>
+    newGoalData(name, me, goalInputs[name]),
+  );
+  const unansweredGoal = plan.goals.some((q) => !choiceOf(choices, q));
+
+  async function confirm() {
+    if (step.at !== "review") return;
+    setError("");
+    setStep({ at: "writing", rows: step.rows });
+    try {
+      const result = await write({
+        rows: step.rows,
+        household,
+        existing,
+        choices,
+        goals: goalInputs,
+      });
+      setStep({ at: "done", result });
+    } catch {
+      setError(
+        "Some rows weren't saved. Choose the file again: rows already imported are skipped.",
+      );
+      setStep({ at: "review", rows: step.rows });
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col gap-2 text-sm">
+        <p>
+          Bring in the interim net-worth spreadsheet (the{" "}
+          <strong>Holdings</strong> tab, saved as .xlsx). It is read on this
+          device and never uploaded. You review every row before anything is
+          saved; importing the same file again doesn't duplicate records.
+        </p>
+        <label htmlFor={inputId} className="font-medium">
+          {step.at === "pick" || step.at === "reading"
+            ? "Choose the spreadsheet"
+            : "Choose a different file"}
+        </label>
+        <input
+          id={inputId}
+          type="file"
+          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          onChange={pick}
+          disabled={step.at === "reading" || step.at === "writing"}
+        />
+        {step.at === "reading" && <p aria-live="polite">Reading the file…</p>}
+        {error && (
+          <p role="alert" className="text-red-700 dark:text-red-300">
+            {error}
+          </p>
+        )}
+      </section>
+
+      {(step.at === "review" || step.at === "writing") && (
+        <>
+          {rows.length === 0 && (
+            <p className="text-sm">The Holdings tab has no rows to import.</p>
+          )}
+          <Questions
+            owners={plan.owners}
+            goals={plan.goals}
+            household={household}
+            choices={choices}
+            onChoices={setChoices}
+            goalInputs={goalInputs}
+            onGoalInput={(name, input) =>
+              setGoalInputs((g) => ({ ...g, [name]: input }))
+            }
+          />
+          <ReviewRows
+            review={plan}
+            existing={existing}
+            choices={choices}
+            onChoices={setChoices}
+          />
+          <section className="flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+            <p className="text-sm">
+              {summary(writes.filter((w) => !w.id).length, writes.length)}
+              {plan.newGoals.length
+                ? ` First creates ${plural(plan.newGoals.length, "goal")}.`
+                : ""}
+            </p>
+            {!goalsReady && (
+              <p className="text-sm text-amber-800 dark:text-amber-200">
+                Give each new goal a target amount and date.
+              </p>
+            )}
+            {unansweredGoal && (
+              <p className="text-sm text-amber-800 dark:text-amber-200">
+                Rows with an unanswered goal wait until you choose.
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={confirm}
+              disabled={step.at === "writing" || !writes.length || !goalsReady}
+              className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
+            >
+              {step.at === "writing"
+                ? "Importing…"
+                : `Import ${plural(writes.length, "row")}`}
+            </button>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
+
+function summary(creates: number, total: number): string {
+  if (!total) return "Nothing to import yet.";
+  return `${plural(creates, "new record")} and ${plural(total - creates, "update")}.`;
+}

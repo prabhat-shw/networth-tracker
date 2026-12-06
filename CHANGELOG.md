@@ -35,6 +35,11 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Import the interim net-worth spreadsheet (#223, closes #190): Accounts → "Import a
+  spreadsheet" reads the `.xlsx` on this device (never uploaded) and shows every row before
+  anything is saved: rows that can't be read with the reason, defaults it filled in, names
+  that match no member or goal (you choose; an unknown goal can be created), and whether each
+  row is new, an update or already up to date. Importing the same file again adds nothing.
 - Insights card actions and index (#227): a row of chips at the top of Insights jumps to any
   card, and every card now leads somewhere: the timeline, a bucket or a search on Accounts,
   or straight into a stale record's form to update it. Names travel in the part of the link
