@@ -174,6 +174,16 @@ describe("GET /api/prices/universe/:kind/:date", () => {
     );
   });
 
+  it("serves the oldest file kept, and revalidates it", async () => {
+    const r = await get("u", "fx", "oldest");
+    expect(r.status).toBe(200);
+    expect(r.headers.get("cache-control")).toBe("private, no-cache");
+    expect(
+      JSON.parse(gunzipSync(new Uint8Array(await r.arrayBuffer())).toString()),
+    ).toMatchObject({ kind: "fx", date: "2026-10-29" });
+    expect((await get("u", "amfi", "oldest")).status).toBe(404);
+  });
+
   it("answers 304 to a matching If-None-Match", async () => {
     const etag = (await get("u", "fx", "latest")).headers.get("etag") ?? "";
     const r = await get("u", "fx", "latest", {

@@ -6,7 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { and, desc, eq, lt, lte } from "drizzle-orm";
+import { and, asc, desc, eq, lt, lte } from "drizzle-orm";
 import { toPriceUnits } from "@/domain/prices/price";
 import {
   type FeedResult,
@@ -149,7 +149,8 @@ export const todayIst = () =>
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * `GET /api/prices/universe/:kind/:date`, where `date` is a trading day or `latest`. Needs a
+ * `GET /api/prices/universe/:kind/:date`, where `date` is a trading day, `latest`, or `oldest`
+ * (the oldest file kept, a fixed baseline: commission drag, ADR-0085). Needs a
  * session (abuse control) but never reads who it is: every caller gets the same bytes.
  */
 export async function serveUniverse(
@@ -161,22 +162,28 @@ export async function serveUniverse(
   if (!(await deps.sessionUser(request.headers))) return deny(401);
   if (!(UNIVERSE_KINDS as readonly string[]).includes(kind)) return deny(404);
   const latest = date === "latest";
-  if (!latest && (!DATE.test(date) || Number.isNaN(Date.parse(date))))
+  const oldest = date === "oldest";
+  if (
+    !latest &&
+    !oldest &&
+    (!DATE.test(date) || Number.isNaN(Date.parse(date)))
+  )
     return deny(400);
 
   const [row] = await deps.db
     .select()
     .from(priceUniverses)
     .where(
-      latest
+      latest || oldest
         ? eq(priceUniverses.kind, kind)
         : and(eq(priceUniverses.kind, kind), eq(priceUniverses.date, date)),
     )
-    .orderBy(desc(priceUniverses.date))
+    .orderBy(oldest ? asc(priceUniverses.date) : desc(priceUniverses.date))
     .limit(1);
   if (!row) return deny(404);
 
-  const immutable = !latest && row.date < (deps.today ?? todayIst)();
+  // The oldest file moves as retention prunes, so only a dated request is immutable.
+  const immutable = !latest && !oldest && row.date < (deps.today ?? todayIst)();
   const headers = new Headers({
     etag: row.etag,
     "cache-control": immutable
