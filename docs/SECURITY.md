@@ -81,6 +81,13 @@ what type, with which institutions).
   half-paisa edges; three-day-old files show the stale warning; a poisoned file is rejected by
   `ingest()` and the last good one keeps serving; no instrument code, units, name or kind in any
   request, browser storage or table; the other household gets 404
+- M5 E2E (`e2e/m5-acceptance.spec.ts`, #201): Playwright's clock walks a two-member household
+  through three check-ins, so the snapshots are ones the app wrote; the timeline draws each one,
+  the lens holds across screens, a goal's status/progress/shortfall/SIP and the portfolio XIRR
+  match hand-computed figures, A's allocation edit and auto-tag rule reach B by sync, one
+  snapshot per day survives; price requests are fixed URLs only; no account, goal or
+  transaction text, record type (`snapshot`, `goal`, `transaction`) or rule in any request,
+  browser storage or table
 - Vault wire codec rejects out-of-bounds KDF params and malformed vaults; the server stores
   only re-encoded vaults and refuses a public-key change ([ADR-0022](decisions/0022-identity-vault-relay.md))
 - Member relay: a wrap goes only to an invitee of that household who has a vault, under
