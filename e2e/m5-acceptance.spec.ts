@@ -194,8 +194,12 @@ test("M5: timeline from snapshots, lens holds, goal fixture, allocations sync, X
     // Lens: "Me" on Home holds on Goals, Accounts and the timeline (in-app navigation; the
     // store is per device and never persisted, ADR-0071 §1).
     await lensButton(a, "Me").click();
+    const title = (name: string) =>
+      a.getByRole("heading", { level: 1, name, exact: true });
     for (const link of ["Goals", "Accounts"]) {
       await a.getByRole("link", { name: link, exact: true }).click();
+      // The destination's own lens bar, not Home's before the route changes.
+      await expect(title(link)).toBeVisible();
       await expect(lensButton(a, "Me")).toHaveAttribute("aria-pressed", "true");
       await a.goBack();
       await expect(appHeading(a)).toBeVisible();
@@ -203,6 +207,7 @@ test("M5: timeline from snapshots, lens holds, goal fixture, allocations sync, X
     await a
       .getByRole("link", { name: "Last 12 months: see it over time" })
       .click();
+    await expect(title("Net worth over time")).toBeVisible();
     await expect(lensButton(a, "Me")).toHaveAttribute("aria-pressed", "true");
     // Every snapshot, then today's live figure; A owns everything, so Me = Household.
     await a.getByText("View as table").click();
