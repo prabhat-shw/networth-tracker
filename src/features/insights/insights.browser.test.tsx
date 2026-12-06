@@ -155,7 +155,27 @@ describe("Insights: this year", () => {
     const real = screen.getByRole("region", { name: "Nominal vs real" });
     await expect.element(real.getByText(/Of the ₹5,00,000 gain/)).toBeVisible();
     await expect.element(real.getByText(/8% inflation/)).toBeVisible();
+    // Every "This year" card has an action (#227).
+    await expect
+      .element(bridge.getByRole("link", { name: "See it on the timeline" }))
+      .toHaveAttribute("href", "/networth");
+    await expect
+      .element(returns.getByRole("link", { name: /money in and out/ }))
+      .toHaveAttribute("href", "/accounts");
     expect(screen.container.textContent).not.toMatch(/NaN|Infinity/);
+  });
+
+  it("indexes every card, and each chip lands on a card (#227)", async () => {
+    serveSeries(null);
+    const screen = await mount([snapshot(daysAgo(20), 10 * LAKH), savings]);
+    const index = screen.getByRole("navigation", { name: "Jump to a card" });
+    await expect.element(index.getByText("Liquidity")).toBeVisible();
+    const chips = index.getByRole("link").elements();
+    expect(chips).toHaveLength(10);
+    for (const chip of chips) {
+      const id = chip.getAttribute("href")?.slice(1) ?? "";
+      expect(document.getElementById(id), id).toBeInstanceOf(HTMLElement);
+    }
   });
 
   it("asks to come back later without two months of history", async () => {

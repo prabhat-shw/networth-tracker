@@ -21,17 +21,19 @@ const primary =
  * "Add anything" (UX.md §3.5, §4): what is it (7 buckets or search) → which one → the common
  * form. A bottom sheet on mobile and a centred dialog from `sm` up, as a native `<dialog>`
  * so focus, Escape and the scrim come from the browser. With `editing`, it opens straight at
- * that record's form, with Delete.
+ * that record's form, with Delete. `startOpen` shows it on mount (Insights deep links, #227).
  */
 export function AddAnything({
   label = "Add",
   editing,
+  startOpen = false,
 }: {
   label?: string;
   editing?: Editing;
+  startOpen?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [bucket, setBucket] = useState<Bucket | null>(null);
   const [option, setOption] = useState<KindOption | null>(null);
   const [notice, setNotice] = useState("");

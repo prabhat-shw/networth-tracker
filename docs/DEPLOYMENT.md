@@ -94,6 +94,13 @@ else got there first (or a sign-in never mails a code), invite yourself on the h
 docker compose run --rm migrate pnpm auth:invite you@example.com
 ```
 
+**Phone smoke test (after the first deploy and each UI release, #227):** on a real phone over
+Tailscale, check by touch: Home's goal carousel swipes and snaps one goal at a time; the
+add/edit sheet, the allocation sheet and the transactions sheet open, scroll inside without
+moving the page, and close with the close button and the back gesture; the Insights chips
+jump to their cards; a Data hygiene row opens that record's form. Note the phone, browser
+and anything that failed in `docs/SESSION_LOG.md`.
+
 ### H4. Upgrade
 
 ```bash

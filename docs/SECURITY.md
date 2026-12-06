@@ -88,6 +88,9 @@ what type, with which institutions).
   snapshot per day survives; price requests are fixed URLs only; no account, goal or
   transaction text, record type (`snapshot`, `goal`, `transaction`) or rule in any request,
   browser storage or table
+- In-app links that carry user text (Insights → Accounts `#q=<name>`, `#edit=<id>`) put it in
+  the URL fragment, which the browser never sends, not a query string that a dynamic route
+  would hand to the server and its logs; browser tests assert the hrefs ([ADR-0089](decisions/0089-insights-card-actions-and-index.md))
 - Vault wire codec rejects out-of-bounds KDF params and malformed vaults; the server stores
   only re-encoded vaults and refuses a public-key change ([ADR-0022](decisions/0022-identity-vault-relay.md))
 - Member relay: a wrap goes only to an invitee of that household who has a vault, under

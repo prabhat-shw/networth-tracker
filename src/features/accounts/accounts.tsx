@@ -29,11 +29,11 @@ import {
   useAssets,
   useLiabilities,
   useMembers,
-  useRecordWriter,
   useValuations,
 } from "@/features/sync/typed-records";
 import { TransactionsSheet } from "@/features/transactions/transactions-sheet";
 import { ownershipBadge } from "./badge";
+import { BrokenRows } from "./broken-rows";
 
 export const SECTION_LABEL: Readonly<Record<Section, string>> = {
   cashBank: "Cash & Bank",
@@ -64,6 +64,13 @@ const bucketOf = (r: Row): Bucket =>
     ? ASSET_PLACEMENT[(r.data as AssetData).kind].bucket
     : LIABILITY_PLACEMENT[(r.data as LiabilityData).kind].bucket;
 
+/** A `#key=value` from the address fragment, which the browser never sends anywhere. */
+const fromHash = (key: string): string | undefined =>
+  typeof window === "undefined"
+    ? undefined
+    : (new URLSearchParams(window.location.hash.slice(1)).get(key) ??
+      undefined);
+
 const cell = "px-2 py-2 align-top";
 const wide = `${cell} hidden sm:table-cell`;
 
@@ -73,6 +80,8 @@ const wide = `${cell} hidden sm:table-cell`;
  * own error row and never hides the rest. Tapping a name opens its edit form (#136). Under a
  * member's lens (ADR-0071 §1) only what they own is listed, at their share (ADR-0055).
  * `bucket` (Home's composition bar, #194) lists one bucket only, with a way back to all.
+ * Insights card actions (#227, ADR-0089) arrive as `#q=` (starts the search) or `#edit=<id>`
+ * (opens that record's form): a fragment, so a holding's name never reaches the server.
  */
 export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
   const me = useHouseholdSync()?.userId ?? "";
@@ -81,7 +90,8 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
   const liabilities = useLiabilities();
   const valuations = useValuations();
   const { lens } = useLens();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(() => fromHash("q") ?? "");
+  const [edit] = useState(() => fromHash("edit"));
   // Priced holdings are worth their market value now; everything else its entered value.
   const worth = (r: Row) =>
     lensAmount(
@@ -197,6 +207,7 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                         <td className={cell}>
                           <AddAnything
                             label={r.data.name}
+                            startOpen={r.id === edit}
                             editing={{
                               id: r.id,
                               data: r.data as unknown as Record<
@@ -252,49 +263,5 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
         );
       })}
     </section>
-  );
-}
-
-/** One placeholder per unreadable record (UX §3.4 error row): say why, offer Remove. */
-function BrokenRows({
-  entries,
-}: {
-  entries: readonly { id: string; result: ReadResult<unknown> }[];
-}) {
-  const { remove } = useRecordWriter();
-  const [confirming, setConfirming] = useState<string | null>(null);
-  return (
-    <ul className="flex flex-col gap-2">
-      {entries.map((e) => (
-        <li
-          key={e.id}
-          className="flex items-center justify-between gap-2 rounded-md border border-red-400 px-3 py-2 text-sm"
-        >
-          <span>
-            {e.result.status === "too-new"
-              ? "Needs a newer app version"
-              : "Couldn't load this record"}
-          </span>
-          {e.result.status !== "too-new" &&
-            (confirming === e.id ? (
-              <button
-                type="button"
-                onClick={() => remove(e.id)}
-                className="text-red-600 underline"
-              >
-                Yes, remove it
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirming(e.id)}
-                className="underline"
-              >
-                Remove
-              </button>
-            ))}
-        </li>
-      ))}
-    </ul>
   );
 }

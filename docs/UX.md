@@ -708,6 +708,14 @@ governs the ownership lens). "This year" is the default panel and a scrollable s
   have a *shape*, and the screen should show what it honestly can.
 - **Error:** identical pattern to Home (§3.2) — an inline `Alert` on the one card that failed,
   never a blank screen for a partial computation failure.
+- **Card index** (#227, [ADR-0089](decisions/0089-insights-card-actions-and-index.md)): a
+  sticky row of chips under the intro, one per card, jumps to it; no card is more than one
+  tap from the top of the screen.
+- **Every card acts** (principle 8): the bridge → the timeline; XIRR → Accounts (each row's
+  transactions); concentration names → Accounts searched for that name; each "What changed"
+  line → that bucket on Accounts; each data-hygiene row → that record's form. Deep links that
+  carry a name use a URL fragment (`/accounts#q=…`, `#edit=<id>`), never a query string, so
+  the name never reaches the server.
 
 ### 3.11 Insights — "Forecast"
 
