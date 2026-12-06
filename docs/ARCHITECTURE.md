@@ -5,7 +5,7 @@
 │  Next.js client (PWA, offline-capable)                                          │
 │   src/crypto/    WebCrypto + Argon2id: key hierarchy, wrap/unwrap, envelopes     │
 │   src/domain/    valuation, ownership shares, goals, XIRR, amortisation (pure)   │
-│   src/parsers/   CAS / CSV / PDF readers — run in Web Workers, no network        │
+│   src/parsers/   CAS / CSV / PDF / XLSX readers — Web Workers, no network        │
 │   src/db/        Dexie: ciphertext at rest, decrypted cache in memory            │
 │   src/features/  UI feature folders (accounts, goals, dashboard, …)              │
 └──────────┬──────────────────────────────── downloads whole price universes ─────┘
