@@ -35,6 +35,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Institution suggestions (#34): the Institution field on the account form now offers the
+  bank and broker names your household has already typed, most used first, so "HDFC Bank"
+  stays one name. The suggestions come from your own records on this device, and the browser
+  is told not to keep its own copy.
 - Commission drag (#29): a "Regular vs direct" card on Insights shows what your regular-plan
   mutual funds have cost against the same scheme's direct plan, per fund and in total,
   worked out on this device from AMFI's public NAVs. It counts from when this app's NAV
