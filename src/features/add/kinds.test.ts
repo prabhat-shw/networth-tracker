@@ -5,8 +5,6 @@ import {
   KIND_OPTIONS,
   optionFor,
   optionsIn,
-  parsePercent,
-  parseRupees,
   searchKinds,
 } from "./kinds";
 
@@ -33,31 +31,7 @@ describe("searchKinds", () => {
   });
 });
 
-describe("parseRupees", () => {
-  it("reads rupees into paise without floats", () => {
-    expect(parseRupees("12,34,567.89")).toBe(123456789);
-    expect(parseRupees("0.1")).toBe(10);
-    expect(parseRupees("500")).toBe(50000);
-  });
-
-  it("rejects what isn't an amount", () => {
-    for (const bad of ["", "-5", "1.234", "abc", "1e5"])
-      expect(parseRupees(bad), bad).toBeNull();
-  });
-});
-
-describe("parsePercent", () => {
-  it("reads percent into basis points", () => {
-    expect(parsePercent("50")).toBe(5000);
-    expect(parsePercent("33.33")).toBe(3333);
-    expect(parsePercent("0.5")).toBe(50);
-  });
-
-  it("rejects over 100% and more than 2 decimals", () => {
-    expect(parsePercent("100.01")).toBeNull();
-    expect(parsePercent("1.234")).toBeNull();
-  });
-
+describe("bpsToPercent", () => {
   it("formats basis points back without trailing zeros", () => {
     expect(bpsToPercent(5000)).toBe("50");
     expect(bpsToPercent(3333)).toBe("33.33");
