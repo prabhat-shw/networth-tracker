@@ -11,6 +11,7 @@ import {
   invite,
   newEmail,
   profiles,
+  protectWithKit,
   signIn,
 } from "./support";
 
@@ -49,6 +50,12 @@ test("dialogs trap focus and return it to their opener", async ({
   await signIn(page, email);
   await firstRun(page);
   await expect(appHeading(page)).toBeVisible();
+  // Push needs a recovery method (ADR-0040): the deep link below needs the record's id.
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Add a way back in" }).click();
+  await protectWithKit(page, "Add a way back in");
+  await page.goto("/");
+  await expect(appHeading(page)).toBeVisible({ timeout: 30_000 });
 
   const sql = database();
   try {
