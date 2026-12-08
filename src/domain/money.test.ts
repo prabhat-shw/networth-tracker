@@ -7,6 +7,7 @@ import {
   rupeesToPaise,
   splitByWeight,
   sum,
+  ungroup,
 } from "./money";
 
 describe("paise conversion", () => {
@@ -119,6 +120,36 @@ describe("parseRupees", () => {
   it("rejects what isn't an amount", () => {
     for (const bad of ["", "-5", "1.234", "abc", "1e5"])
       expect(parseRupees(bad), bad).toBeNull();
+  });
+});
+
+describe("ungroup (#239)", () => {
+  it("drops Western and Indian grouping commas and spaces", () => {
+    expect(ungroup("1,850.442")).toBe("1850.442");
+    expect(ungroup("1,00,000")).toBe("100000");
+    expect(ungroup("12,34,567.89")).toBe("1234567.89");
+    expect(ungroup("1,000,000")).toBe("1000000");
+    expect(ungroup(" 1 500 ")).toBe("1500");
+    expect(ungroup("42")).toBe("42");
+  });
+
+  it("refuses commas that don't group the whole part", () => {
+    for (const bad of [
+      "18,50",
+      "1,2,3",
+      ",100",
+      "100,",
+      "1.5,00",
+      "1,0000",
+      "12,34,5678",
+    ])
+      expect(ungroup(bad), bad).toBeNull();
+  });
+
+  it("keeps parseRupees exact on grouped input", () => {
+    expect(parseRupees("1,00,000")).toBe(100_000_00);
+    expect(parseRupees("1,850.44")).toBe(185_044);
+    expect(parseRupees("18,50")).toBeNull();
   });
 });
 
