@@ -1,5 +1,6 @@
 "use client";
 
+import { useInlinePanel } from "@/features/dialog/use-inline-panel";
 import type { Invitee, OpenInvite } from "./panel-client";
 
 /** The code check (§3.0 C). Holds the invitee as shown, never a key. */
@@ -22,8 +23,10 @@ export function CodeCheck({
   onMismatch(): void;
   onClose(): void;
 }) {
+  const panel = useInlinePanel<HTMLDivElement>(check.at);
   return (
     <div
+      ref={panel}
       role="dialog"
       aria-label="Check their code"
       className="flex flex-col gap-3 rounded-lg border border-neutral-300 p-4 dark:border-neutral-700"

@@ -7,6 +7,7 @@ import {
   deviceSlotByPasskey,
   deviceSlotByPassphrase,
 } from "@/crypto/vault-device";
+import { useInlinePanel } from "@/features/dialog/use-inline-panel";
 import { type PrfApi, webAuthnPrf } from "@/features/lock/passkey-prf";
 
 export const primary =
@@ -32,6 +33,7 @@ export function Reauth({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const panel = useInlinePanel<HTMLElement>();
 
   async function run(make: () => Promise<DeviceSlot | null>, fail: string) {
     setBusy(true);
@@ -67,6 +69,7 @@ export function Reauth({
 
   return (
     <section
+      ref={panel}
       role="dialog"
       aria-label="Confirm it's you"
       className="flex flex-col gap-3 rounded-md border border-neutral-300 p-4 dark:border-neutral-700"
@@ -88,6 +91,7 @@ export function Reauth({
             <span>Passphrase</span>
             <input
               name="passphrase"
+              data-autofocus
               type="password"
               autoComplete="current-password"
               className="rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"

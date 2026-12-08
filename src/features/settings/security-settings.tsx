@@ -13,6 +13,7 @@ import { type KeySession, keySession } from "@/features/lock/key-session";
 import { isSynced, type PrfApi } from "@/features/lock/passkey-prf";
 import { RecoveryChooser } from "@/features/lock/recovery-chooser";
 import { primary, Reauth } from "./reauth";
+import { RemoveMethod } from "./remove-method";
 
 /** What Settings → Security works on; the gate provides it once the key is open (#103). */
 export interface SecuritySource {
@@ -240,32 +241,14 @@ export function SecuritySettings({
         />
       )}
       {step.at === "remove" && (
-        <div
-          role="dialog"
-          aria-label="Remove a way back in"
-          className="flex flex-col gap-2 rounded-md border border-neutral-300 p-4 dark:border-neutral-700"
-        >
-          <p>
-            Remove {step.method.label}? It will stop working on every device.
-          </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              run(() => source.saveVault(step.method.remove(vault)))
-            }
-            className={primary}
-          >
-            Yes, remove
-          </button>
-          <button
-            type="button"
-            onClick={() => setStep({ at: "idle" })}
-            className="underline"
-          >
-            Cancel
-          </button>
-        </div>
+        <RemoveMethod
+          label={step.method.label}
+          busy={busy}
+          onRemove={() =>
+            run(() => source.saveVault(step.method.remove(vault)))
+          }
+          onCancel={() => setStep({ at: "idle" })}
+        />
       )}
       {error && (
         <p role="alert" className="text-red-600">
