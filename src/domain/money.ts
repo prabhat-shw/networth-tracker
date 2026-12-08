@@ -52,12 +52,28 @@ export function splitByWeight(
   return out;
 }
 
+/** Whole part grouped in thousands (1,850) or Indian lakhs/crores (1,00,000; 12,34,567). */
+const GROUPED = /^(?:\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})*,\d{3})(?:\.\d*)?$/;
+
 /**
- * "12,34,567.89" → paise, by string arithmetic so no float touches the amount. Commas and
- * spaces are ignored; anything else, or more than 2 decimals, is not an amount.
+ * A typed number with its grouping removed (#239): spaces anywhere are dropped, and commas
+ * only where they group the whole part, Western or Indian. "1,850.442" → "1850.442",
+ * "1,00,000" → "100000"; a stray comma ("18,50", "1.5,0") is null rather than guessed at.
+ * Returns a string, never a number, so callers keep exact decimal parsing.
+ */
+export function ungroup(input: string): string | null {
+  const s = input.replace(/\s/g, "");
+  if (!s.includes(",")) return s;
+  return GROUPED.test(s) ? s.replace(/,/g, "") : null;
+}
+
+/**
+ * "12,34,567.89" → paise, by string arithmetic so no float touches the amount. Grouping
+ * commas and spaces are ignored (`ungroup`); anything else, or more than 2 decimals, is not
+ * an amount.
  */
 export function parseRupees(input: string): Paise | null {
-  const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(input.replace(/[,\s]/g, ""));
+  const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(ungroup(input) ?? "");
   if (!m) return null;
   return Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
 }

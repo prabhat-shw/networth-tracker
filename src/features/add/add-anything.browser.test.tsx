@@ -169,6 +169,24 @@ describe("AddAnything", () => {
     });
   });
 
+  it("saves units and amounts typed with grouping commas (#239)", async () => {
+    const { sync, saved } = fakeSync();
+    const screen = await mount(sync);
+    await screen.getByRole("button", { name: "Add" }).click();
+    await screen.getByRole("button", { name: "Investments" }).click();
+    await screen.getByRole("button", { name: "Mutual fund" }).click();
+    await screen.getByLabelText("Name").fill("Parag Parikh Flexi Cap");
+    await screen.getByLabelText("Current value ₹").fill("1,00,000");
+    await screen.getByLabelText("Units held").fill("1,850.442");
+    await screen.getByLabelText("Scheme code").fill("122639");
+    await screen.getByRole("button", { name: "Save", exact: true }).click();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
+    expect(saved()[0]?.data).toMatchObject({
+      quantity: "1850.442",
+      value: 100_000_00,
+    });
+  });
+
   it("Save & add another returns to the same bucket", async () => {
     const { sync, saved } = fakeSync();
     const screen = await mount(sync);

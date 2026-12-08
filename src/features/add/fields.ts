@@ -4,7 +4,8 @@
  * holds (strings and booleans) and the record's typed fields. Amounts, rates and grams
  * are parsed from strings, never through floats.
  */
-import type { Paise } from "@/domain/money";
+import { type Paise, ungroup } from "@/domain/money";
+import { readQuantity } from "@/domain/units";
 import { bpsToPercent, parsePercent, parseRupees } from "./kinds";
 
 export type Option = readonly [value: string | number, label: string];
@@ -24,7 +25,7 @@ export type FieldInputs = Record<string, string | boolean>;
 
 /** "12.5" grams → 12 500 mg, by string arithmetic. */
 function parseGrams(input: string): number | null {
-  const m = /^(\d{1,7})(?:\.(\d{1,3}))?$/.exec(input.trim());
+  const m = /^(\d{1,7})(?:\.(\d{1,3}))?$/.exec(ungroup(input) ?? "");
   return m ? Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0")) : null;
 }
 
@@ -33,7 +34,7 @@ const parsers: Record<string, (s: string) => unknown> = {
   date: (s) => (/^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null),
   rupees: parseRupees,
   percent: parsePercent,
-  units: (s) => (/^\d+(\.\d+)?$/.test(s) ? s : null),
+  units: readQuantity,
   int: (s) => (/^\d{1,4}$/.test(s) ? Number(s) : null),
   grams: parseGrams,
 };
