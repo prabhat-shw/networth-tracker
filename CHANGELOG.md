@@ -190,6 +190,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 - Docs: plan, architecture, threat model, session/context framework, ADRs 0001–0009.
 
 ### Fixed
+- Keyboard focus in confirm panels (#240): "Check their code", "Confirm it's you" and "Remove
+  a way back in" now take focus when they appear (on the panel, or the passphrase field, never
+  straight on the confirm button) and hand it back to the button that opened them on close.
 - Keyboard focus in dialogs (#233): closing a form opened from an Insights link now puts focus
   on that account's name in the list, and when the button that opened a dialog is gone (your
   first account saved, a row deleted) focus moves to the page heading instead of being lost.

@@ -1093,7 +1093,9 @@ in-tab content swaps. Nothing loops, nothing auto-plays. All of the above collap
 - **Focus:** every interactive element has a visible 2px focus ring (accent colour, 2px
   offset); tab order follows visual/reading order; Sheet/Dialog trap focus and return it to the
   triggering element on close; if that element is gone (a deleted row), focus goes to the page
-  heading ([ADR-0091](decisions/0091-dialog-focus-return.md)).
+  heading ([ADR-0091](decisions/0091-dialog-focus-return.md)). Inline confirm panels take focus
+  on the panel itself (never a confirm button) and return it the same way
+  ([ADR-0093](decisions/0093-inline-panel-focus.md)).
 - **Screen reader:** lens changes announce via an `aria-live="polite"` region ("Viewing
   Household net worth"); charts expose a "View as table" alternative (§3.3) so no figure exists
   only as an unlabelled SVG path; form errors use `aria-describedby` tied to the field, not a
