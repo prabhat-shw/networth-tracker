@@ -138,7 +138,9 @@ test("dialogs trap focus and return it to their opener", async ({
     await expectTrapped(page);
     await page.keyboard.press("Escape");
     await expect(edit).toBeHidden();
-    await expect(page.getByRole("button", { name: "Focus FD", exact: true })).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: "Focus FD", exact: true }),
+    ).toBeFocused();
 
     // The transactions sheet: same trap, ✕ returns to its row button.
     const sheetOpener = page.getByRole("button", {
