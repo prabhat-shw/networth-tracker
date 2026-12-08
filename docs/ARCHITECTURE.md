@@ -54,8 +54,8 @@ liability · property · vehicle · insurancePolicy · receivable (money lent) �
 goal · allocation · valuationOverride · document · snapshot`
 
 Those are the *concepts*. Assets and liabilities are 29 + 3 kinds, placed in `src/domain/records/catalogue.ts`
-([ADR-0052](decisions/0052-asset-and-liability-kinds.md)). Records travel in five envelope types (`member`, `asset`, `liability`,
-`goal`, `transaction`), each a discriminated union on `data.kind`, versioned per type with
+([ADR-0052](decisions/0052-asset-and-liability-kinds.md)). Records travel in seven envelope types (`member`, `asset`, `liability`,
+`goal`, `transaction`, `snapshot`, `succession` ([ADR-0097](decisions/0097-succession-packet.md))), each a discriminated union on `data.kind`, versioned per type with
 in-memory upgrades; a record from a newer app is kept and never overwritten
 ([ADR-0051](decisions/0051-record-types-and-common-fields.md), `src/domain/records/`).
 A `transaction` is one leg (`in`/`out` on one account); a transfer between own accounts is two legs
