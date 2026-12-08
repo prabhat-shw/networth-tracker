@@ -177,3 +177,15 @@ describe("fast-unlock offer after a passphrase unlock", () => {
     expect(screen.getByRole("alert").query()).toBeNull();
   });
 });
+
+describe("unlock footer", () => {
+  // Member recovery (re-wrap to a new identity) isn't built (#112): promise only what exists.
+  it("names only the ways back in that exist", async () => {
+    const { screen } = await show(plain, fakePrf());
+    const footer = screen.container.querySelector("footer");
+    expect(footer?.textContent).toContain(
+      "use a passkey or your recovery kit to get back in.",
+    );
+    expect(footer?.textContent).not.toMatch(/member|spouse/i);
+  });
+});

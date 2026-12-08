@@ -196,8 +196,7 @@ export function UnlockScreen({
         <p>Encrypted on this device. We can never see your data.</p>
         <p className="mt-2">
           There is no password reset that can recover your data. If you forget
-          your passphrase, only your recovery kit or another household member
-          can let you back in.
+          your passphrase, use a passkey or your recovery kit to get back in.
         </p>
       </footer>
     </main>

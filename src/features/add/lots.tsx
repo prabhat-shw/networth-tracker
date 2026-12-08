@@ -1,7 +1,7 @@
 "use client";
 
 import { GRANDFATHER_DATE, type Lot } from "@/domain/records/common";
-import { formatUnits, isQuantity, sumUnits, toUnits } from "@/domain/units";
+import { formatUnits, readQuantity, sumUnits, toUnits } from "@/domain/units";
 import { paiseToInput } from "./fields";
 import { parseRupees, today } from "./kinds";
 
@@ -36,7 +36,7 @@ export function lotsToStored(rows: readonly LotInput[]): Lot[] | undefined {
   return rows.map((r) => {
     const fmv = grandfathered(r) && r.fmv.trim() !== "" ? r.fmv : undefined;
     return {
-      quantity: r.quantity.trim(),
+      quantity: readQuantity(r.quantity) ?? r.quantity.trim(),
       cost: parseRupees(r.cost) ?? -1,
       acquired: r.acquired,
       ...(fmv === undefined ? {} : { fmv2018: parseRupees(fmv) ?? -1 }),
@@ -45,10 +45,10 @@ export function lotsToStored(rows: readonly LotInput[]): Lot[] | undefined {
 }
 
 function summary(rows: readonly LotInput[], held: string | undefined) {
-  const h = held?.trim() ?? "";
-  if (!isQuantity(h)) return "Enter the units held first";
-  const qs = rows.map((r) => ({ quantity: r.quantity.trim() }));
-  if (!qs.every((q) => isQuantity(q.quantity)))
+  const h = readQuantity(held ?? "");
+  if (h === null) return "Enter the units held first";
+  const qs = rows.map((r) => ({ quantity: readQuantity(r.quantity) ?? "" }));
+  if (!qs.every((q) => q.quantity !== ""))
     return "Enter the units for each lot";
   const inLots = sumUnits(qs);
   return inLots === toUnits(h)
@@ -105,7 +105,7 @@ export function Lots({
             {input(i, "quantity", "Units", {
               inputMode: "decimal",
               "aria-invalid":
-                r.quantity !== "" && !isQuantity(r.quantity.trim()),
+                r.quantity !== "" && readQuantity(r.quantity) === null,
             })}
             {input(i, "cost", "Cost ₹", {
               inputMode: "decimal",

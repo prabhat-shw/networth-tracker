@@ -5,7 +5,7 @@ import { formatINR, type Paise } from "@/domain/money";
 import { marketValue } from "@/domain/prices/price";
 import { type InstrumentSource, searchUniverse } from "@/domain/prices/search";
 import { fxRate, lookup } from "@/domain/prices/universe";
-import { isQuantity } from "@/domain/units";
+import { readQuantity } from "@/domain/units";
 import { shortDate } from "@/features/prices/price-caption";
 import { useUniverses } from "@/features/sync/sync-provider";
 
@@ -48,9 +48,10 @@ export function InstrumentPicker({
     : undefined;
   const fx = quote ? fxRate(universes, quote.currency) : undefined;
   const worth = (price: string, rate: string | undefined) => {
-    if (!rate || !isQuantity(quantity)) return undefined;
+    const units = readQuantity(quantity);
+    if (!rate || units === null) return undefined;
     try {
-      return marketValue(quantity, price, rate);
+      return marketValue(units, price, rate);
     } catch {
       return undefined;
     }
