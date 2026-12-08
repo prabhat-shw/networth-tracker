@@ -182,8 +182,9 @@ baseline, [ADR-0085](../decisions/0085-commission-drag.md)). The body is the `un
 session, but never reads whose it is.
 
 - No session → `401`. Unknown kind or no file for that day → `404`. Malformed date → `400`.
-- `200` with `ETag`, `Vary: Accept-Encoding`, and the stored gzip as `Content-Encoding: gzip`
-  when the client accepts it (plain JSON otherwise).
+- `200` with `ETag`, `Vary: Accept-Encoding`, and the universe as plain JSON (gunzipped from
+  storage); the server's own compression gzips it in transit. Next >=16.4.5 drops a route's
+  own `Content-Encoding`, so the stored gzip is no longer passed through (ADR-0096).
 - A day before today (IST) → `Cache-Control: private, max-age=31536000, immutable`. Today's
   `latest` or `oldest` → `private, no-cache`; `If-None-Match` with the ETag → `304`.
 

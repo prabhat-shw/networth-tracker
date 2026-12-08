@@ -148,7 +148,8 @@ describe("GET /api/prices/universe/:kind/:date", () => {
     const a = await get("user-a", "fx", "latest");
     const b = await get("user-b", "fx", "latest");
     expect(a.status).toBe(200);
-    expect(a.headers.get("content-encoding")).toBe("gzip");
+    // Next >=16.4.5 strips a route's Content-Encoding; the server compresses (ADR-0096).
+    expect(a.headers.get("content-encoding")).toBe(null);
     expect(a.headers.get("content-type")).toBe("application/json");
     expect(a.headers.get("etag")).toBe(b.headers.get("etag"));
     const [ba, bb] = [
@@ -156,7 +157,7 @@ describe("GET /api/prices/universe/:kind/:date", () => {
       new Uint8Array(await b.arrayBuffer()),
     ];
     expect(ba).toEqual(bb);
-    expect(JSON.parse(gunzipSync(ba).toString())).toMatchObject({
+    expect(JSON.parse(new TextDecoder().decode(ba))).toMatchObject({
       kind: "fx",
       date: "2026-10-31",
     });
@@ -178,9 +179,7 @@ describe("GET /api/prices/universe/:kind/:date", () => {
     const r = await get("u", "fx", "oldest");
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("private, no-cache");
-    expect(
-      JSON.parse(gunzipSync(new Uint8Array(await r.arrayBuffer())).toString()),
-    ).toMatchObject({ kind: "fx", date: "2026-10-29" });
+    expect(await r.json()).toMatchObject({ kind: "fx", date: "2026-10-29" });
     expect((await get("u", "amfi", "oldest")).status).toBe(404);
   });
 
@@ -193,7 +192,7 @@ describe("GET /api/prices/universe/:kind/:date", () => {
     expect(r.headers.get("etag")).toBe(etag);
   });
 
-  it("serves plain JSON to a client that doesn't take gzip", async () => {
+  it("serves plain JSON whatever the client accepts", async () => {
     const r = await get("u", "fx", "2026-10-29", {});
     expect(r.headers.get("content-encoding")).toBe(null);
     expect((await r.json()).prices.C0).toBe("1");

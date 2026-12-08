@@ -44,3 +44,8 @@ nudge, not a gate. Our gate stays `pnpm audit` plus this policy.
 - No Next.js advisories remain in `pnpm audit --prod`.
 - Do not run `next upgrade --agent=…` when the nudge appears. Pin the exact patched version
   with `pnpm up next@<x.y.z>` so the lockfile diff stays reviewable.
+- **The fix changes our price route.** 16.4.5 drops a route handler's own `Content-Encoding`
+  (and `Content-Length`/`Transfer-Encoding`) headers. `serveUniverse` sent the stored gzip
+  with `Content-Encoding: gzip`, so clients got raw gzip they couldn't parse (caught by the
+  M4 E2E). It now always sends the gunzipped JSON; Next's `compress` (on by default) and
+  Vercel's edge gzip it in transit. Same bytes per caller, same ETag; a little CPU per miss.
