@@ -1,6 +1,6 @@
 # ADR-0097 — Succession packet: a sealed "if something happens to me" note
 
-**Status:** Proposed · 2026-12-08 · issue #32 · builds on [ADR-0002](0002-key-hierarchy-and-sharing.md), [ADR-0016](0016-features-borrowed-from-other-apps.md), [ADR-0054](0054-typed-records-and-member-profiles.md)
+**Status:** Accepted · 2026-12-09 (owner approved as proposed) · issue #32 · builds on [ADR-0002](0002-key-hierarchy-and-sharing.md), [ADR-0016](0016-features-borrowed-from-other-apps.md), [ADR-0054](0054-typed-records-and-member-profiles.md)
 
 ## Context
 
