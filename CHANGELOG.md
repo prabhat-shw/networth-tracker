@@ -190,6 +190,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 - Docs: plan, architecture, threat model, session/context framework, ADRs 0001–0009.
 
 ### Fixed
+- Numbers typed with grouping commas (#239): units like `1,850.442` and amounts like
+  `1,00,000` now save in the add/edit form, tax lots and the price preview, instead of
+  leaving Save off. A comma in the wrong place (`18,50`) is refused rather than guessed at.
 - Keyboard focus in confirm panels (#240): "Check their code", "Confirm it's you" and "Remove
   a way back in" now take focus when they appear (on the panel, or the passphrase field, never
   straight on the confirm button) and hand it back to the button that opened them on close.
