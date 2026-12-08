@@ -35,6 +35,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Groundwork for the "If something happens to me" note (#246, ADR-0097): a new encrypted
+  record type that only its author can edit, and an on-device check that flags text that
+  looks like a password, PIN, card number or recovery words. No screen yet.
 - Import the interim net-worth spreadsheet (#223, closes #190): Accounts → "Import a
   spreadsheet" reads the `.xlsx` on this device (never uploaded) and shows every row before
   anything is saved: rows that can't be read with the reason, defaults it filled in, names
