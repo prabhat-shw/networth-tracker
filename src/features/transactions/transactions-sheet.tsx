@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { formatINR } from "@/domain/money";
 import {
   accountHistory,
   counterpart,
   type Leg,
 } from "@/domain/transaction-entry";
+import { useModal } from "@/features/dialog/use-modal";
 import { useTypedRecords } from "@/features/sync/typed-records";
 import { TransactionForm } from "./transaction-form";
 
@@ -34,23 +35,18 @@ export function TransactionsSheet({
   accountId: string;
   name: string;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const { dialog, opener, open, show, hide, handleClose } = useModal();
   const titleId = useId();
   const { legs } = useLedger();
   const count = legs.filter((l) => l.data.accountId === accountId).length;
-  useEffect(() => {
-    const d = ref.current;
-    if (open && d && !d.open) d.showModal();
-    if (!open && d?.open) d.close();
-  }, [open]);
-  const close = () => setOpen(false);
+  const close = hide;
   return (
     <>
       <button
+        ref={opener}
         type="button"
         aria-label={`Transactions for ${name}`}
-        onClick={() => setOpen(true)}
+        onClick={show}
         className="text-xs text-neutral-500 underline"
       >
         {count === 0
@@ -58,9 +54,9 @@ export function TransactionsSheet({
           : `${count} transaction${count === 1 ? "" : "s"}`}
       </button>
       <dialog
-        ref={ref}
+        ref={dialog}
         aria-labelledby={titleId}
-        onClose={close}
+        onClose={handleClose}
         className="m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-xl bg-white p-4 text-neutral-900 backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-xl dark:bg-neutral-900 dark:text-neutral-100"
       >
         {open && (

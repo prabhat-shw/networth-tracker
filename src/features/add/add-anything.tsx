@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { Bucket } from "@/domain/records/catalogue";
+import { useModal } from "@/features/dialog/use-modal";
 import {
   BUCKET_LABEL,
   BUCKETS,
@@ -32,26 +33,24 @@ export function AddAnything({
   editing?: Editing;
   startOpen?: boolean;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(startOpen);
   const [bucket, setBucket] = useState<Bucket | null>(null);
   const [option, setOption] = useState<KindOption | null>(null);
   const [notice, setNotice] = useState("");
   const titleId = useId();
   const editOption = editing ? optionFor(String(editing.data.kind)) : undefined;
   const current = editOption ?? option;
-
-  useEffect(() => {
-    const d = ref.current;
-    if (open && d && !d.open) d.showModal();
-    if (!open && d?.open) d.close();
-  }, [open]);
-
-  const close = () => {
-    setOpen(false);
+  const reset = () => {
     setBucket(null);
     setOption(null);
     setNotice("");
+  };
+  const { dialog, opener, open, show, hide, handleClose } = useModal({
+    startOpen,
+    onClosed: reset,
+  });
+  const close = () => {
+    hide();
+    reset();
   };
   /** Save & add another goes back to the same bucket: most batches are same-type (UX §4.2). */
   const saved = (name: string, again: boolean) => {
@@ -78,16 +77,17 @@ export function AddAnything({
   return (
     <>
       <button
+        ref={opener}
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={show}
         className={editing ? "underline" : primary}
       >
         {label}
       </button>
       <dialog
-        ref={ref}
+        ref={dialog}
         aria-labelledby={titleId}
-        onClose={close}
+        onClose={handleClose}
         className="m-0 mt-auto max-h-[90dvh] w-full max-w-none rounded-t-xl bg-white p-4 text-neutral-900 backdrop:bg-black/40 sm:m-auto sm:max-w-lg sm:rounded-xl dark:bg-neutral-900 dark:text-neutral-100"
       >
         {open && (
