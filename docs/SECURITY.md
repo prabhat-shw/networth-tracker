@@ -9,6 +9,23 @@ Household balance sheet (accounts, balances, holdings), identifiers (PAN, folio,
 numbers), statements/attachments, and the *metadata* of all of it (how many accounts, of
 what type, with which institutions).
 
+The **succession packet** ([ADR-0097](decisions/0097-succession-packet.md), #32) adds one more:
+each member's "if something happens to me" note (where things are, whom to call, what to do).
+It is an ordinary `succession` record under the HDK, readable by every member by design, and a
+map, never a key: no passwords, PINs, OTPs or recovery words.
+
+| Threat to the packet | Mitigation |
+| --- | --- |
+| Host reads it | Sealed and padded like any record; no new server field. Its size can hint that a long record exists (accepted below) |
+| Printed copy stolen or found | Print only after a confirm that says the page is unencrypted; no balances, folios or net worth on it, accounts list opt-in; advice to store it with the will and shred old copies; generic page title |
+| Print to a cloud destination | The confirm says to pick a printer or Save as PDF; `window.print()` itself sends nothing |
+| Shoulder surfing | Others' packets collapsed until tapped; print view rendered only on demand |
+| A household member reads it | Intended: everyone holding the HDK, including members invited later. The editor says so |
+| Another member edits or deletes it | Edits by a non-author read as an error entry (`memberId === modifiedBy`); deletes are the ADR-0054 gap, accepted |
+| Secrets typed into it | Fixed copy plus on-device `secretHints` (PIN/OTP/password + value, Luhn card numbers, BIP-39 runs), non-blocking |
+| Coercion | The packet only says where things are; without secrets in it, it unlocks nothing by itself |
+| A removed member keeps old prints or the HDK | Not revocable: no member removal or HDK rotation yet (ADR-0002). Prints carry their date and "Replaces any earlier print" |
+
 ## Adversaries considered
 
 | Adversary | Capability | Mitigation |
@@ -124,6 +141,9 @@ what type, with which institutions).
   [ADR-0039](decisions/0039-magic-link-sign-in.md)). Sign-in gates ciphertext only; it never yields a data key. Links carry the
   token in the URL fragment (never in logs), work once, and need a tap on *Continue*.
 - Traffic *volume* (roughly how many records exist) is visible to the host. Accepted.
+- A succession packet's ciphertext size can tell the host that a household has an unusually
+  long record. Its content and type stay sealed ([ADR-0097](decisions/0097-succession-packet.md)).
+- A printed succession packet is plaintext on paper: the app warns, but can't recall or revoke it.
 
 ## Reporting
 

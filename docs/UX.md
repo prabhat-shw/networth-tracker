@@ -662,6 +662,15 @@ the protection banner's **Fix**):
   passphrase to unlock with. Adding a method while app lock is on also confirms first.
 - **Lock now** (primary, bottom). With app lock off, a note says the device reopens without asking.
 
+**If something happens to me** (succession packet, planned, [#32](https://github.com/prabhat-shw/networth-tracker/issues/32), [ADR-0097](decisions/0097-succession-packet.md); route `/settings/succession`,
+a row under Security and a link under the Household panel): your note as three prompted sections
+(*Where things are*, *What to do*, *Whom to call* as up to 12 contacts) and everyone else's, read-only
+and collapsed until tapped. Fixed copy: *"Everyone in this household can read this, including anyone you
+invite later"* and *"Write where things are kept, never passwords, PINs, OTPs or your recovery
+words."* Hints under a field that looks like a secret never block Save. **Print** asks first (*"A
+printed copy isn't encrypted…"*), then prints a plain page with no balances; chips show *Reviewed
+… ago* (after 12 months) and *Edited since last print*.
+
 ### 3.10 Insights — "This year"
 
 **Purpose:** answer the question v1 left on the table — *why* did my number move, not just
