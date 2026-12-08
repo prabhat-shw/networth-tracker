@@ -190,6 +190,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 - Docs: plan, architecture, threat model, session/context framework, ADRs 0001–0009.
 
 ### Fixed
+- Unlock screen copy (#238): the footer no longer promises that another household member can
+  let you back in (member recovery isn't built yet, #112); it names a passkey or your recovery kit.
 - Keyboard focus in confirm panels (#240): "Check their code", "Confirm it's you" and "Remove
   a way back in" now take focus when they appear (on the panel, or the passphrase field, never
   straight on the confirm button) and hand it back to the button that opened them on close.
