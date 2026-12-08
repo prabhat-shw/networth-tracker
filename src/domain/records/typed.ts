@@ -18,6 +18,7 @@ import { GOAL_CODEC, type GoalData } from "./goal";
 import type { LiabilityData } from "./liability";
 import { MEMBER_CODEC, type MemberData } from "./member";
 import { SNAPSHOT_CODEC, type SnapshotData } from "./snapshot";
+import { SUCCESSION_CODEC, type SuccessionData } from "./succession";
 import { TRANSACTION_CODEC, type TransactionData } from "./transaction";
 
 export const RECORD_CODECS = {
@@ -26,6 +27,7 @@ export const RECORD_CODECS = {
   member: MEMBER_CODEC,
   transaction: TRANSACTION_CODEC,
   snapshot: SNAPSHOT_CODEC,
+  succession: SUCCESSION_CODEC,
 } satisfies Registry;
 
 export interface TypeData {
@@ -35,6 +37,7 @@ export interface TypeData {
   member: MemberData;
   transaction: TransactionData;
   snapshot: SnapshotData;
+  succession: SuccessionData;
 }
 export type KnownType = keyof TypeData;
 
@@ -59,6 +62,8 @@ export interface TypedRecords {
   member: Entry<MemberData>[];
   transaction: Entry<TransactionData>[];
   snapshot: Entry<SnapshotData>[];
+  /** Each member's own packet (ADR-0097); one saved by anyone else is an error entry. */
+  succession: Entry<SuccessionData>[];
   /** Types this build doesn't know: kept and shown, never written. */
   unknown: Entry<never>[];
   /** Display profiles by member id: the latest valid self-written profile wins. */
@@ -68,12 +73,15 @@ export interface TypedRecords {
 const isKnown = (type: string): type is KnownType =>
   Object.hasOwn(RECORD_CODECS, type);
 
+/** Types a member writes only for themselves: `memberId` must be whoever saved it. */
+const SELF_AUTHORED: ReadonlySet<string> = new Set(["member", "succession"]);
+
 function read(record: StoredRecord): ReadResult {
   const result = readRecord(RECORD_CODECS, record);
   if (
     result.status === "ok" &&
-    record.type === "member" &&
-    (result.value as MemberData).memberId !== record.modifiedBy
+    SELF_AUTHORED.has(record.type) &&
+    (result.value as { memberId: string }).memberId !== record.modifiedBy
   )
     return {
       status: "invalid",
@@ -90,6 +98,7 @@ export function typeRecords(records: readonly StoredRecord[]): TypedRecords {
     member: [],
     transaction: [],
     snapshot: [],
+    succession: [],
     unknown: [],
     profiles: new Map(),
   };
