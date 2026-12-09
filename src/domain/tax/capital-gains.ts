@@ -24,6 +24,8 @@ export type Term = "long" | "short";
 export interface TaxHolding {
   data: AssetData;
   value: Paise;
+  /** A fund's AMFI scheme category, when the day's universe lists it (ADR-0104). */
+  category?: string;
 }
 
 /** One class and term across the household. */
@@ -60,20 +62,46 @@ const DEBT_FUND =
   /liquid|debt|gilt|bond|money market|overnight|duration|corporate|banking (and|&) psu|credit risk|floater|income|treasury|fixed maturity|\bfmp\b|target maturity|ultra short|conservative/i;
 
 /**
- * The tax class of an asset, or `null` for kinds this estimate doesn't tax. A fund's class
- * comes from its name (no category is stored); anything not plainly debt, gold or overseas
- * is taken as equity-oriented, the commonest household fund.
+ * AMFI scheme category → tax class (ADR-0104), first match wins. `undefined` where the
+ * category alone can't tell (index funds, other ETFs, thematic, solution-oriented, domestic
+ * FoF): the fund's name decides those.
  */
-export function taxClass(data: AssetData): TaxClass | null {
+const CATEGORY_CLASS: readonly [RegExp, TaxClass | null][] = [
+  [/overseas|gold|silver/i, "other"],
+  [/^debt scheme|^income$|conservative hybrid/i, "debt"],
+  [/balanced hybrid|multi asset/i, "other"],
+  [
+    /aggressive hybrid|arbitrage|equity savings|balanced advantage|dynamic asset/i,
+    "equity",
+  ],
+  [/sectoral|thematic/i, null],
+  [/^equity scheme|^elss$/i, "equity"],
+];
+
+/** The tax class an AMFI category implies, or `undefined` when the name must decide. */
+export function taxClassOfCategory(category: string): TaxClass | undefined {
+  const hit = CATEGORY_CLASS.find(([re]) => re.test(category.trim()));
+  return hit?.[1] ?? undefined;
+}
+
+/**
+ * The tax class of an asset, or `null` for kinds this estimate doesn't tax. A fund's class
+ * comes from its AMFI category when known, else from its name: anything not plainly debt,
+ * gold or overseas is taken as equity-oriented, the commonest household fund.
+ */
+export function taxClass(data: AssetData, category?: string): TaxClass | null {
   switch (data.kind) {
     case "crypto":
       return "vda";
     case "mutualFund":
-      return OTHER_FUND.test(data.name)
-        ? "other"
-        : DEBT_FUND.test(data.name)
-          ? "debt"
-          : "equity";
+      return (
+        (category ? taxClassOfCategory(category) : undefined) ??
+        (OTHER_FUND.test(data.name)
+          ? "other"
+          : DEBT_FUND.test(data.name)
+            ? "debt"
+            : "equity")
+      );
     case "stock":
     case "usStock":
     case "rsu":
@@ -176,8 +204,8 @@ export function estimateTax(
   const nets = new Map<string, Map<string, Paise>>();
   let covered = 0;
   let withoutLots = 0;
-  for (const { data, value } of holdings) {
-    const cls = taxClass(data);
+  for (const { data, value, category } of holdings) {
+    const cls = taxClass(data, category);
     if (!cls || !data.includeInNetWorth) continue;
     const held = "lots" in data ? data.lots : undefined;
     if (!held) {

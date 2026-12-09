@@ -4,7 +4,9 @@
  *
  * Data lines have eight `;`-separated fields: scheme code; growth/payout ISIN; reinvestment
  * ISIN; scheme name; plan; option; NAV; date (`30-Oct-2026`). Everything else (the header,
- * blank lines, fund-house and category headings) has fewer fields and is passed over. A data
+ * blank lines, fund-house and category headings) has fewer fields. A category heading
+ * (`Open Ended Schemes(Equity Scheme - Large Cap Fund)`) stays in force for the schemes under
+ * it and lands in `categories` (ADR-0104); the rest is passed over. A data
  * line that doesn't read is skipped and counted, never fatal: one bad row must not cost the
  * household every other price.
  */
@@ -27,6 +29,8 @@ const MONTHS: Readonly<Record<string, string>> = {
 };
 
 const ISIN = /^[A-Z]{2}[A-Z0-9]{9}\d$/;
+/** `Open Ended Schemes(Debt Scheme - Liquid Fund)` → `Debt Scheme - Liquid Fund`. */
+const HEADING = /^(?:Open Ended|Close Ended|Interval Fund)[^(]*\((.+)\)$/i;
 
 /** `30-Oct-2026` → `2026-10-30`; anything else → undefined. */
 function isoDate(s: string): string | undefined {
@@ -51,11 +55,15 @@ export function parseAmfi(text: string, fetchedAt: string): AmfiResult {
   const names: Record<string, string> = {};
   const isins: Record<string, string> = {};
   const schemeDates: Record<string, string> = {};
+  const categoryOf = new Map<string, string>();
   const counts = new Map<string, number>();
+  let category: string | undefined;
   let skipped = 0;
 
   for (const line of text.split(/\r?\n/)) {
     const f = line.split(";").map((x) => x.trim());
+    const heading = f.length === 1 ? HEADING.exec(f[0]) : null;
+    if (heading) category = heading[1].trim().slice(0, 120);
     if (f.length !== 8 || f[0] === "Scheme Code") continue;
     const [code, isin1, isin2, scheme, plan, option, nav, rawDate] = f;
     const date = isoDate(rawDate);
@@ -70,6 +78,8 @@ export function parseAmfi(text: string, fetchedAt: string): AmfiResult {
       .slice(0, 200);
     for (const isin of [isin1, isin2]) if (ISIN.test(isin)) isins[isin] = code;
     schemeDates[code] = date;
+    if (category) categoryOf.set(code, category);
+    else categoryOf.delete(code);
     counts.set(date, (counts.get(date) ?? 0) + 1);
   }
 
@@ -81,6 +91,14 @@ export function parseAmfi(text: string, fetchedAt: string): AmfiResult {
   const dates: Record<string, string> = {};
   for (const [code, d] of Object.entries(schemeDates))
     if (d !== date) dates[code] = d;
+  // Category → codes: each long heading is written once, not once per scheme (ADR-0104).
+  const grouped = new Map<string, string[]>();
+  for (const [code, c] of categoryOf) {
+    const codes = grouped.get(c) ?? [];
+    codes.push(code);
+    grouped.set(c, codes);
+  }
+  const categories = Object.fromEntries(grouped);
 
   return {
     universe: {
@@ -93,6 +111,7 @@ export function parseAmfi(text: string, fetchedAt: string): AmfiResult {
       names,
       isins,
       dates,
+      categories,
     },
     skipped,
   };

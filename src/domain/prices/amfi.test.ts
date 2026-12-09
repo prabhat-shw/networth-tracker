@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseAmfi } from "./amfi";
-import { lookup, universe } from "./universe";
+import { categoryOf, lookup, universe } from "./universe";
 
 const AT = "2026-10-30T18:00:00.000Z";
 // An excerpt of the real file for 30 Oct 2026 (public data), LF line ends.
@@ -79,5 +79,58 @@ describe("parseAmfi on damaged input", () => {
 
   it("throws when nothing reads", () => {
     expect(() => parseAmfi("<html>maintenance</html>", AT)).toThrow(RangeError);
+  });
+});
+
+describe("parseAmfi scheme categories (ADR-0104)", () => {
+  const text = [
+    "Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date",
+    "1000;-;-;Before Any Heading Fund;;;10;30-Oct-2026",
+    "Open Ended Schemes(Equity Scheme - Large Cap Fund)",
+    "",
+    "Alpha Mutual Fund",
+    "1001;-;-;Alpha Bluechip Fund;Direct Plan;Growth;12.5;30-Oct-2026",
+    "Beta Mutual Fund",
+    "1002;-;-;Beta Top 100 Fund;;;20;30-Oct-2026",
+    "Open Ended Schemes(Debt Scheme - Liquid Fund)",
+    "Alpha Mutual Fund",
+    "1003;-;-;Alpha Liquid Fund;;;3000;31-Oct-2026",
+    "Close Ended Schemes(ELSS)",
+    "1004;-;-;Alpha Tax Saver 2017;;;15;30-Oct-2026",
+    "Interval Fund Schemes(Income)",
+    "1005;-;-;Alpha Interval Plan;;;11;30-Oct-2026",
+  ].join("\n");
+  const { universe: u } = parseAmfi(text, AT);
+
+  it("keeps the heading in force for each scheme under it", () => {
+    expect(u.categories).toEqual({
+      "Equity Scheme - Large Cap Fund": ["1001", "1002"],
+      "Debt Scheme - Liquid Fund": ["1003"],
+      ELSS: ["1004"],
+      Income: ["1005"],
+    });
+    expect(categoryOf(u, "1002")).toBe("Equity Scheme - Large Cap Fund");
+    expect(categoryOf(u, " 1005 ")).toBe("Income");
+    expect(categoryOf(u, "1000")).toBeUndefined();
+    expect(universe.safeParse(u).success).toBe(true);
+  });
+
+  it("reads the real file's heading", () => {
+    const { universe: real } = parseAmfi(fixture, AT);
+    expect(categoryOf(real, "135762")).toBe(
+      "Children’s Fund - Childrens' Fund",
+    );
+  });
+
+  it("validates with and without the map", () => {
+    const { categories: _, ...older } = u;
+    expect(universe.safeParse(older).success).toBe(true);
+    expect(categoryOf(older, "1001")).toBeUndefined();
+    expect(
+      universe.safeParse({ ...u, categories: { "": ["1001"] } }).success,
+    ).toBe(false);
+    expect(
+      universe.safeParse({ ...u, categories: { Equity: [""] } }).success,
+    ).toBe(false);
   });
 });
