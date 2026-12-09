@@ -195,10 +195,10 @@ export async function serveUniverse(
   if (match?.split(",").some((t) => t.trim() === row.etag))
     return new Response(null, { status: 304, headers });
 
+  // Plain JSON: Next >=16.4.5 drops a route's own Content-Encoding header (it can't tell a
+  // pre-gzipped body from one fetch already decoded), so the stored gzip can't pass through.
+  // The server's own compression (`compress`, on by default; Vercel's edge) gzips it per
+  // Accept-Encoding on the way out (ADR-0096).
   headers.set("content-type", "application/json");
-  if (/\bgzip\b/.test(request.headers.get("accept-encoding") ?? "")) {
-    headers.set("content-encoding", "gzip");
-    return new Response(Buffer.from(row.gzip), { headers });
-  }
   return new Response(gunzipSync(row.gzip), { headers });
 }

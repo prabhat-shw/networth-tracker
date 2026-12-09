@@ -70,6 +70,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Ruleset / branch protection** | GitHub rules stopping direct pushes to `main` |
 | **Security code** | A short fingerprint of a member's public key, read aloud to check nobody swapped keys when joining |
 | **SHA** | The short commit id stamped into each build, so you know which build you are running |
+| **Succession packet** | A member's "if something happens to me" note (where things are, what to do, whom to call), an ordinary encrypted record every household member can read but only its author can edit; printable on-device, never holds passwords ([ADR-0097](../decisions/0097-succession-packet.md)) |
 | **Sync cursor (`seq`)** | A per-household counter the server stamps on every saved change; a device asks for "everything after N" |
 | **Tailscale** | Private network making the home server reachable without exposing it publicly |
 | **Tombstone** | A "this was deleted" marker, so deletions propagate between devices |
