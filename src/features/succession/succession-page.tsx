@@ -5,6 +5,7 @@ import { istDate } from "@/domain/records/snapshot";
 import type { SuccessionData } from "@/domain/records/succession";
 import { chipsOf } from "@/domain/succession/packet";
 import { useMembers, useSuccession } from "@/features/sync/typed-records";
+import { PrintConfirm } from "./print-confirm";
 import { SuccessionForm } from "./succession-form";
 
 function Chips({ data, today }: { data: SuccessionData; today: string }) {
@@ -83,7 +84,7 @@ export function SuccessionPage() {
   const mineData = mine?.result.value;
 
   return (
-    <div className="flex flex-col gap-6 text-sm">
+    <div className="flex flex-col gap-6 text-sm print:hidden">
       <div className="flex flex-col gap-2">
         <p>
           Everyone in this household can read this, including anyone you invite
@@ -105,14 +106,18 @@ export function SuccessionPage() {
         <h2 id="mine-heading" className="text-lg font-semibold">
           Your note
         </h2>
-        {mineData ? (
-          <Chips data={mineData} today={today} />
+        {mine && mineData ? (
+          <>
+            <Chips data={mineData} today={today} />
+            <PrintConfirm id={mine.id} data={mineData} />
+          </>
         ) : (
           <p className="text-neutral-500">You haven't written one.</p>
         )}
         <SuccessionForm
-          // A newer version synced from another device replaces the draft.
-          key={mine ? `${mine.id}@${mine.modifiedAt}` : "new"}
+          // Remounts once, when the first save (or sync) brings the record in. Later saves,
+          // a print date included, never replace a draft being typed.
+          key={mine ? mine.id : "new"}
           memberId={userId}
           saved={saved}
           onSaved={setSaved}

@@ -125,6 +125,10 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
 - Household panel (browser tests): the inviter wraps the HDK only after *It matches*, to the
   exact key whose code was shown; *It doesn't match* cancels the invite and wraps nothing ([ADR-0031](decisions/0031-inviter-household-panel.md))
 - E2E security specs: *household B cannot read household A*, *DB contains no plaintext*
+- Succession packet ([ADR-0097](decisions/0097-succession-packet.md)): the printed accounts list picks name, kind, institution, owners
+  and nominee only (unit test: no value, note, last4 or folio); printing calls no `fetch`, XHR or
+  beacon and a cancelled confirm prints nothing (browser tests); E2E scans for the packet's text,
+  contacts and the word `succession` in API requests, browser storage and every table
 
 - Snapshot ids ([ADR-0070](decisions/0070-daily-snapshots.md)): derived from the HDK without exporting it (AES-GCM keystream
   → HKDF → non-extractable HMAC key, sign only); tests assert two devices agree, ids differ per
