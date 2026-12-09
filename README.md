@@ -44,7 +44,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | Version | `0.1.0` |
 | Milestone | unknown |
 | Next up | see docs/STATE.md |
-| Decisions recorded | 98 ADRs |
+| Decisions recorded | 99 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every
 work session.
