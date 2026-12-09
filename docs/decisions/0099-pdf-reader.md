@@ -1,6 +1,6 @@
 # ADR-0099 — PDF text reader: pdf.js in the parse worker's own thread
 
-**Status:** Accepted · 2026-12-09 · issue #256 · builds on ADR-0098 §1–3 (M6 brief), [ADR-0092](0092-import-review-screen.md)
+**Status:** Accepted · 2026-12-09 · issue #256 · builds on [ADR-0098](0098-m6-statement-import.md) §1–3, [ADR-0092](0092-import-review-screen.md)
 
 ## Context
 
