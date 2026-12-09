@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { createContext, useContext, useState } from "react";
 import {
   type IdentityVault,
@@ -255,6 +256,19 @@ export function SecuritySettings({
           {error}
         </p>
       )}
+
+      <Link
+        href="/settings/succession"
+        className="flex items-center justify-between gap-2 rounded-md border border-neutral-200 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 dark:border-neutral-800"
+      >
+        <span className="flex flex-col">
+          <span className="font-medium">If something happens to me</span>
+          <span className="text-xs text-neutral-500">
+            A note for your household: where things are, whom to call.
+          </span>
+        </span>
+        <span aria-hidden="true">›</span>
+      </Link>
 
       <button type="button" onClick={() => keys.lock()} className={primary}>
         Lock now

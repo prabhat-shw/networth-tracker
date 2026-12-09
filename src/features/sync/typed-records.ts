@@ -9,6 +9,7 @@ import {
   type TypeData,
   typeRecords,
 } from "@/domain/records/typed";
+import { packetsByAuthor } from "@/domain/succession/packet";
 import { useHouseholdSync, useRecords, useUniverses } from "./sync-provider";
 
 /** The live records, typed per envelope type (ADR-0054). Recomputed only when they change. */
@@ -44,6 +45,21 @@ export function useOwnProfile() {
   const typed = useTypedRecords();
   const userId = useHouseholdSync()?.userId;
   return userId ? ownProfile(typed, userId) : undefined;
+}
+
+/**
+ * Succession packets (ADR-0097): this member's own, if written, and everyone else's, one
+ * per author. Only valid self-written packets count; another's edit is an error entry.
+ */
+export function useSuccession() {
+  const entries = useTypedRecords().succession;
+  const userId = useHouseholdSync()?.userId;
+  return useMemo(() => {
+    const byAuthor = packetsByAuthor(entries);
+    const mine = userId ? byAuthor.get(userId) : undefined;
+    const others = [...byAuthor.values()].filter((e) => e !== mine);
+    return { userId, mine, others };
+  }, [entries, userId]);
 }
 
 /**
