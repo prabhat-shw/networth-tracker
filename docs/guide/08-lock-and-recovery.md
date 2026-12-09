@@ -21,6 +21,18 @@ When the app is locked, unlock it with your passkey or passphrase.
 
 ![The unlock screen](img/unlock-phone.png)
 
+## If something happens to you
+
+**Settings → If something happens to me** (also linked under **Household**) holds a note for
+the people you share the household with: where things are kept, what to do first, and whom to
+call. Everyone in the household can read it, including anyone you invite later; only you can
+change yours. Write where things are, never passwords, PINs, OTPs or your recovery words: the
+app warns you if something looks like one. Other members' notes stay folded until you tap them.
+
+**Print** makes a paper copy, after a reminder that paper isn't encrypted. Tick **Add my
+accounts (no balances)** to list your accounts by name and institution, without any amounts.
+Pick a printer or Save as PDF, keep the copy with your will, and shred older prints.
+
 ## A new or lost phone
 
 On a new device, sign in with your email as usual, then unlock with your passkey (if it syncs
