@@ -1,6 +1,6 @@
 # ADR-0101 — CSV reader and statement header presets
 
-**Status:** Accepted · 2026-12-09 · issue #261 · details ADR-0098 §8–9 (M6 brief), follows [ADR-0083](0083-xlsx-reader.md)
+**Status:** Accepted · 2026-12-09 · issue #261 · details [ADR-0098](0098-m6-statement-import.md) §8–9 (M6 brief), follows [ADR-0083](0083-xlsx-reader.md)
 
 ## Context
 
