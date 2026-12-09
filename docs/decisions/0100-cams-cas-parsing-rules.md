@@ -1,6 +1,6 @@
 # ADR-0100 — CAMS/KFintech CAS: detection and parsing rules
 
-**Status:** Proposed · 2026-12-09 · issue #257 · builds on ADR-0098 (M6 statement import, on the M6 brief branch)
+**Status:** Accepted · 2026-12-09 · issue #257 · builds on [ADR-0098](0098-m6-statement-import.md)
 
 ## Context
 
