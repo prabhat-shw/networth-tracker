@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   type FormEvent,
   type ReactNode,
@@ -209,6 +210,9 @@ export function HouseholdPanel({
           {error}
         </p>
       )}
+      <Link href="/settings/succession" className="self-start underline">
+        If something happens to me
+      </Link>
       {check && (
         <CodeCheck
           check={check}

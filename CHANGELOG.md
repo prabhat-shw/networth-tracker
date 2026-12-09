@@ -37,6 +37,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- "If something happens to me" (#247, ADR-0097): Settings now has a place to write a note for
+  your household (where things are, what to do, whom to call). Everyone in the household can
+  read it; only you can edit yours. Text that looks like a PIN or password gets a gentle
+  warning, and others' notes stay collapsed until you tap them.
 - Groundwork for the "If something happens to me" note (#246, ADR-0097): a new encrypted
   record type that only its author can edit, and an on-device check that flags text that
   looks like a password, PIN, card number or recovery words. No screen yet.

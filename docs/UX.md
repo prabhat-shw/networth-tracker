@@ -662,7 +662,7 @@ the protection banner's **Fix**):
   passphrase to unlock with. Adding a method while app lock is on also confirms first.
 - **Lock now** (primary, bottom). With app lock off, a note says the device reopens without asking.
 
-**If something happens to me** (succession packet, planned, [#32](https://github.com/prabhat-shw/networth-tracker/issues/32), [ADR-0097](decisions/0097-succession-packet.md); route `/settings/succession`,
+**If something happens to me** (succession packet, editor built in [#247](https://github.com/prabhat-shw/networth-tracker/issues/247), print planned in #248, [#32](https://github.com/prabhat-shw/networth-tracker/issues/32), [ADR-0097](decisions/0097-succession-packet.md); route `/settings/succession`,
 a row under Security and a link under the Household panel): your note as three prompted sections
 (*Where things are*, *What to do*, *Whom to call* as up to 12 contacts) and everyone else's, read-only
 and collapsed until tapped. Fixed copy: *"Everyone in this household can read this, including anyone you
