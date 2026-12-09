@@ -24,7 +24,7 @@ decrypted records; nothing new reaches the server.
   funds. `debt`: debt funds; lots bought from 1 Apr 2023 are short-term at slab however long
   held (s.50AA). `other`: US shares and RSUs, gold, international and fund-of-fund schemes.
   `vda`: crypto. A fund's class is read from its name with two keyword lists (gold/overseas,
-  then debt), equity otherwise. No category is stored; M6's import can add one later.
+  then debt), equity otherwise. Its AMFI category now comes first ([ADR-0104](0104-amfi-scheme-categories.md)).
 - **Per lot, then per person.** Today's value (the price's, else the manual one) is split
   over the lots by units in bigint, the remainder on the last lot, so the parts add up
   exactly. Equity lots bought by 31 Jan 2018 use `max(cost, min(fmv2018, sale))`. Each lot's

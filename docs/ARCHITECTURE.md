@@ -64,7 +64,8 @@ sharing a `transferId`, which `src/domain/contributions.ts` never counts as new 
 Priced holdings may carry `lots[] {quantity, cost, acquired, fmv2018?}` that add up to `quantity`; units are
 summed as integers of 10⁻⁸ (`src/domain/units.ts`) and sells consume lots FIFO (`src/domain/lots.ts`,
 [ADR-0063](decisions/0063-tax-lots.md)). Post-tax net worth reads the lots against an FY-keyed rule table
-(`src/domain/tax/`, [ADR-0082](decisions/0082-post-tax-networth.md)), on the device only.
+(`src/domain/tax/`, [ADR-0082](decisions/0082-post-tax-networth.md)), on the device only; a fund's
+tax class comes from its AMFI scheme category in the cached universe ([ADR-0104](decisions/0104-amfi-scheme-categories.md)).
 Every asset/liability record carries `owners[] {memberId, shareBps}` (basis points, sum
 10 000), embedded `allocations[] {goalId, mode, bps | amount}`, `includeInNetWorth`,
 `tags[]`, `asOf`, optional `nominees[]`. Screens read typed lists (`useAssets()` etc.) and

@@ -7,6 +7,7 @@
  */
 import { create } from "zustand";
 import { formatINR, type Paise } from "@/domain/money";
+import { categoryOf, type Universe } from "@/domain/prices/universe";
 import type { Valuation } from "@/domain/prices/valuation";
 import type { AssetData } from "@/domain/records/asset";
 import type { Entry } from "@/domain/records/typed";
@@ -40,19 +41,30 @@ export function resetPostTaxOnLock(
 
 resetPostTaxOnLock(keySession);
 
-/** The estimate for readable assets, each at today's valuation (else its manual value). */
+/**
+ * The estimate for readable assets, each at today's valuation (else its manual value). A fund
+ * listed in the cached AMFI universe takes its tax class from the scheme category (ADR-0104).
+ */
 export function taxEstimateOf(
   assets: readonly Entry<AssetData>[],
   valuations: ReadonlyMap<string, Valuation>,
   today: string,
+  amfi?: Universe,
 ): TaxEstimate | null {
   const holdings: TaxHolding[] = [];
   for (const e of assets)
-    if (e.result.status === "ok")
+    if (e.result.status === "ok") {
+      const data = e.result.value;
+      const category =
+        amfi && data.kind === "mutualFund" && data.instrument.source === "amfi"
+          ? categoryOf(amfi, data.instrument.code)
+          : undefined;
       holdings.push({
-        data: e.result.value,
-        value: valuations.get(e.id)?.value ?? e.result.value.value,
+        data,
+        value: valuations.get(e.id)?.value ?? data.value,
+        category,
       });
+    }
   return estimateTax(holdings, today);
 }
 

@@ -28,7 +28,8 @@ const code = z.string().min(1).max(32);
  * currency code; `metal` prices are rupees per gram (`gold999`, `silver999`); `index` prices are
  * index points, by upper-cased index name (ADR-0079). The optional maps
  * serve the instrument picker (`names`), statement import by ISIN (`isins`, ISIN → code), and
- * codes whose own price date differs from `date`, such as a wound-up fund (`dates`).
+ * codes whose own price date differs from `date`, such as a wound-up fund (`dates`), and AMFI
+ * scheme categories for the tax class (`categories`, category → codes, ADR-0104).
  */
 export const universe = z.strictObject({
   kind: z.enum(UNIVERSE_KINDS),
@@ -40,6 +41,7 @@ export const universe = z.strictObject({
   names: z.record(code, z.string().min(1).max(200)).optional(),
   isins: z.record(z.string().regex(/^[A-Z]{2}[A-Z0-9]{9}\d$/), code).optional(),
   dates: z.record(code, z.iso.date()).optional(),
+  categories: z.record(z.string().min(1).max(120), z.array(code)).optional(),
 });
 export type Universe = z.infer<typeof universe>;
 
@@ -109,4 +111,19 @@ export function fxRate(
   return fx && Object.hasOwn(fx.prices, currency)
     ? fx.prices[currency]
     : undefined;
+}
+
+const byCode = new WeakMap<Universe, Map<string, string>>();
+
+/** A code's scheme category (AMFI's heading), if the universe carries one. */
+export function categoryOf(u: Universe, code: string): string | undefined {
+  if (!u.categories) return undefined;
+  let map = byCode.get(u);
+  if (!map) {
+    map = new Map();
+    for (const [category, codes] of Object.entries(u.categories))
+      for (const c of codes) map.set(c, category);
+    byCode.set(u, map);
+  }
+  return map.get(normaliseCode(code));
 }
