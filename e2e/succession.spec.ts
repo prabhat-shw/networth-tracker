@@ -71,8 +71,11 @@ test("succession: A writes and prints, B reads it read-only, nothing leaks", asy
     await a.getByRole("button", { name: "Print", exact: true }).click();
     await expect(a.getByText(/A printed copy isn't encrypted/)).toBeVisible();
     await a.emulateMedia({ media: "print" });
-    // Under print media the screen is hidden, so the click is dispatched, not aimed.
-    await a.getByRole("button", { name: "Print now" }).dispatchEvent("click");
+    // Under print media the screen is display:none, out of the accessibility tree: find the
+    // button with `includeHidden` and dispatch the click rather than aim it.
+    await a
+      .getByRole("button", { name: "Print now", includeHidden: true })
+      .dispatchEvent("click");
     await expect
       .poll(() => a.evaluate(() => window.__printed), { timeout: 10_000 })
       .toBeTruthy();
