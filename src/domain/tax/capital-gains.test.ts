@@ -5,6 +5,7 @@ import {
   estimateTax,
   type TaxHolding,
   taxClass,
+  taxClassOfCategory,
 } from "./capital-gains";
 import { CAPITAL_GAINS, type FyRules } from "./rules";
 
@@ -261,6 +262,64 @@ describe("estimateTax: coverage and the table", () => {
 
   it("has no estimate before the table starts", () => {
     expect(estimateTax([], "2024-01-01")).toBeNull();
+  });
+});
+
+describe("taxClassOfCategory (ADR-0104)", () => {
+  it.each([
+    ["Equity Scheme - Large Cap Fund", "equity"],
+    ["Equity Scheme - Flexi Cap Fund", "equity"],
+    ["Equity Scheme - ELSS", "equity"],
+    ["ELSS", "equity"],
+    ["Hybrid Scheme - Aggressive Hybrid Fund", "equity"],
+    ["Hybrid Scheme - Arbitrage Fund", "equity"],
+    ["Hybrid Scheme - Equity Savings", "equity"],
+    [
+      "Hybrid Scheme - Dynamic Asset Allocation or Balanced Advantage",
+      "equity",
+    ],
+    ["Hybrid Scheme - Balanced Hybrid Fund", "other"],
+    ["Hybrid Scheme - Multi Asset Allocation", "other"],
+    ["Hybrid Scheme - Conservative Hybrid Fund", "debt"],
+    ["Debt Scheme - Liquid Fund", "debt"],
+    ["Debt Scheme - Banking and PSU Fund", "debt"],
+    ["Debt Scheme - Gilt Fund with 10 year constant duration", "debt"],
+    ["Income", "debt"],
+    ["Other Scheme - FoF Overseas", "other"],
+    ["Other Scheme - Gold ETF", "other"],
+    ["Equity Scheme - Sectoral/ Thematic", undefined],
+    ["Other Scheme - Index Funds", undefined],
+    ["Other Scheme - Other  ETFs", undefined],
+    ["Other Scheme - FoF Domestic", undefined],
+    ["Solution Oriented Scheme - Retirement Fund", undefined],
+    ["Growth", undefined],
+  ])("%s → %s", (category, cls) => {
+    expect(taxClassOfCategory(category)).toBe(cls);
+  });
+
+  it("decides a fund's class before its name does", () => {
+    const flexi = fund("Flexi Cap Fund", [lot(1_00_000, "2024-01-10")]);
+    expect(taxClass(flexi, "Debt Scheme - Liquid Fund")).toBe("debt");
+    expect(taxClass(flexi, "Other Scheme - Index Funds")).toBe("equity");
+    expect(
+      taxClass(
+        fund("Alpha US Tech Fund", [lot(1, "2024-01-01")]),
+        "Equity Scheme - Sectoral/ Thematic",
+      ),
+    ).toBe("other");
+  });
+
+  it("makes estimateTax tax a fund by its category", () => {
+    // A liquid fund bought after 1 Apr 2023 is short-term at slab: ₹3L × 30% × 1.04
+    const h = at(
+      fund("Flexi Cap Fund", [lot(1_00_000, "2024-01-10")]),
+      4_00_000,
+    );
+    const byName = tax([h]);
+    const byCategory = tax([{ ...h, category: "Debt Scheme - Liquid Fund" }]);
+    expect(byName?.lines[0]).toMatchObject({ cls: "equity", term: "long" });
+    expect(byCategory?.lines[0]).toMatchObject({ cls: "debt", term: "short" });
+    expect(byCategory?.total).toBe(93_600 * RS);
   });
 });
 

@@ -33,6 +33,7 @@
     "hash-wasm": "^4.12.0",
     "next": "16.4.5",
     "nodemailer": "^10.0.10",
+    "pdfjs-dist": "6.5.438",
     "postgres": "^3.4.9",
     "react": "19.2.8",
     "react-dom": "19.2.8",

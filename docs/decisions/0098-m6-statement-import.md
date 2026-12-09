@@ -1,6 +1,6 @@
 # ADR-0098 — M6 statement import: PDF engine, contracts, lots and legs
 
-**Status:** Proposed · 2026-12-09 · issue #255 · builds on [ADR-0083](0083-xlsx-reader.md), [ADR-0090](0090-import-resolve-dedupe.md), [ADR-0092](0092-import-review-screen.md), [ADR-0063](0063-tax-lots.md), [ADR-0076](0076-transaction-entry.md)
+**Status:** Accepted · 2026-12-09 · issue #255 · builds on [ADR-0083](0083-xlsx-reader.md), [ADR-0090](0090-import-resolve-dedupe.md), [ADR-0092](0092-import-review-screen.md), [ADR-0063](0063-tax-lots.md), [ADR-0076](0076-transaction-entry.md)
 
 ## Context
 
@@ -10,7 +10,7 @@ touches. The interim `.xlsx` import (#190) already has a worker, a pure review a
 ## Decision
 
 1. **PDF engine: `pdfjs-dist`** (Apache-2.0, which is AGPL-compatible), for text only. It
-   runs inside the one-shot parse worker (ADR-0092) with `isEvalSupported: false`, no
+   runs inside the one-shot parse worker (ADR-0092) with no eval path (ADR-0099), no
    `cMapUrl`, no `standardFontDataUrl` and no font faces, so it makes no request. Nothing
    is rendered. Caps: 20 MiB, 300 pages, 30 s.
 2. **Contract:** `readPdf(bytes, password?)` returns `PdfLine[]`, where `PdfLine` is

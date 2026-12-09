@@ -25,6 +25,13 @@ export default defineConfig({
         resolve: { alias },
         // `next/link` reads `process.env` (inlined by Next's own bundler, absent here).
         define: { "process.env": {} },
+        // Pre-bundled up front: optimizing pdf.js mid-run reloads the page and fails a test.
+        optimizeDeps: {
+          include: [
+            "pdfjs-dist/legacy/build/pdf.mjs",
+            "pdfjs-dist/legacy/build/pdf.worker.mjs",
+          ],
+        },
         test: {
           name: "browser",
           sequence: { groupOrder: 1 },
