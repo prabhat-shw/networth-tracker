@@ -44,6 +44,12 @@ function planText(plan: Plan | undefined): string {
   }
 }
 
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** The interim template's sample rows (ADR-0088): counted, not listed. */
+const isExample = (r: Review["rows"][number]) =>
+  r.status === "skipped" && r.reasons.includes("Example row");
+
 const chip = (tone: "ok" | "warn" | "muted") =>
   `rounded px-1.5 py-0.5 text-xs ${
     tone === "ok"
@@ -65,8 +71,8 @@ export function ReviewRows({
   choices: Choices;
   onChoices: (next: Choices) => void;
 }) {
-  const examples = review.rows.filter((r) => r.status === "skipped").length;
-  const shown = review.rows.filter((r) => r.status !== "skipped");
+  const examples = review.rows.filter(isExample).length;
+  const shown = review.rows.filter((r) => !isExample(r));
   const toggle = (row: number) =>
     onChoices({
       ...choices,
@@ -103,6 +109,14 @@ export function ReviewRows({
                 })
               }
             />
+          ) : r.status === "skipped" ? (
+            <li key={r.row} className="flex flex-col gap-1 py-2 text-sm">
+              <p>
+                <span className="text-neutral-500">Row {r.row}</span>{" "}
+                <span className={chip("muted")}>Left out</span>{" "}
+                <span className="text-neutral-500">{r.reasons.join(" ")}</span>
+              </p>
+            </li>
           ) : (
             <li key={r.row} className="flex flex-col gap-1 py-2 text-sm">
               <p>
@@ -163,6 +177,11 @@ function DraftRow({
           {kindLabel(draft)} · {formatINR(draft.value)}
         </span>
         <span className={chip(tone)}>{status}</span>
+        {!skipped && state.legs.length > 0 && (
+          <span className={chip("ok")}>
+            {plural(state.legs.length, "new transaction")}
+          </span>
+        )}
         <button type="button" onClick={onToggle} className="ml-auto underline">
           {skipped ? `Import row ${state.row}` : `Skip row ${state.row}`}
         </button>
@@ -227,6 +246,7 @@ function Notes({ state, blockers }: { state: DraftState; blockers: string[] }) {
           },
         ]
       : []),
+    ...historyLines(state),
     ...(plan?.action === "update"
       ? [
           {
@@ -253,6 +273,26 @@ function Notes({ state, blockers }: { state: DraftState; blockers: string[] }) {
       ))}
     </ul>
   );
+}
+
+/** What a statement's history adds to the record, and why it adds no lots (ADR-0103). */
+function historyLines(state: DraftState): { tone: string; text: string }[] {
+  const h = state.draft.history;
+  if (!h || state.plan?.action === "skip") return [];
+  if (!h.reconciled)
+    return [
+      { tone: "warn", text: `No tax lots: ${h.reasons.join(" ")}` },
+      ...h.notes.map((text) => ({ tone: "muted", text })),
+    ];
+  return [
+    {
+      tone: "muted",
+      text: `Tax lots from the statement: ${h.lots?.length ?? 0}${
+        state.plan?.action === "update" ? ", replacing the ones in the app" : ""
+      }.`,
+    },
+    ...h.notes.map((text) => ({ tone: "muted", text })),
+  ];
 }
 
 const ignoredOf = (d: DraftState["draft"]) =>

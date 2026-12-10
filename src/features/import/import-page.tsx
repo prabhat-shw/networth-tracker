@@ -7,6 +7,7 @@ import {
   type Choices,
   householdOf,
   type ImportRow,
+  legWritesOf,
   NO_CHOICES,
   review,
   writesOf,
@@ -94,6 +95,9 @@ export function ImportPage() {
           {step.result.goals
             ? `, ${plural(step.result.goals, "new goal")}`
             : ""}
+          {step.result.transactions
+            ? `, ${plural(step.result.transactions, "transaction")}`
+            : ""}
           .
         </p>
         <p className="text-sm text-neutral-500">
@@ -106,6 +110,7 @@ export function ImportPage() {
     );
 
   const writes = writesOf(plan);
+  const legs = legWritesOf(plan).reduce((n, w) => n + w.legs.length, 0);
   const goalsReady = plan.newGoals.every((name) =>
     newGoalData(name, me, goalInputs[name]),
   );
@@ -185,7 +190,7 @@ export function ImportPage() {
           />
           <section className="flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
             <p className="text-sm">
-              {summary(writes.filter((w) => !w.id).length, writes.length)}
+              {summary(writes.filter((w) => !w.id).length, writes.length, legs)}
               {plan.newGoals.length
                 ? ` First creates ${plural(plan.newGoals.length, "goal")}.`
                 : ""}
@@ -203,12 +208,16 @@ export function ImportPage() {
             <button
               type="button"
               onClick={confirm}
-              disabled={step.at === "writing" || !writes.length || !goalsReady}
+              disabled={
+                step.at === "writing" || !(writes.length || legs) || !goalsReady
+              }
               className="self-start rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900"
             >
               {step.at === "writing"
                 ? "Importing…"
-                : `Import ${plural(writes.length, "row")}`}
+                : writes.length
+                  ? `Import ${plural(writes.length, "row")}`
+                  : `Add ${plural(legs, "transaction")}`}
             </button>
           </section>
         </>
@@ -217,7 +226,11 @@ export function ImportPage() {
   );
 }
 
-function summary(creates: number, total: number): string {
-  if (!total) return "Nothing to import yet.";
-  return `${plural(creates, "new record")} and ${plural(total - creates, "update")}.`;
+function summary(creates: number, total: number, legs: number): string {
+  if (!total && !legs) return "Nothing to import yet.";
+  const parts = total
+    ? [plural(creates, "new record"), plural(total - creates, "update")]
+    : [];
+  if (legs) parts.push(plural(legs, "new transaction"));
+  return `${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}.`;
 }
