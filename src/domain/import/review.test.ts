@@ -7,6 +7,7 @@ import {
   type Choices,
   householdOf,
   type ImportRow,
+  legWritesOf,
   NO_CHOICES,
   review,
   writesOf,
@@ -216,5 +217,51 @@ describe("householdOf", () => {
       members: [{ memberId: ASHA, name: "Asha" }],
       goals: [],
     });
+  });
+});
+
+describe("statement legs (ADR-0106)", () => {
+  const leg = { kind: "in" as const, date: "2026-11-01", amount: 500_00 };
+  const withLegs = (): ImportRow => {
+    const r = bank();
+    if (r.status !== "draft") throw new Error("draft");
+    return {
+      ...r,
+      draft: {
+        ...r.draft,
+        history: { legs: [leg], reconciled: false, reasons: [], notes: [] },
+      },
+    };
+  };
+
+  it("adds every leg to a new record, none to a repeat or a skipped row", () => {
+    const [a, b, c] = [withLegs(), withLegs(), withLegs()];
+    const r = review([a, b, c], household, [], {
+      ...NO_CHOICES,
+      skip: [c.row],
+    });
+    expect(
+      r.rows.map((s) => (s.status === "draft" ? s.legs.length : -1)),
+    ).toEqual([1, 0, 0]);
+    expect(legWritesOf(r)).toEqual([{ row: a.row, legs: [leg] }]);
+  });
+
+  it("adds a missing leg to an up-to-date record, never one it has", () => {
+    const row = withLegs();
+    const first = review([row], household, [], NO_CHOICES);
+    const s = first.rows[0];
+    if (s.status !== "draft") throw new Error("draft");
+    const id = "0c000000-0000-4000-8000-000000000009";
+    const stored = { id, type: "asset" as const, data: s.resolved.data };
+    expect(
+      legWritesOf(
+        review([row], household, [{ ...stored, legs: [] }], NO_CHOICES),
+      ),
+    ).toEqual([{ row: row.row, id, legs: [leg] }]);
+    expect(
+      legWritesOf(
+        review([row], household, [{ ...stored, legs: [leg] }], NO_CHOICES),
+      ),
+    ).toEqual([]);
   });
 });

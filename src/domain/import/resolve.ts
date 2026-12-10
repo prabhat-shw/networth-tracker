@@ -11,6 +11,7 @@ import type { AssetData, AssetKind } from "@/domain/records/asset";
 import { FULL_BPS } from "@/domain/records/common";
 import type { LiabilityData, LiabilityKind } from "@/domain/records/liability";
 import { InvalidRecordError, prepareWrite } from "@/domain/records/typed";
+import type { History } from "./history";
 
 /** What a parser hands over; the interim `HoldingDraft` satisfies it. */
 export type ImportDraft = (
@@ -29,6 +30,9 @@ export type ImportDraft = (
   defaulted: readonly string[];
   /** Required field keys the file had no value for. */
   missing: readonly string[];
+  /** A statement's replayed transactions (ADR-0103): its lots are already in `fields`;
+   * the review adds only the legs the account doesn't have (ADR-0106). */
+  history?: History;
 };
 
 export interface Household {

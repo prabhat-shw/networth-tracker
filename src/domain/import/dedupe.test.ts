@@ -300,3 +300,62 @@ describe("re-importing the interim spreadsheet", () => {
     expect(store).toHaveLength(3);
   });
 });
+
+describe("folios (ADR-0106)", () => {
+  const inFolio = (folio: string) => fund({ folio } as Partial<AssetData>);
+
+  it("tells two folios of one fund apart, ignoring spaces and case", () => {
+    expect(fingerprint(row(inFolio("12 / 3a")))).toBe(
+      fingerprint(row(inFolio("12/3A"))),
+    );
+    expect(fingerprint(row(inFolio("12/3")))).not.toBe(
+      fingerprint(row(inFolio("99"))),
+    );
+    expect(fingerprint(row(inFolio("12/3")), { folio: false })).toBe(
+      fingerprint(row(fund())),
+    );
+  });
+
+  it("matches its own folio, else a record of the fund without one", () => {
+    const filled = ["value", "asOf", "folio"];
+    const existing = [old("a", inFolio("11")), old("b", fund())];
+    expect(planImport([row(inFolio("11"), filled)], existing)[0]).toMatchObject(
+      { action: "skip", reason: "unchanged", id: "a" },
+    );
+    expect(planImport([row(inFolio("22"), filled)], existing)[0]).toMatchObject(
+      { action: "update", id: "b" },
+    );
+    expect(
+      planImport([row(inFolio("22"), filled)], [old("a", inFolio("11"))])[0],
+    ).toEqual({ action: "create" });
+  });
+
+  it("existingOf carries each record's legs", () => {
+    const store: StoredRecord[] = [
+      {
+        id: "0c000000-0000-4000-8000-000000000001",
+        type: "asset",
+        schemaVersion: 1,
+        data: fund(),
+        modifiedAt: "2026-12-06T00:00:00Z",
+        modifiedBy: ME,
+      },
+      {
+        id: "0c000000-0000-4000-8000-000000000002",
+        type: "transaction",
+        schemaVersion: 1,
+        data: {
+          kind: "in",
+          accountId: "0c000000-0000-4000-8000-000000000001",
+          amount: 500_00,
+          date: "2026-11-01",
+        },
+        modifiedAt: "2026-12-06T00:00:00Z",
+        modifiedBy: ME,
+      },
+    ];
+    expect(existingOf(typeRecords(store))[0].legs).toEqual([
+      { kind: "in", date: "2026-11-01", amount: 500_00 },
+    ]);
+  });
+});

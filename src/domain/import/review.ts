@@ -6,6 +6,8 @@
  */
 import type { TypedRecords } from "@/domain/records/typed";
 import { type Existing, type Plan, planImport } from "./dedupe";
+import type { HistoryLeg } from "./history";
+import { newLegs } from "./legs";
 import {
   type Household,
   type ImportData,
@@ -58,6 +60,8 @@ export interface DraftState {
   /** The existing records it matched when there were several (the user picks one). */
   candidates?: string[];
   include: boolean;
+  /** The statement's legs the account doesn't have yet (ADR-0106); empty without `history`. */
+  legs: HistoryLeg[];
 }
 
 export type RowState = Exclude<ImportRow, { status: "draft" }> | DraftState;
@@ -176,6 +180,7 @@ export function review(
         : { action: "create" };
     }
     const blockers = plan ? blockersOf(resolved, plan) : [];
+    const legs = legsToAdd(r.draft.history?.legs ?? [], plan, existing);
     return {
       row: r.row,
       status: "draft",
@@ -189,6 +194,7 @@ export function review(
         !blockers.length &&
         (plan.action === "update" ||
           (plan.action === "create" && !resolved.missing.length)),
+      legs,
     };
   });
 
@@ -223,6 +229,44 @@ function blockersOf(resolved: Resolved, plan: Plan): string[] {
     out.push(`Which goal is "${resolved.goal.name}"?`);
   out.push(...resolved.issues);
   return out;
+}
+
+/** Every leg for a new record; for a matched one, only the legs it doesn't have. */
+function legsToAdd(
+  legs: readonly HistoryLeg[],
+  plan: Plan | undefined,
+  existing: readonly Existing[],
+): HistoryLeg[] {
+  if (!legs.length || !plan) return [];
+  if (plan.action === "create") return [...legs];
+  const id =
+    plan.action === "update" || plan.action === "skip" ? plan.id : undefined;
+  const account = id ? existing.find((e) => e.id === id) : undefined;
+  return account ? newLegs(account.legs ?? [], legs, account.id) : [];
+}
+
+export interface LegWrite {
+  /** The import row: a created record's id comes from its record write. */
+  row: number;
+  /** The existing record the legs go on; absent when the row creates it. */
+  id?: string;
+  legs: HistoryLeg[];
+}
+
+/**
+ * The legs to add for a confirmed review, in sheet order: on rows written, and on rows
+ * whose record is already up to date (or newer) but lacks some legs. Never edits a leg.
+ */
+export function legWritesOf(r: Review): LegWrite[] {
+  return r.rows.flatMap((s): LegWrite[] => {
+    if (s.status !== "draft" || !s.plan || !s.legs.length) return [];
+    const p = s.plan;
+    if (p.action === "skip" && p.reason !== "repeat" && p.id)
+      return [{ row: s.row, id: p.id, legs: s.legs }];
+    if (!s.include) return [];
+    if (p.action === "update") return [{ row: s.row, id: p.id, legs: s.legs }];
+    return p.action === "create" ? [{ row: s.row, legs: s.legs }] : [];
+  });
 }
 
 /** The writes for a confirmed review: creates and updates, in sheet order. */
