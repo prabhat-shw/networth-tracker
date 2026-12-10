@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Import a CAS statement (#262, ADR-0107): the import screen now takes a consolidated account
+  statement PDF from CAMS, KFintech, NSDL or CDSL, asks for its password if it has one (a
+  wrong one can be retried; it is never saved), and reviews its funds and shares like the
+  spreadsheet. CSV files are recognised but not imported yet. Everything is read on your device.
 - Record a sell (#266, ADR-0105): a fund, share or crypto holding's transactions now offer
   "Record a sell". Enter units, date and proceeds; the oldest units go first, the tax lots
   and value update, the proceeds are recorded as money out, and you see an estimate of the

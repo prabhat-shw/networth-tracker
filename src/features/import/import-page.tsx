@@ -13,11 +13,13 @@ import {
   writesOf,
 } from "@/domain/import/review";
 import { today } from "@/features/add/kinds";
-import { useHouseholdSync } from "@/features/sync/sync-provider";
+import { useHouseholdSync, useUniverses } from "@/features/sync/sync-provider";
 import { useTypedRecords } from "@/features/sync/typed-records";
+import { PasswordStep } from "./password-step";
 import { choiceOf, Questions } from "./questions";
 import { ImportFileError, readImportFile } from "./read-file";
 import { ReviewRows } from "./review";
+import { type Source, statementOf } from "./statement";
 import {
   type ImportResult,
   type NewGoalInput,
@@ -28,8 +30,9 @@ import {
 type Step =
   | { at: "pick" }
   | { at: "reading" }
-  | { at: "review"; rows: ImportRow[] }
-  | { at: "writing"; rows: ImportRow[] }
+  | { at: "password"; file: File; wrong: boolean; busy: boolean }
+  | { at: "review"; rows: ImportRow[]; source: Source }
+  | { at: "writing"; rows: ImportRow[]; source: Source }
   | { at: "done"; result: ImportResult };
 
 const NO_ROWS: ImportRow[] = [];
@@ -37,14 +40,16 @@ const NO_ROWS: ImportRow[] = [];
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
- * Import the interim net-worth spreadsheet (#190, ADR-0092). The file is read in a worker
- * on this device and held only in this component's state; nothing is written until the
- * review is confirmed, and then only through the same validated writes as the add form.
+ * Import a CAS statement (PDF), a CSV export or the interim spreadsheet (#190, #262;
+ * ADR-0092, ADR-0107). The file is read in a worker on this device and held only in this
+ * component's state; nothing is written until the review is confirmed, and then only
+ * through the same validated writes as the add form.
  */
 export function ImportPage() {
   const sync = useHouseholdSync();
   const typed = useTypedRecords();
   const write = useImportWriter();
+  const universes = useUniverses();
   const me = sync?.userId ?? "";
   const household = useMemo(() => householdOf(typed, me), [typed, me]);
   const existing = useMemo(() => existingOf(typed), [typed]);
@@ -66,15 +71,40 @@ export function ImportPage() {
   async function pick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (file) await load(file);
+  }
+
+  /** Reads `file` (with a PDF's `password`, sent once and not kept) into the review. */
+  async function load(file: File, password?: string) {
     setError("");
-    setStep({ at: "reading" });
+    setStep(
+      password === undefined
+        ? { at: "reading" }
+        : { at: "password", file, wrong: false, busy: true },
+    );
     try {
-      const read = await readImportFile(file, today());
+      const read = statementOf(
+        await readImportFile(file, today(), password),
+        universes,
+      );
+      if (!read.ok) {
+        setError(read.error);
+        setStep({ at: "pick" });
+        return;
+      }
       setChoices(NO_CHOICES);
       setGoalInputs({});
-      setStep({ at: "review", rows: read });
+      setStep({ at: "review", rows: read.rows, source: read.source });
     } catch (err) {
+      if (err instanceof ImportFileError && err.password) {
+        setStep({
+          at: "password",
+          file,
+          wrong: err.password === "wrong-password",
+          busy: false,
+        });
+        return;
+      }
       setError(
         err instanceof ImportFileError
           ? err.message
@@ -119,7 +149,7 @@ export function ImportPage() {
   async function confirm() {
     if (step.at !== "review") return;
     setError("");
-    setStep({ at: "writing", rows: step.rows });
+    setStep({ at: "writing", rows: step.rows, source: step.source });
     try {
       const result = await write({
         rows: step.rows,
@@ -133,7 +163,7 @@ export function ImportPage() {
       setError(
         "Some rows weren't saved. Choose the file again: rows already imported are skipped.",
       );
-      setStep({ at: "review", rows: step.rows });
+      setStep({ at: "review", rows: step.rows, source: step.source });
     }
   }
 
@@ -141,22 +171,29 @@ export function ImportPage() {
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2 text-sm">
         <p>
-          Bring in the interim net-worth spreadsheet (the{" "}
-          <strong>Holdings</strong> tab, saved as .xlsx). It is read on this
-          device and never uploaded. You review every row before anything is
-          saved; importing the same file again doesn't duplicate records.
+          Bring in a consolidated account statement (CAS PDF from CAMS,
+          KFintech, NSDL or CDSL), a CSV export, or the interim net-worth
+          spreadsheet (the <strong>Holdings</strong> tab, saved as .xlsx). The
+          file is read on this device and never uploaded. You review every row
+          before anything is saved; importing the same file again doesn't
+          duplicate records.
         </p>
         <label htmlFor={inputId} className="font-medium">
-          {step.at === "pick" || step.at === "reading"
-            ? "Choose the spreadsheet"
-            : "Choose a different file"}
+          {step.at === "review" || step.at === "writing"
+            ? "Choose a different file"
+            : "Choose a file"}
         </label>
         <input
           id={inputId}
           type="file"
-          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+          accept=".pdf,.csv,.xlsx,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
           onChange={pick}
-          disabled={step.at === "reading" || step.at === "writing"}
+          disabled={
+            step.at === "reading" ||
+            step.at === "writing" ||
+            (step.at === "password" && step.busy)
+          }
+          className="max-w-full"
         />
         {step.at === "reading" && <p aria-live="polite">Reading the file…</p>}
         {error && (
@@ -166,10 +203,24 @@ export function ImportPage() {
         )}
       </section>
 
+      {step.at === "password" && (
+        <PasswordStep
+          fileName={step.file.name}
+          wrong={step.wrong}
+          busy={step.busy}
+          onSubmit={(password) => load(step.file, password)}
+          onCancel={() => setStep({ at: "pick" })}
+        />
+      )}
+
       {(step.at === "review" || step.at === "writing") && (
         <>
           {rows.length === 0 && (
-            <p className="text-sm">The Holdings tab has no rows to import.</p>
+            <p className="text-sm">
+              {step.source === "spreadsheet"
+                ? "The Holdings tab has no rows to import."
+                : "This statement lists no holdings to import."}
+            </p>
           )}
           <Questions
             owners={plan.owners}
@@ -187,6 +238,7 @@ export function ImportPage() {
             existing={existing}
             choices={choices}
             onChoices={setChoices}
+            source={step.source}
           />
           <section className="flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
             <p className="text-sm">

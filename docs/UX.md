@@ -540,6 +540,11 @@ owner name that matches no member (or several) and per goal name (an unknown goa
 existing record / Already up to date / Same as row N / Needs an answer / Can't import (with the
 parser's reasons; fix the file and pick it again), each with Skip. Defaults the parser filled in
 and columns the kind doesn't use are shown in muted text. `Import N rows` is the only write.
+Statements (#262, [ADR-0107](decisions/0107-import-screen-pdf-csv.md)): the same picker takes a
+CAS `.pdf` and a `.csv`. A protected PDF shows an inline password card (field focused, "Open" /
+"Choose another file"; a wrong password is said in place and the field emptied); an unknown PDF
+or a CSV layout not yet supported is refused in one plain sentence. A statement's "Can't import"
+row says to add it by hand or choose a newer statement.
 
 ### 3.5 Add / Edit flow — "Add anything"
 

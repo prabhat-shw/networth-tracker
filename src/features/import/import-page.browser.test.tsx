@@ -57,9 +57,7 @@ describe("ImportPage", () => {
   it("reviews the file, writes only on confirm, and a second import adds nothing", async () => {
     const { sync, saved } = fakeSync([balaProfile]);
     const screen = await mount(sync, <ImportPage />);
-    await screen
-      .getByLabelText("Choose the spreadsheet")
-      .upload(await workbook(ROWS));
+    await screen.getByLabelText("Choose a file").upload(await workbook(ROWS));
 
     // Review: reasons, defaults, the unknown owner and the new goal — and nothing saved.
     await expect.element(screen.getByText(/Unknown type "Boat"/)).toBeVisible();
@@ -110,9 +108,7 @@ describe("ImportPage", () => {
 
     // The same file again: the goal now matches, every row is already up to date.
     const again = await mount(sync, <ImportPage />);
-    await again
-      .getByLabelText("Choose the spreadsheet")
-      .upload(await workbook(ROWS));
+    await again.getByLabelText("Choose a file").upload(await workbook(ROWS));
     await expect
       .element(again.getByText("Already up to date").first())
       .toBeVisible();
@@ -122,13 +118,15 @@ describe("ImportPage", () => {
     expect(saved()).toHaveLength(all.length);
   });
 
-  it("refuses a file that isn't .xlsx before reading it", async () => {
+  it("refuses a file that isn't .pdf, .csv or .xlsx before reading it", async () => {
     const { sync, saved } = fakeSync();
     const screen = await mount(sync, <ImportPage />);
     await screen
-      .getByLabelText("Choose the spreadsheet")
-      .upload(new File(["a,b"], "net-worth.csv"));
-    await expect.element(screen.getByText(/Pick an \.xlsx file/)).toBeVisible();
+      .getByLabelText("Choose a file")
+      .upload(new File(["a,b"], "net-worth.txt"));
+    await expect
+      .element(screen.getByText(/Pick a CAS statement \(\.pdf\)/))
+      .toBeVisible();
     expect(saved()).toEqual([]);
   });
 });
