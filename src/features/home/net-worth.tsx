@@ -20,7 +20,7 @@ import type { Entry } from "@/domain/records/typed";
 import type { TaxEstimate } from "@/domain/tax/capital-gains";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
 import { PriceCaption } from "@/features/prices/price-caption";
-import { useHouseholdSync } from "@/features/sync/sync-provider";
+import { useHouseholdSync, useUniverses } from "@/features/sync/sync-provider";
 import {
   useAssets,
   useLiabilities,
@@ -93,12 +93,13 @@ export function useNetWorth(): NetWorthSummary {
   const assets = useAssets();
   const liabilities = useLiabilities();
   const valuations = useValuations();
+  const amfi = useUniverses().amfi;
   return useMemo(
     () => ({
       ...summarize(assets, liabilities, profiles, me, valuations),
-      tax: taxEstimateOf(assets, valuations, istDate(new Date())),
+      tax: taxEstimateOf(assets, valuations, istDate(new Date()), amfi),
     }),
-    [assets, liabilities, profiles, me, valuations],
+    [assets, liabilities, profiles, me, valuations, amfi],
   );
 }
 
