@@ -4,7 +4,6 @@ import {
   cams,
   depository,
   folio,
-  ISIN_A,
   ISIN_B,
   SHARE,
   universes,

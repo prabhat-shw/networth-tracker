@@ -6,6 +6,7 @@ import type { Choices, DraftState, Review } from "@/domain/import/review";
 import { formatINR } from "@/domain/money";
 import { ASSET_LABEL, LIABILITY_LABEL } from "@/domain/records/kind-labels";
 import { KIND_FIELDS } from "@/features/add/field-specs";
+import type { Source } from "./statement";
 
 type Kind = DraftState["draft"]["kind"];
 
@@ -65,11 +66,14 @@ export function ReviewRows({
   existing,
   choices,
   onChoices,
+  source = "spreadsheet",
 }: {
   review: Review;
   existing: readonly Existing[];
   choices: Choices;
   onChoices: (next: Choices) => void;
+  /** Where the rows came from: a spreadsheet row can be fixed, a statement's can't. */
+  source?: Source;
 }) {
   const examples = review.rows.filter(isExample).length;
   const shown = review.rows.filter((r) => !isExample(r));
@@ -129,8 +133,9 @@ export function ReviewRows({
                 ))}
               </ul>
               <p className="text-neutral-500">
-                Fix it in the spreadsheet and choose the file again, or import
-                the rest without it.
+                {source === "spreadsheet"
+                  ? "Fix it in the spreadsheet and choose the file again, or import the rest without it."
+                  : "Add it by hand after importing the rest, or choose a newer statement."}
               </p>
             </li>
           ),

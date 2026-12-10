@@ -1,18 +1,13 @@
 /**
- * The PDF text contract (ADR-0098 §2): `readPdf` (#256) returns lines of text cells grouped
- * by baseline and sorted by x, in reading order. Defined here so the CAS parsers (#257) do
- * not wait on the reader; once `@/parsers/pdf` exists this file is replaced by an import of
- * its `PdfLine` and `lineText`.
+ * The PDF text contract (ADR-0098 §2): the line types come from the reader (`@/parsers/pdf`,
+ * #256). `lineText` stays here because the CAS parsers want more than the reader's join:
+ * whitespace collapsed and a malformed line (no cells, non-string text) read as empty.
  */
+export type { PdfCell, PdfLine } from "@/parsers/pdf/lines";
 
-export type PdfCell = { x: number; text: string };
+import type { PdfLine } from "@/parsers/pdf/lines";
 
-export type PdfLine = { page: number; y: number; cells: PdfCell[] };
-
-/**
- * The line's cells joined with a space, whitespace collapsed and trimmed. Tolerates a
- * malformed line (no cells, non-string text) by reading it as empty.
- */
+/** The line's cells joined with a space, whitespace collapsed and trimmed. */
 export function lineText(line: PdfLine): string {
   const cells = Array.isArray(line?.cells) ? line.cells : [];
   return cells
