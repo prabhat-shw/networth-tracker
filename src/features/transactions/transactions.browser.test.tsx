@@ -180,6 +180,78 @@ describe("transactions", () => {
     await expect.poll(() => legs().length).toBe(0);
   });
 
+  it("records a sell: blocks overselling, previews FIFO lots, saves holding and leg", async () => {
+    const FUND = "1a000000-0000-4000-8000-000000000003";
+    const { sync, legs, all } = fakeSync([
+      record(FUND, "asset", {
+        owners: [{ memberId: ASHA, shareBps: 10_000 }],
+        includeInNetWorth: true,
+        tags: [],
+        asOf: "2026-10-30",
+        allocations: [],
+        kind: "mutualFund",
+        name: "Index fund",
+        value: 1_20_000_00,
+        quantity: "150",
+        instrument: { source: "amfi", code: "120716" },
+        plan: "direct",
+        lots: [
+          { quantity: "100", cost: 40_000_00, acquired: "2024-01-10" },
+          { quantity: "50", cost: 30_000_00, acquired: "2026-06-01" },
+        ],
+      }),
+    ]);
+    const screen = await mount(sync);
+    await screen
+      .getByRole("button", { name: "Transactions for Index fund" })
+      .click();
+    const sheet = screen.getByRole("dialog");
+    await sheet.getByRole("button", { name: "Record a sell" }).click();
+    await expect.element(sheet.getByLabelText("Units sold")).toHaveFocus();
+    const save = sheet.getByRole("button", { name: "Save sell" });
+
+    await sheet.getByLabelText("Units sold").fill("151");
+    await expect.element(sheet.getByText(/You hold 150 units/)).toBeVisible();
+    await expect.element(save).toBeDisabled();
+
+    await sheet.getByLabelText("Units sold").fill("120");
+    await sheet.getByLabelText("Date").fill("2026-12-01");
+    await sheet.getByLabelText("Proceeds ₹").fill("96,000");
+    await expect.element(sheet.getByText(/Leaves 30 units/)).toBeVisible();
+    await expect
+      .element(sheet.getByText(/100 units bought 2024-01-10.*long term/))
+      .toBeVisible();
+    await expect
+      .element(sheet.getByText(/20 units bought 2026-06-01.*short term/))
+      .toBeVisible();
+    await expect
+      .element(sheet.getByText(/Estimated realised gain: ₹44,000/))
+      .toBeVisible();
+    await save.click();
+
+    await expect.poll(() => legs().length).toBe(1);
+    expect(legs()[0]).toEqual({
+      kind: "out",
+      accountId: FUND,
+      amount: 96_000_00,
+      date: "2026-12-01",
+      description: "Sold 120 units",
+    });
+    const fund = all().find((r) => r.id === FUND)?.data as {
+      quantity: string;
+      value: number;
+      lots: unknown[];
+    };
+    expect(fund.quantity).toBe("30");
+    expect(fund.value).toBe(24_000_00);
+    expect(fund.lots).toEqual([
+      { quantity: "30", cost: 18_000_00, acquired: "2026-06-01" },
+    ]);
+    await expect
+      .element(sheet.getByRole("button", { name: "Record a sell" }))
+      .toHaveFocus();
+  });
+
   it("shows a transfer whose other side is missing", async () => {
     const { sync } = fakeSync([
       bank(SBI, "SBI"),

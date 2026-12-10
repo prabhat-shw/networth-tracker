@@ -126,7 +126,7 @@ export function addMonths(date: string, months: number): string {
 }
 
 /** What each lot would fetch today: `value` by units, the remainder on the last lot. */
-function saleValues(lots: readonly Lot[], value: Paise): Paise[] {
+export function saleValues(lots: readonly Lot[], value: Paise): Paise[] {
   const whole = sumUnits(lots);
   if (whole === BigInt(0)) return lots.map(() => 0);
   let left = value;
@@ -144,7 +144,7 @@ interface LotGain {
   gain: Paise;
 }
 
-function lotGain(
+export function lotGain(
   cls: TaxClass,
   lot: Lot,
   sale: Paise,

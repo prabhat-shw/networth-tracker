@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatINR } from "@/domain/money";
+import { isPriced, type PricedAsset } from "@/domain/sell";
 import {
   accountHistory,
   counterpart,
@@ -9,9 +10,10 @@ import {
 } from "@/domain/transaction-entry";
 import { useModal } from "@/features/dialog/use-modal";
 import { useTypedRecords } from "@/features/sync/typed-records";
+import { SellForm } from "./sell-form";
 import { TransactionForm } from "./transaction-form";
 
-/** Every readable leg, and every readable account by name. */
+/** Every readable leg, every readable account by name, and holdings that can be sold. */
 function useLedger() {
   const typed = useTypedRecords();
   const legs: Leg[] = typed.transaction.flatMap((e) =>
@@ -20,7 +22,11 @@ function useLedger() {
   const accounts = [...typed.asset, ...typed.liability].flatMap((e) =>
     e.result.status === "ok" ? [{ id: e.id, name: e.result.value.name }] : [],
   );
-  return { legs, accounts };
+  const priced = new Map<string, PricedAsset>();
+  for (const e of typed.asset)
+    if (e.result.status === "ok" && isPriced(e.result.value))
+      priced.set(e.id, e.result.value);
+  return { legs, accounts, priced };
 }
 
 /**
@@ -78,12 +84,31 @@ export function TransactionsSheet({
 }
 
 function History({ accountId }: { accountId: string }) {
-  const { legs, accounts } = useLedger();
-  // `null`: the list; `"new"`: the add form; a leg id: that leg's edit form.
+  const { legs, accounts, priced } = useLedger();
+  // `null`: the list; `"new"`: the add form; `"sell"`: the sell form; a leg id: its edit form.
   const [form, setForm] = useState<string | null>(null);
+  const holding = priced.get(accountId);
+  const sellButton = useRef<HTMLButtonElement>(null);
+  const [backFromSell, setBackFromSell] = useState(false);
+  // Back from the sell form, focus returns to the button that opened it (ADR-0093 §4).
+  useEffect(() => {
+    if (backFromSell && form === null) sellButton.current?.focus();
+  }, [backFromSell, form]);
   const nameOf = (id: string) =>
     accounts.find((a) => a.id === id)?.name ?? "an account not on this device";
   const history = accountHistory(legs, accountId);
+
+  if (form === "sell" && holding)
+    return (
+      <SellForm
+        accountId={accountId}
+        data={holding}
+        onDone={() => {
+          setBackFromSell(true);
+          setForm(null);
+        }}
+      />
+    );
 
   if (form !== null) {
     const leg = history.find((l) => l.id === form);
@@ -104,13 +129,25 @@ function History({ accountId }: { accountId: string }) {
         Recording money in or out doesn't change this account's value. Update
         the value on the account itself.
       </p>
-      <button
-        type="button"
-        onClick={() => setForm("new")}
-        className="self-start rounded-md border border-neutral-300 px-3 py-2 font-medium dark:border-neutral-700"
-      >
-        Add transaction
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setForm("new")}
+          className="rounded-md border border-neutral-300 px-3 py-2 font-medium dark:border-neutral-700"
+        >
+          Add transaction
+        </button>
+        {holding && holding.quantity !== "0" && (
+          <button
+            ref={sellButton}
+            type="button"
+            onClick={() => setForm("sell")}
+            className="rounded-md border border-neutral-300 px-3 py-2 font-medium dark:border-neutral-700"
+          >
+            Record a sell
+          </button>
+        )}
+      </div>
       {history.length === 0 ? (
         <p>No transactions yet.</p>
       ) : (

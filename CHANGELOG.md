@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Record a sell (#266, ADR-0105): a fund, share or crypto holding's transactions now offer
+  "Record a sell". Enter units, date and proceeds; the oldest units go first, the tax lots
+  and value update, the proceeds are recorded as money out, and you see an estimate of the
+  gain on each lot (short or long term). You can't sell more units than you hold.
 - Print your "If something happens to me" note (#248, ADR-0097): after a warning that paper
   isn't encrypted, it prints a plain page with your sections and contacts, and, if you
   choose, a list of your accounts with no balances, folios or net worth. Nothing is sent
