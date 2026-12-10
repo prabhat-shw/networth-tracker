@@ -6,6 +6,7 @@ import type { Household } from "@/domain/import/resolve";
 import {
   type Choices,
   type ImportRow,
+  legWritesOf,
   review,
   writesOf,
 } from "@/domain/import/review";
@@ -56,12 +57,15 @@ export interface ImportResult {
   goals: number;
   created: number;
   updated: number;
+  /** Statement legs added (ADR-0106). */
+  transactions: number;
 }
 
 /**
  * Writes a confirmed review: new goals first, then the rows re-reviewed with the new goals'
- * ids, each through `prepareWrite` (updates pass the stored record). A failure part-way
- * leaves what was written; importing the same file again skips it (ADR-0090 dedupe).
+ * ids, each through `prepareWrite` (updates pass the stored record), then a statement's new
+ * legs on their records (a created record's by its row). A failure part-way leaves what was
+ * written; importing the same file again skips it (ADR-0090 dedupe, ADR-0106 leg dedupe).
  */
 export function useImportWriter() {
   const { save } = useRecordWriter();
@@ -74,17 +78,31 @@ export function useImportWriter() {
         if (!data) throw new Error("goal details incomplete");
         goalIds[name] = (await save("goal", data)).id;
       }
-      const writes = writesOf(
-        review(rows, household, existing, choices, goalIds),
-      );
+      const final = review(rows, household, existing, choices, goalIds);
+      const ids = new Map<number, string>();
       let created = 0;
       let updated = 0;
-      for (const w of writes) {
-        await save(w.type, w.data as never, w.id);
+      for (const w of writesOf(final)) {
+        const { id } = await save(w.type, w.data as never, w.id);
+        ids.set(w.row, w.id ?? id);
         if (w.id) updated++;
         else created++;
       }
-      return { goals: Object.keys(goalIds).length, created, updated };
+      let transactions = 0;
+      for (const lw of legWritesOf(final)) {
+        const accountId = lw.id ?? ids.get(lw.row);
+        if (!accountId) throw new Error("leg without its record");
+        for (const leg of lw.legs) {
+          await save("transaction", { ...leg, accountId });
+          transactions++;
+        }
+      }
+      return {
+        goals: Object.keys(goalIds).length,
+        created,
+        updated,
+        transactions,
+      };
     },
     [save],
   );

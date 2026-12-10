@@ -66,7 +66,11 @@ describe("review", () => {
       include: true,
     });
     expect(writesOf(r)).toEqual([
-      { type: "asset", data: draftState(r, 2).resolved.data },
+      {
+        row: draftState(r, 2).row,
+        type: "asset",
+        data: draftState(r, 2).resolved.data,
+      },
     ]);
   });
 
@@ -173,6 +177,7 @@ describe("review", () => {
     const one = go([row], {}, [stored("r1")]);
     expect(writesOf(one)).toEqual([
       {
+        row: expect.any(Number),
         type: "asset",
         id: "r1",
         data: expect.objectContaining({

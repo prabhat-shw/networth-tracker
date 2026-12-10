@@ -42,5 +42,9 @@ this is the pure part; the screen and the writer are #279.
 ## Consequences
 
 - A re-import of the same CAS is "Up to date" with no legs; a later one adds only new legs.
+- #279 (the screen): each `Write` carries its `row`, so the writer gives a created record's
+  legs its new id; legs are written after every record. A row shows "N new transactions", its
+  lot count (an update replaces the app's lots) or why there are none. A review with only
+  legs to add offers "Add N transactions".
 - Rejected: storing the ISIN on the record (a schema change for one import path); one record
   per demat account (the brief says per ISIN).

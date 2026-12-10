@@ -80,6 +80,8 @@ export interface Review {
 }
 
 export interface Write {
+  /** The import row it comes from: a created record's legs find its id by this. */
+  row: number;
   type: ImportType;
   data: ImportData;
   /** Set for an update: the stored record's id. */
@@ -274,7 +276,9 @@ export function writesOf(r: Review): Write[] {
   return r.rows.flatMap((s): Write[] => {
     if (s.status !== "draft" || !s.include || !s.plan) return [];
     if (s.plan.action === "update")
-      return [{ type: s.resolved.type, data: s.plan.data, id: s.plan.id }];
-    return [{ type: s.resolved.type, data: s.resolved.data }];
+      return [
+        { row: s.row, type: s.resolved.type, data: s.plan.data, id: s.plan.id },
+      ];
+    return [{ row: s.row, type: s.resolved.type, data: s.resolved.data }];
   });
 }
