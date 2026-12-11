@@ -2,15 +2,19 @@
  * Parses a picked file off the main thread (ADR-0092, ADR-0107). It gets the file's bytes,
  * its format by extension, today's date and, for a protected PDF, the password; it answers
  * with what it read or a plain error. A PDF is routed by `detectStatement` and an unknown
- * one is refused. It never fetches, logs or stores anything: the bytes and the password
+ * one is refused; a CSV, or a workbook that isn't the interim template, comes back as its
+ * rows for the column mapping (#263). It never fetches, logs or stores anything: the bytes and the password
  * live only in this one-shot worker.
  */
-import { matchPreset } from "@/domain/import/mapping";
 import { parseCams } from "@/parsers/cas/cams";
 import { parseDepository } from "@/parsers/cas/depository";
 import { detectStatement } from "@/parsers/cas/detect";
 import { CsvError, readCsv } from "@/parsers/csv";
-import { InterimError, readHoldings } from "@/parsers/interim/holdings";
+import {
+  hasHoldingsTab,
+  InterimError,
+  readHoldings,
+} from "@/parsers/interim/holdings";
 import { PdfError, readPdf } from "@/parsers/pdf/read";
 import { readXlsx, XlsxError } from "@/parsers/xlsx";
 import { ZipError } from "@/parsers/zip";
@@ -40,16 +44,16 @@ async function parse({
   password,
 }: ParseRequest): Promise<Parsed> {
   const data = new Uint8Array(bytes);
-  if (format === "xlsx")
-    return {
-      kind: "holdings",
-      rows: readHoldings(await readXlsx(data), { today }),
-    };
-  if (format === "csv")
-    return {
-      kind: "csv",
-      preset: matchPreset(readCsv(data).rows)?.preset ?? null,
-    };
+  if (format === "xlsx") {
+    const wb = await readXlsx(data);
+    if (hasHoldingsTab(wb))
+      return { kind: "holdings", rows: readHoldings(wb, { today }) };
+    // Another workbook (a broker export): its first sheet with rows, for the mapping step.
+    const sheet = wb.sheets.find((s) => s.rows.some((r) => r.some(Boolean)));
+    if (!sheet) throw new Refused("This workbook has no rows to import.");
+    return { kind: "table", rows: sheet.rows };
+  }
+  if (format === "csv") return { kind: "table", rows: readCsv(data).rows };
   const lines = await readPdf(data, password || undefined);
   const kind = detectStatement(lines);
   if (kind === "cams") return { kind, statement: parseCams(lines) };

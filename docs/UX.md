@@ -545,6 +545,12 @@ CAS `.pdf` and a `.csv`. A protected PDF shows an inline password card (field fo
 "Choose another file"; a wrong password is said in place and the field emptied); an unknown PDF
 or a CSV layout not yet supported is refused in one plain sentence. A statement's "Can't import"
 row says to add it by hand or choose a newer statement.
+Column mapping (#263, [ADR-0108](decisions/0108-column-mapping-step.md)): a CSV (or a non-template
+`.xlsx`) whose layout isn't settled opens a "Match the columns" card (heading focused): "What is
+this file?", "Header row", one select per field (`A · Header`, optional ones say so), "Date
+format" when needed, a 3-row "as read" preview flagging dates not in that format, the problems
+in words, and "Use these columns" (saved on this device) / "Choose another file". Phone: one
+column; desktop: two. The pick step offers "Forget them" for saved layouts.
 
 ### 3.5 Add / Edit flow — "Add anything"
 

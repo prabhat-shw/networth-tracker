@@ -78,6 +78,10 @@ const key = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const sheetNamed = (wb: Workbook, name: string): Sheet | undefined =>
   wb.sheets.find((s) => key(s.name) === key(name));
 
+/** True for the interim template: any other workbook goes to the mapping step (#263). */
+export const hasHoldingsTab = (wb: Workbook): boolean =>
+  sheetNamed(wb, "Holdings") !== undefined;
+
 /**
  * Refuses a workbook from another template version: the `Lists` tab may carry a
  * `Template version` cell with the version to its right. The 2026-11-01 template has none,
