@@ -551,6 +551,8 @@ this file?", "Header row", one select per field (`A · Header`, optional ones sa
 format" when needed, a 3-row "as read" preview flagging dates not in that format, the problems
 in words, and "Use these columns" (saved on this device) / "Choose another file". Phone: one
 column; desktop: two. The pick step offers "Forget them" for saved layouts.
+Broker exports (#264, [ADR-0109](decisions/0109-broker-export-rows.md)): a mapped holdings or
+tradebook file goes to the same review as a statement; a bank layout is refused by name until #265.
 
 ### 3.5 Add / Edit flow — "Add anything"
 

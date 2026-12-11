@@ -14,6 +14,8 @@ import {
 import { PRESETS } from "@/domain/import/mapping";
 import type { ImportRow } from "@/domain/import/review";
 import type { Universes } from "@/domain/prices/universe";
+import { holdingsRows } from "@/parsers/broker/holdings";
+import { tradebookRows } from "@/parsers/broker/tradebook";
 import type { CamsStatement } from "@/parsers/cas/cams";
 import type { DepositoryStatement } from "@/parsers/cas/depository-head";
 import { camsRows, depositoryRows } from "@/parsers/cas/drafts";
@@ -61,7 +63,11 @@ export function withMapping(
 }
 
 /** Review rows for what was read, or the plain reason it can't be imported (yet). */
-export function statementOf(parsed: Parsed, universes: Universes): Statement {
+export function statementOf(
+  parsed: Parsed,
+  universes: Universes,
+  today: string,
+): Statement {
   switch (parsed.kind) {
     case "holdings":
       return { ok: true, source: "spreadsheet", rows: parsed.rows };
@@ -78,10 +84,22 @@ export function statementOf(parsed: Parsed, universes: Universes): Statement {
         rows: depositoryRows(parsed.statement, universes),
       };
     case "table": {
-      // Mapped rows become drafts and legs in #264 (broker) and #265 (bank).
-      const { mapping } = parsed;
+      const { mapping, rows } = parsed;
       if (!mapping?.preset || mappingProblems(mapping).length)
         return { ok: false, error: "Choose the file's columns first." };
+      if (mapping.preset === "zerodha-tradebook")
+        return {
+          ok: true,
+          source: "statement",
+          rows: tradebookRows(rows, mapping, universes),
+        };
+      if (mapping.preset !== "bank" && mapping.preset !== "bank-signed")
+        return {
+          ok: true,
+          source: "statement",
+          rows: holdingsRows(rows, mapping, universes, today),
+        };
+      // Bank rows become legs on a picked account in #265.
       return {
         ok: false,
         error: `Read as “${PRESETS[mapping.preset].label}”, but importing this layout isn't available yet.`,

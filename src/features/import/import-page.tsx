@@ -120,7 +120,7 @@ export function ImportPage() {
   }
 
   function show(parsed: Parsed) {
-    const read = statementOf(parsed, universes);
+    const read = statementOf(parsed, universes, today());
     if (!read.ok) {
       setError(read.error);
       setStep({ at: "pick" });

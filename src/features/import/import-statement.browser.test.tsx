@@ -1,5 +1,5 @@
 // Import screen, PDF and CSV (#262, ADR-0107): a protected CAS asks for its password, a wrong
-// one is asked again in place, an unknown PDF and a CSV layout not yet supported are refused
+// one is asked again in place, an unknown PDF and a bank CSV (until #265) is refused
 // (unknown CSV headers: `import-mapping.browser.test.tsx`).
 // Synthetic only: every name, folio, PAN and ISIN below is invented (ADR-0098 §11).
 import { describe, expect, it } from "vitest";
@@ -82,7 +82,7 @@ describe("ImportPage: statements", () => {
     expect(saved()).toEqual([]);
   });
 
-  it("names a recognised CSV layout it can't import yet", async () => {
+  it("reviews a recognised broker CSV, and names a bank one it can't import yet", async () => {
     const { sync, saved } = fakeSync([], universes);
     const screen = await mount(sync, <ImportPage />);
     await screen
@@ -93,8 +93,23 @@ describe("ImportPage: statements", () => {
           "holdings.csv",
         ),
       );
+    await expect.element(screen.getByText("TESTCO").first()).toBeVisible();
     await expect
-      .element(screen.getByText(/Read as “Zerodha holdings”/))
+      .element(screen.getByRole("button", { name: "Import 1 row" }))
+      .toBeEnabled();
+
+    await screen
+      .getByLabelText("Choose a different file")
+      .upload(
+        new File(
+          ["Date,Narration,Debit,Credit\r\n01/04/2026,Tea,10.00,\r\n"],
+          "bank.csv",
+        ),
+      );
+    await screen.getByLabelText("Date format").selectOptions("DD/MM/YYYY");
+    await screen.getByRole("button", { name: "Use these columns" }).click();
+    await expect
+      .element(screen.getByText(/Read as “Bank statement”/))
       .toBeVisible();
     expect(saved()).toEqual([]);
   });

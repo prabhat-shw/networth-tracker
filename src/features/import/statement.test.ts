@@ -4,6 +4,8 @@ import { headerKey as keyOf } from "@/domain/import/mapping";
 import { cams, depository, folio, universes } from "@/parsers/cas/cas-fixture";
 import { formatOf, statementOf, withMapping } from "./statement";
 
+const TODAY = "2026-12-11";
+
 describe("formatOf", () => {
   it("reads the extension, case-blind, and nothing else", () => {
     expect(formatOf("cas.PDF")).toBe("pdf");
@@ -18,7 +20,7 @@ describe("formatOf", () => {
 describe("statementOf", () => {
   it("passes spreadsheet rows through as a spreadsheet", () => {
     const rows = [{ row: 2, status: "skipped" as const, reasons: ["x"] }];
-    expect(statementOf({ kind: "holdings", rows }, universes)).toEqual({
+    expect(statementOf({ kind: "holdings", rows }, universes, TODAY)).toEqual({
       ok: true,
       source: "spreadsheet",
       rows,
@@ -29,6 +31,7 @@ describe("statementOf", () => {
     const out = statementOf(
       { kind: "cams", statement: cams([folio()]) },
       universes,
+      TODAY,
     );
     expect(out.ok && out.source).toBe("statement");
     const row = out.ok ? out.rows[0] : undefined;
@@ -42,26 +45,45 @@ describe("statementOf", () => {
     const out = statementOf(
       { kind: "depository", statement: depository() },
       universes,
+      TODAY,
     );
     expect(out.ok && out.source).toBe("statement");
     expect(out.ok && out.rows.length).toBeGreaterThan(0);
   });
 
-  it("refuses a table honestly until its layout imports: unmapped, then by name", () => {
-    const rows = [["Instrument", "Qty.", "Avg. cost"]];
-    expect(statementOf({ kind: "table", rows }, universes)).toEqual({
+  it("reads a mapped broker table, and refuses an unmapped or bank one", () => {
+    const rows = [
+      ["Instrument", "Qty.", "Avg. cost", "LTP"],
+      ["TESTCO", "10", "100.00", "120.00"],
+    ];
+    expect(statementOf({ kind: "table", rows }, universes, TODAY)).toEqual({
       ok: false,
       error: "Choose the file's columns first.",
     });
     const mapping = {
       preset: "zerodha-holdings" as const,
       headerRow: 0,
-      columns: { symbol: 0, quantity: 1, averageCost: 2 },
+      columns: { symbol: 0, quantity: 1, averageCost: 2, lastPrice: 3 },
     };
-    expect(statementOf({ kind: "table", rows, mapping }, universes)).toEqual({
+    const out = statementOf({ kind: "table", rows, mapping }, universes, TODAY);
+    expect(out.ok && out.source).toBe("statement");
+    expect(out.ok && out.rows[0]).toMatchObject({
+      row: 2,
+      status: "draft",
+      draft: { kind: "stock", value: 120000, asOf: TODAY },
+    });
+    const bank = {
+      preset: "bank" as const,
+      headerRow: 0,
+      columns: { date: 0, narration: 1, debit: 2, credit: 3 },
+      dateFormat: "DD/MM/YYYY" as const,
+    };
+    expect(
+      statementOf({ kind: "table", rows, mapping: bank }, universes, TODAY),
+    ).toEqual({
       ok: false,
       error:
-        "Read as “Zerodha holdings”, but importing this layout isn't available yet.",
+        "Read as “Bank statement”, but importing this layout isn't available yet.",
     });
   });
 });

@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Import broker exports (#264, ADR-0109): Zerodha and Groww holdings CSVs become shares and
+  funds, and a Zerodha tradebook adds each trade as a transaction, with tax lots worked out
+  first-in first-out. Importing the same file again adds nothing.
 - Match a file's columns (#263, ADR-0108): when the import screen doesn't fully recognise a
   CSV or spreadsheet, it asks what the file is, which column holds each field and the date
   format, with a three-row preview. The choice is remembered on this device for files with
