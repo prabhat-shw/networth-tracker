@@ -56,7 +56,7 @@ test("import: review before writing, B sees the records, nothing leaks", async (
     );
     await a.goto("/accounts");
     await a.getByRole("link", { name: "Import a spreadsheet" }).click();
-    await a.getByLabel("Choose the spreadsheet").setInputFiles({
+    await a.getByLabel("Choose a file").setInputFiles({
       name: "net-worth.xlsx",
       mimeType:
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
