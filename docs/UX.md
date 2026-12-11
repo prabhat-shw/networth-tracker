@@ -552,7 +552,11 @@ format" when needed, a 3-row "as read" preview flagging dates not in that format
 in words, and "Use these columns" (saved on this device) / "Choose another file". Phone: one
 column; desktop: two. The pick step offers "Forget them" for saved layouts.
 Broker exports (#264, [ADR-0109](decisions/0109-broker-export-rows.md)): a mapped holdings or
-tradebook file goes to the same review as a statement; a bank layout is refused by name until #265.
+tradebook file goes to the same review as a statement. A bank layout opens "Add a bank statement" instead
+(#265, [ADR-0110](decisions/0110-bank-statement-legs.md)), with the heading focused. It has a "Bank account"
+select, preselected when there is only one, and lists "N new transactions (M already in the app)", the balance
+change or why not, and unreadable lines in a `<details>`. The buttons are "Add N transactions" / "Update the
+balance" / "Choose another file". With no bank account, it says to add one in Accounts first.
 
 ### 3.5 Add / Edit flow — "Add anything"
 

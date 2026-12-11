@@ -63,7 +63,7 @@ describe("ImportPage: column mapping", () => {
     await use.click();
 
     await expect
-      .element(screen.getByText(/Read as “Bank statement”/))
+      .element(screen.getByText(/There's no bank account/))
       .toBeVisible();
     const stored = localStorage.getItem(SAVED_MAPPINGS_KEY) ?? "";
     expect(stored).toContain('"preset":"bank"');
@@ -72,12 +72,13 @@ describe("ImportPage: column mapping", () => {
     // Recognised: no step this time.
     await screen.getByLabelText("Choose a file").upload(file());
     await expect
-      .element(screen.getByText(/Read as “Bank statement”/))
+      .element(screen.getByText(/There's no bank account/))
       .toBeVisible();
     await expect
       .element(screen.getByRole("heading", { name: "Match the columns" }))
       .not.toBeInTheDocument();
 
+    await screen.getByRole("button", { name: "Choose another file" }).click();
     await screen.getByRole("button", { name: "Forget them" }).click();
     expect(localStorage.getItem(SAVED_MAPPINGS_KEY)).toBeNull();
     await screen.getByLabelText("Choose a file").upload(file());

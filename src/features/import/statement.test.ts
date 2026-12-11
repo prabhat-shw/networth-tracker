@@ -33,8 +33,8 @@ describe("statementOf", () => {
       universes,
       TODAY,
     );
-    expect(out.ok && out.source).toBe("statement");
-    const row = out.ok ? out.rows[0] : undefined;
+    expect("rows" in out && out.source).toBe("statement");
+    const row = "rows" in out ? out.rows[0] : undefined;
     expect(row?.status).toBe("draft");
     expect(row?.status === "draft" && row.draft.fields).toMatchObject({
       instrument: { source: "amfi", code: "900001" },
@@ -47,11 +47,11 @@ describe("statementOf", () => {
       universes,
       TODAY,
     );
-    expect(out.ok && out.source).toBe("statement");
-    expect(out.ok && out.rows.length).toBeGreaterThan(0);
+    expect("rows" in out && out.source).toBe("statement");
+    expect("rows" in out && out.rows.length).toBeGreaterThan(0);
   });
 
-  it("reads a mapped broker table, and refuses an unmapped or bank one", () => {
+  it("reads a mapped broker or bank table, and refuses an unmapped one", () => {
     const rows = [
       ["Instrument", "Qty.", "Avg. cost", "LTP"],
       ["TESTCO", "10", "100.00", "120.00"],
@@ -66,8 +66,8 @@ describe("statementOf", () => {
       columns: { symbol: 0, quantity: 1, averageCost: 2, lastPrice: 3 },
     };
     const out = statementOf({ kind: "table", rows, mapping }, universes, TODAY);
-    expect(out.ok && out.source).toBe("statement");
-    expect(out.ok && out.rows[0]).toMatchObject({
+    expect("rows" in out && out.source).toBe("statement");
+    expect("rows" in out && out.rows[0]).toMatchObject({
       row: 2,
       status: "draft",
       draft: { kind: "stock", value: 120000, asOf: TODAY },
@@ -78,12 +78,22 @@ describe("statementOf", () => {
       columns: { date: 0, narration: 1, debit: 2, credit: 3 },
       dateFormat: "DD/MM/YYYY" as const,
     };
+    // A bank layout yields legs for an account the user picks, not review rows.
+    const tea = [rows[0], ["01/04/2026", "Tea", "10.00", ""]];
+    const read = statementOf(
+      { kind: "table", rows: tea, mapping: bank },
+      universes,
+      TODAY,
+    );
+    expect("bank" in read && read.bank.legs).toEqual([
+      { kind: "out", date: "2026-04-01", amount: 1000, description: "Tea" },
+    ]);
     expect(
       statementOf({ kind: "table", rows, mapping: bank }, universes, TODAY),
     ).toEqual({
       ok: false,
       error:
-        "Read as “Bank statement”, but importing this layout isn't available yet.",
+        "None of this statement's transactions could be read (Line 2: the date isn't DD/MM/YYYY).",
     });
   });
 });

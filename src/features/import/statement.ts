@@ -4,6 +4,7 @@
  * ISIN) are built here, so the universes never get copied into the worker. Pure.
  */
 
+import { type BankStatement, readBankStatement } from "@/domain/import/bank";
 import {
   type ColumnMapping,
   type FirstMapping,
@@ -11,7 +12,6 @@ import {
   mappingProblems,
   type SavedMappings,
 } from "@/domain/import/column-mapping";
-import { PRESETS } from "@/domain/import/mapping";
 import type { ImportRow } from "@/domain/import/review";
 import type { Universes } from "@/domain/prices/universe";
 import { holdingsRows } from "@/parsers/broker/holdings";
@@ -39,6 +39,8 @@ export type Source = "spreadsheet" | "statement";
 
 export type Statement =
   | { ok: true; source: Source; rows: ImportRow[] }
+  /** A bank statement: legs for an account the user picks, not rows to review. */
+  | { ok: true; bank: BankStatement }
   | { ok: false; error: string };
 
 /** The format a file name claims, by extension only; the parser decides what it is. */
@@ -99,11 +101,16 @@ export function statementOf(
           source: "statement",
           rows: holdingsRows(rows, mapping, universes, today),
         };
-      // Bank rows become legs on a picked account in #265.
-      return {
-        ok: false,
-        error: `Read as “${PRESETS[mapping.preset].label}”, but importing this layout isn't available yet.`,
-      };
+      // Bank rows become legs on an account the user picks (#265, ADR-0110).
+      const bank = readBankStatement(rows, mapping);
+      if (!bank.legs.length)
+        return {
+          ok: false,
+          error: bank.problems.length
+            ? `None of this statement's transactions could be read (${bank.problems[0].replace(/\.$/, "")}).`
+            : "This statement lists no transactions.",
+        };
+      return { ok: true, bank };
     }
   }
 }

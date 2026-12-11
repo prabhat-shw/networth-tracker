@@ -1,5 +1,5 @@
 // Import screen, PDF and CSV (#262, ADR-0107): a protected CAS asks for its password, a wrong
-// one is asked again in place, an unknown PDF and a bank CSV (until #265) is refused
+// one is asked again in place, an unknown PDF and a bank CSV goes to the bank step
 // (unknown CSV headers: `import-mapping.browser.test.tsx`).
 // Synthetic only: every name, folio, PAN and ISIN below is invented (ADR-0098 §11).
 import { describe, expect, it } from "vitest";
@@ -82,7 +82,7 @@ describe("ImportPage: statements", () => {
     expect(saved()).toEqual([]);
   });
 
-  it("reviews a recognised broker CSV, and names a bank one it can't import yet", async () => {
+  it("reviews a recognised broker CSV, and sends a bank one to the bank step", async () => {
     const { sync, saved } = fakeSync([], universes);
     const screen = await mount(sync, <ImportPage />);
     await screen
@@ -109,7 +109,7 @@ describe("ImportPage: statements", () => {
     await screen.getByLabelText("Date format").selectOptions("DD/MM/YYYY");
     await screen.getByRole("button", { name: "Use these columns" }).click();
     await expect
-      .element(screen.getByText(/Read as “Bank statement”/))
+      .element(screen.getByText(/There's no bank account/))
       .toBeVisible();
     expect(saved()).toEqual([]);
   });

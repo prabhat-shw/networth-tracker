@@ -1,6 +1,7 @@
 "use client";
 
 import { type ChangeEvent, useId, useMemo, useState } from "react";
+import type { BankStatement } from "@/domain/import/bank";
 import type {
   ColumnMapping,
   FirstMapping,
@@ -18,7 +19,8 @@ import {
 import { today } from "@/features/add/kinds";
 import { useHouseholdSync, useUniverses } from "@/features/sync/sync-provider";
 import { useTypedRecords } from "@/features/sync/typed-records";
-import { ImportDone, plural } from "./import-done";
+import { BankStep } from "./bank-step";
+import { ImportDone, ImportIntro, plural, summary } from "./import-done";
 import { MappingStep, SavedColumns } from "./mapping-step";
 import { PasswordStep } from "./password-step";
 import { choiceOf, Questions } from "./questions";
@@ -43,6 +45,7 @@ type Step =
   | { at: "reading" }
   | { at: "password"; file: File; wrong: boolean; busy: boolean }
   | { at: "mapping"; name: string; rows: string[][]; first: FirstMapping }
+  | { at: "bank"; name: string; statement: BankStatement }
   | { at: "review"; rows: ImportRow[]; source: Source }
   | { at: "writing"; rows: ImportRow[]; source: Source }
   | { at: "done"; result: ImportResult };
@@ -99,7 +102,7 @@ export function ImportPage() {
       );
       if ("ask" in next)
         setStep({ at: "mapping", name: file.name, ...next, first: next.ask });
-      else show(next.parsed);
+      else show(next.parsed, file.name);
     } catch (err) {
       if (err instanceof ImportFileError && err.password) {
         setStep({
@@ -119,11 +122,13 @@ export function ImportPage() {
     }
   }
 
-  function show(parsed: Parsed) {
+  function show(parsed: Parsed, name: string) {
     const read = statementOf(parsed, universes, today());
-    if (!read.ok) {
-      setError(read.error);
-      setStep({ at: "pick" });
+    if (!read.ok || "bank" in read) {
+      if (!read.ok) setError(read.error);
+      setStep(
+        read.ok ? { at: "bank", name, statement: read.bank } : { at: "pick" },
+      );
       return;
     }
     setChoices(NO_CHOICES);
@@ -131,8 +136,8 @@ export function ImportPage() {
     setStep({ at: "review", rows: read.rows, source: read.source });
   }
 
-  const mapped = (rows: string[][]) => (mapping: ColumnMapping) =>
-    show({ kind: "table", rows, mapping });
+  const mapped = (rows: string[][], name: string) => (mapping: ColumnMapping) =>
+    show({ kind: "table", rows, mapping }, name);
 
   if (!sync) return null;
 
@@ -169,14 +174,7 @@ export function ImportPage() {
   return (
     <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-2 text-sm">
-        <p>
-          Bring in a consolidated account statement (CAS PDF from CAMS,
-          KFintech, NSDL or CDSL), a CSV export, or the interim net-worth
-          spreadsheet (the <strong>Holdings</strong> tab, saved as .xlsx). The
-          file is read on this device and never uploaded. You review every row
-          before anything is saved; importing the same file again doesn't
-          duplicate records.
-        </p>
+        <ImportIntro />
         <label htmlFor={inputId} className="font-medium">
           {step.at === "review" || step.at === "writing"
             ? "Choose a different file"
@@ -218,7 +216,16 @@ export function ImportPage() {
           fileName={step.name}
           rows={step.rows}
           first={step.first}
-          onDone={mapped(step.rows)}
+          onDone={mapped(step.rows, step.name)}
+          onCancel={() => setStep({ at: "pick" })}
+        />
+      )}
+
+      {step.at === "bank" && (
+        <BankStep
+          fileName={step.name}
+          statement={step.statement}
+          onDone={(result) => setStep({ at: "done", result })}
           onCancel={() => setStep({ at: "pick" })}
         />
       )}
@@ -286,13 +293,4 @@ export function ImportPage() {
       )}
     </div>
   );
-}
-
-function summary(creates: number, total: number, legs: number): string {
-  if (!total && !legs) return "Nothing to import yet.";
-  const parts = total
-    ? [plural(creates, "new record"), plural(total - creates, "update")]
-    : [];
-  if (legs) parts.push(plural(legs, "new transaction"));
-  return `${parts.join(", ").replace(/, ([^,]*)$/, " and $1")}.`;
 }
