@@ -70,8 +70,7 @@ the sell flow that calls `consumeFifo` (M5/M6), transaction entry UI (M5/M6). Kn
 - **Dated E2E history:** `context.clock.setSystemTime(...)` moves only the browser's `Date` (server, cookies and timers stay real) and survives reloads; the snapshot writer runs on the first sync after a reload, so wait for it before editing (see `settle()` in `e2e/m5-acceptance.spec.ts`). Keep other members' pages on `about:blank` meanwhile, or they write a snapshot dated by the real clock. The lens store isn't persisted: check it across screens with in-app links, not `goto`.
 - **Guide shots:** reload loops hit the auth rate limit (30/min per IP, all browsers share one) and land on sign-in: `delete from rate_limit` before a burst (`unthrottle` in `guide/money.spec.ts`). Sheets need a `focus` locator in `shot()` (viewport shot); units are typed without commas. The guide config has `actionTimeout: 30_000`.
 - **Price E2E:** seed with `ingestFixtures()` (`e2e/prices.ts`), never real feeds; `reload()` after seeding (404s are remembered per page load).
-- **Check exit codes, not output text** (Biome's ANSI output hides failures; use `NO_COLOR=1`).
-- **E2E specs that import a CAS:** set a display name first (owner question lists only named members until #288); `selectOption({ index })` on a missing option waits out the test timeout. A killed `pnpm start` shell leaves `node` on port 3100: stop it by port. Python/sed edits: check for CRLF first.
+- **Check exit codes, not output text** (Biome's ANSI output hides failures; use `NO_COLOR=1`). **E2E specs that import a CAS:** set a display name first (owner question lists only named members until #288); `selectOption({ index })` on a missing option waits out the test timeout. A killed `pnpm start` shell leaves `node` on port 3100: stop it by port. Python/sed edits: check for CRLF first.
 
 ## Resume command
 
