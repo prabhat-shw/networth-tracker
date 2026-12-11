@@ -26,7 +26,9 @@ household's total. A joint FD of ₹3,00,000 at 50/50 adds ₹1,50,000 to each m
 
 Accounts lists everything by group, with today's value and the date of the price behind it.
 Tap an account to edit it. Each row also opens its transactions (money in, money out,
-transfers), which the Insights screen uses to work out your returns.
+transfers), which the Insights screen uses to work out your returns. When money leaves a
+bank account and the same amount reaches another account within 3 days, the list offers to
+link the two as a transfer under "Possible transfers"; nothing links until you press Link.
 
 ![Accounts, grouped, with values and as-of dates](img/accounts-phone.png)
 

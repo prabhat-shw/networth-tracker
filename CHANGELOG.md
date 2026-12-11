@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Suggested transfers (#268, ADR-0111): when money leaves a bank account and the same amount
+  reaches another of your accounts within 3 days, the account's transactions offer to link
+  them as a transfer, so it stops counting as money added and withdrawn. Nothing links until
+  you press Link.
 - Import a bank statement (#265, ADR-0110): choose the bank account and a statement CSV adds
   its debits and credits as transactions. The closing balance becomes the account's value.
   Transactions already in the app are skipped, and no new account is created.
