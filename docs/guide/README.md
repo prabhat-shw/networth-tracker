@@ -25,7 +25,8 @@ day from public price lists.
   kit. Nobody else holds a copy, which is why losing every one of them means losing access.
 - **Prices never reveal what you hold.** The app downloads the whole public price list each
   day and looks up your holdings on your device.
-- **Statements are read on your device.** Files you import never travel to the server.
+- **Statements are read on your device.** Files you import never travel to the server, and a
+  statement's password is used once in your browser and never kept.
 
 > If you forget your passphrase and have no passkey or recovery kit, nobody (not even the
 > person running the server) can get your data back. Keep at least two ways back in.
@@ -41,3 +42,4 @@ day from public price lists.
 7. [Inviting a member](07-inviting.md)
 8. [Lock, unlock and getting back in](08-lock-and-recovery.md)
 9. [Offline and sync](09-offline-and-sync.md)
+10. [Importing statements](10-importing.md)
