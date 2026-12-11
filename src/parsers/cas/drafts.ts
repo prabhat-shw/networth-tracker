@@ -34,7 +34,7 @@ export function instrumentOf(
 }
 
 /** `direct`/`regular` from the scheme name; unnamed plans default to regular. */
-function planOf(scheme: string): {
+export function planOf(scheme: string): {
   plan: "direct" | "regular";
   named: boolean;
 } {
