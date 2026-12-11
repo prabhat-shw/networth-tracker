@@ -4,7 +4,14 @@
  * ISIN) are built here, so the universes never get copied into the worker. Pure.
  */
 
-import { PRESETS, type PresetId } from "@/domain/import/mapping";
+import {
+  type ColumnMapping,
+  type FirstMapping,
+  firstMapping,
+  mappingProblems,
+  type SavedMappings,
+} from "@/domain/import/column-mapping";
+import { PRESETS } from "@/domain/import/mapping";
 import type { ImportRow } from "@/domain/import/review";
 import type { Universes } from "@/domain/prices/universe";
 import type { CamsStatement } from "@/parsers/cas/cams";
@@ -19,8 +26,11 @@ export type Parsed =
   | { kind: "holdings"; rows: HoldingRow[] }
   | { kind: "cams"; statement: CamsStatement }
   | { kind: "depository"; statement: DepositoryStatement }
-  /** A CSV: the preset its header matched, or `null` for an unknown layout. */
-  | { kind: "csv"; preset: PresetId | null };
+  /**
+   * A CSV, or a workbook that isn't the interim template: its rows, and once the page has
+   * found or asked for them (#263, ADR-0108), the columns to read them by.
+   */
+  | { kind: "table"; rows: string[][]; mapping?: ColumnMapping };
 
 /** Where the rows came from: decides the review's "how to fix it" copy. */
 export type Source = "spreadsheet" | "statement";
@@ -33,6 +43,21 @@ export type Statement =
 export function formatOf(name: string): FileFormat | null {
   const ext = /\.([a-z]+)$/i.exec(name)?.[1]?.toLowerCase();
   return ext === "xlsx" || ext === "pdf" || ext === "csv" ? ext : null;
+}
+
+/**
+ * A table whose columns are known (saved on this device, or a preset with nothing left to
+ * ask) gets its mapping; otherwise the mapping step starts from `ask` (#263, ADR-0108).
+ */
+export function withMapping(
+  parsed: Parsed,
+  saved: SavedMappings,
+): { parsed: Parsed } | { ask: FirstMapping; rows: string[][] } {
+  if (parsed.kind !== "table" || parsed.mapping) return { parsed };
+  const first = firstMapping(parsed.rows, saved);
+  if (mappingProblems(first.mapping).length)
+    return { ask: first, rows: parsed.rows };
+  return { parsed: { ...parsed, mapping: first.mapping } };
 }
 
 /** Review rows for what was read, or the plain reason it can't be imported (yet). */
@@ -52,12 +77,15 @@ export function statementOf(parsed: Parsed, universes: Universes): Statement {
         source: "statement",
         rows: depositoryRows(parsed.statement, universes),
       };
-    case "csv":
+    case "table": {
+      // Mapped rows become drafts and legs in #264 (broker) and #265 (bank).
+      const { mapping } = parsed;
+      if (!mapping?.preset || mappingProblems(mapping).length)
+        return { ok: false, error: "Choose the file's columns first." };
       return {
         ok: false,
-        error: parsed.preset
-          ? `Recognised as “${PRESETS[parsed.preset].label}”, but importing this layout isn't available yet.`
-          : "The app doesn't recognise this CSV's columns yet.",
+        error: `Read as “${PRESETS[mapping.preset].label}”, but importing this layout isn't available yet.`,
       };
+    }
   }
 }

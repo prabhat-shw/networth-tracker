@@ -1,7 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { type ChangeEvent, useId, useMemo, useState } from "react";
+import type {
+  ColumnMapping,
+  FirstMapping,
+} from "@/domain/import/column-mapping";
 import { existingOf } from "@/domain/import/dedupe";
 import {
   type Choices,
@@ -15,11 +18,19 @@ import {
 import { today } from "@/features/add/kinds";
 import { useHouseholdSync, useUniverses } from "@/features/sync/sync-provider";
 import { useTypedRecords } from "@/features/sync/typed-records";
+import { ImportDone, plural } from "./import-done";
+import { MappingStep, SavedColumns } from "./mapping-step";
 import { PasswordStep } from "./password-step";
 import { choiceOf, Questions } from "./questions";
 import { ImportFileError, readImportFile } from "./read-file";
 import { ReviewRows } from "./review";
-import { type Source, statementOf } from "./statement";
+import { loadMappings } from "./saved-mappings";
+import {
+  type Parsed,
+  type Source,
+  statementOf,
+  withMapping,
+} from "./statement";
 import {
   type ImportResult,
   type NewGoalInput,
@@ -31,13 +42,12 @@ type Step =
   | { at: "pick" }
   | { at: "reading" }
   | { at: "password"; file: File; wrong: boolean; busy: boolean }
+  | { at: "mapping"; name: string; rows: string[][]; first: FirstMapping }
   | { at: "review"; rows: ImportRow[]; source: Source }
   | { at: "writing"; rows: ImportRow[]; source: Source }
   | { at: "done"; result: ImportResult };
 
 const NO_ROWS: ImportRow[] = [];
-
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
  * Import a CAS statement (PDF), a CSV export or the interim spreadsheet (#190, #262;
@@ -83,18 +93,13 @@ export function ImportPage() {
         : { at: "password", file, wrong: false, busy: true },
     );
     try {
-      const read = statementOf(
+      const next = withMapping(
         await readImportFile(file, today(), password),
-        universes,
+        loadMappings(),
       );
-      if (!read.ok) {
-        setError(read.error);
-        setStep({ at: "pick" });
-        return;
-      }
-      setChoices(NO_CHOICES);
-      setGoalInputs({});
-      setStep({ at: "review", rows: read.rows, source: read.source });
+      if ("ask" in next)
+        setStep({ at: "mapping", name: file.name, ...next, first: next.ask });
+      else show(next.parsed);
     } catch (err) {
       if (err instanceof ImportFileError && err.password) {
         setStep({
@@ -114,30 +119,24 @@ export function ImportPage() {
     }
   }
 
+  function show(parsed: Parsed) {
+    const read = statementOf(parsed, universes);
+    if (!read.ok) {
+      setError(read.error);
+      setStep({ at: "pick" });
+      return;
+    }
+    setChoices(NO_CHOICES);
+    setGoalInputs({});
+    setStep({ at: "review", rows: read.rows, source: read.source });
+  }
+
+  const mapped = (rows: string[][]) => (mapping: ColumnMapping) =>
+    show({ kind: "table", rows, mapping });
+
   if (!sync) return null;
 
-  if (step.at === "done")
-    return (
-      <section className="flex flex-col gap-3" aria-live="polite">
-        <p className="font-medium">
-          Imported: {plural(step.result.created, "new record")},{" "}
-          {plural(step.result.updated, "update")}
-          {step.result.goals
-            ? `, ${plural(step.result.goals, "new goal")}`
-            : ""}
-          {step.result.transactions
-            ? `, ${plural(step.result.transactions, "transaction")}`
-            : ""}
-          .
-        </p>
-        <p className="text-sm text-neutral-500">
-          They sync to the rest of the household like anything you add.
-        </p>
-        <Link href="/accounts" className="underline">
-          See them in Accounts
-        </Link>
-      </section>
-    );
+  if (step.at === "done") return <ImportDone result={step.result} />;
 
   const writes = writesOf(plan);
   const legs = legWritesOf(plan).reduce((n, w) => n + w.legs.length, 0);
@@ -195,6 +194,7 @@ export function ImportPage() {
           }
           className="max-w-full"
         />
+        {step.at === "pick" && <SavedColumns />}
         {step.at === "reading" && <p aria-live="polite">Reading the file…</p>}
         {error && (
           <p role="alert" className="text-red-700 dark:text-red-300">
@@ -209,6 +209,16 @@ export function ImportPage() {
           wrong={step.wrong}
           busy={step.busy}
           onSubmit={(password) => load(step.file, password)}
+          onCancel={() => setStep({ at: "pick" })}
+        />
+      )}
+
+      {step.at === "mapping" && (
+        <MappingStep
+          fileName={step.name}
+          rows={step.rows}
+          first={step.first}
+          onDone={mapped(step.rows)}
           onCancel={() => setStep({ at: "pick" })}
         />
       )}

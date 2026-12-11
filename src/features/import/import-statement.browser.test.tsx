@@ -1,5 +1,6 @@
 // Import screen, PDF and CSV (#262, ADR-0107): a protected CAS asks for its password, a wrong
-// one is asked again in place, an unknown PDF and a CSV layout not yet supported are refused.
+// one is asked again in place, an unknown PDF and a CSV layout not yet supported are refused
+// (unknown CSV headers: `import-mapping.browser.test.tsx`).
 // Synthetic only: every name, folio, PAN and ISIN below is invented (ADR-0098 §11).
 import { describe, expect, it } from "vitest";
 import { fakeSync, mount } from "@/features/add/test-sync";
@@ -81,22 +82,19 @@ describe("ImportPage: statements", () => {
     expect(saved()).toEqual([]);
   });
 
-  it("names a recognised CSV layout it can't import yet, and refuses an unknown one", async () => {
+  it("names a recognised CSV layout it can't import yet", async () => {
     const { sync, saved } = fakeSync([], universes);
     const screen = await mount(sync, <ImportPage />);
-    const input = screen.getByLabelText("Choose a file");
-    await input.upload(
-      new File(
-        ["Instrument,Qty.,Avg. cost,LTP\r\nTESTCO,10,100.00,120.00\r\n"],
-        "holdings.csv",
-      ),
-    );
+    await screen
+      .getByLabelText("Choose a file")
+      .upload(
+        new File(
+          ["Instrument,Qty.,Avg. cost,LTP\r\nTESTCO,10,100.00,120.00\r\n"],
+          "holdings.csv",
+        ),
+      );
     await expect
-      .element(screen.getByText(/Recognised as “Zerodha holdings”/))
-      .toBeVisible();
-    await input.upload(new File(["Foo,Bar\r\n1,2\r\n"], "other.csv"));
-    await expect
-      .element(screen.getByText(/doesn't recognise this CSV's columns/))
+      .element(screen.getByText(/Read as “Zerodha holdings”/))
       .toBeVisible();
     expect(saved()).toEqual([]);
   });

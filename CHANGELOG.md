@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Match a file's columns (#263, ADR-0108): when the import screen doesn't fully recognise a
+  CSV or spreadsheet, it asks what the file is, which column holds each field and the date
+  format, with a three-row preview. The choice is remembered on this device for files with
+  the same columns, and can be forgotten from the import screen.
 - Import a CAS statement (#262, ADR-0107): the import screen now takes a consolidated account
   statement PDF from CAMS, KFintech, NSDL or CDSL, asks for its password if it has one (a
   wrong one can be retried; it is never saved), and reviews its funds and shares like the
