@@ -12,8 +12,9 @@ import { useModal } from "@/features/dialog/use-modal";
 import { useTypedRecords } from "@/features/sync/typed-records";
 import { SellForm } from "./sell-form";
 import { TransactionForm } from "./transaction-form";
+import { TransferSuggestions } from "./transfer-suggestions";
 
-/** Every readable leg, every readable account by name, and holdings that can be sold. */
+/** Every readable leg, every readable account by name, bank accounts, and sellable holdings. */
 function useLedger() {
   const typed = useTypedRecords();
   const legs: Leg[] = typed.transaction.flatMap((e) =>
@@ -23,10 +24,13 @@ function useLedger() {
     e.result.status === "ok" ? [{ id: e.id, name: e.result.value.name }] : [],
   );
   const priced = new Map<string, PricedAsset>();
-  for (const e of typed.asset)
-    if (e.result.status === "ok" && isPriced(e.result.value))
-      priced.set(e.id, e.result.value);
-  return { legs, accounts, priced };
+  const banks = new Set<string>();
+  for (const e of typed.asset) {
+    if (e.result.status !== "ok") continue;
+    if (isPriced(e.result.value)) priced.set(e.id, e.result.value);
+    if (e.result.value.kind === "bankAccount") banks.add(e.id);
+  }
+  return { legs, accounts, priced, banks };
 }
 
 /**
@@ -84,7 +88,7 @@ export function TransactionsSheet({
 }
 
 function History({ accountId }: { accountId: string }) {
-  const { legs, accounts, priced } = useLedger();
+  const { legs, accounts, priced, banks } = useLedger();
   // `null`: the list; `"new"`: the add form; `"sell"`: the sell form; a leg id: its edit form.
   const [form, setForm] = useState<string | null>(null);
   const holding = priced.get(accountId);
@@ -148,6 +152,12 @@ function History({ accountId }: { accountId: string }) {
           </button>
         )}
       </div>
+      <TransferSuggestions
+        accountId={accountId}
+        legs={legs}
+        banks={banks}
+        nameOf={nameOf}
+      />
       {history.length === 0 ? (
         <p>No transactions yet.</p>
       ) : (

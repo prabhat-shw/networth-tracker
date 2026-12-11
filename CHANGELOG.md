@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Suggested transfers (#268, ADR-0111): when money leaves a bank account and the same amount
+  reaches another of your accounts within 3 days, the account's transactions offer to link
+  them as a transfer, so it stops counting as money added and withdrawn. Nothing links until
+  you press Link.
 - User guide: importing statements (#270). A new section explains CAS, broker and bank
   imports, matching a file's columns, tax lots and re-importing, and how a statement and its
   password stay on your device.
