@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Import a bank statement (#265, ADR-0110): choose the bank account and a statement CSV adds
+  its debits and credits as transactions. The closing balance becomes the account's value.
+  Transactions already in the app are skipped, and no new account is created.
 - Import broker exports (#264, ADR-0109): Zerodha and Groww holdings CSVs become shares and
   funds, and a Zerodha tradebook adds each trade as a transaction, with tax lots worked out
   first-in first-out. Importing the same file again adds nothing.
