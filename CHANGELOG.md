@@ -40,6 +40,14 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Money lent and chit funds keep themselves current (#299, ADR-0117): money lent adds its
+  interest (simple, or compounded yearly) and recorded repayments settle interest first; a
+  chit adds one instalment a month until its prize month or its last month. Rows say
+  "estimated from schedule"; typing a value still wins.
+- Vehicle depreciation (#300, ADR-0118): a vehicle can follow a depreciation curve,
+  declining balance or straight line, pre-filled at 15% a year for a new vehicle. Its value
+  then falls from the figure you last typed, and the row says "estimated · depreciated from
+  <date>". Choose "None" to keep typing the value yourself.
 - RSU vests as tax lots (#312, ADR-0119): Accounts offers "Record N vested" on a grant whose
   vested units have no lots yet. Each vest date becomes one lot at the cost per unit you type
   from your employer's vest confirmation (the latest price is filled in).

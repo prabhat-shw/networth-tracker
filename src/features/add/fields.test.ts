@@ -104,6 +104,40 @@ describe("KIND_FIELDS", () => {
   });
 });
 
+describe("vehicle depreciation fields (#300)", () => {
+  const specs = KIND_FIELDS.vehicle;
+
+  it("pre-fills a new vehicle with 15% declining balance", () => {
+    expect(readFields(specs, fieldInputs(specs)).data.depreciation).toEqual({
+      method: "declining",
+      rateBps: 1500,
+    });
+  });
+
+  it("shows no curve on an edited vehicle that has none, and round-trips one", () => {
+    const none = fieldInputs(specs, { registration: "KA01AB1234" });
+    expect(none["depreciation.method"]).toBe("");
+    expect(readFields(specs, none).data).toEqual({
+      registration: "KA01AB1234",
+      depreciation: undefined,
+    });
+    const stored = { depreciation: { method: "straightLine", rateBps: 1250 } };
+    expect(readFields(specs, fieldInputs(specs, stored)).data).toEqual({
+      registration: undefined,
+      ...stored,
+    });
+  });
+
+  it("flags a chosen curve with its rate left blank", () => {
+    const r = readFields(specs, {
+      ...fieldInputs(specs),
+      "depreciation.rateBps": "",
+    });
+    expect(r.data.depreciation).toBeUndefined();
+    expect(r.unreadable).toEqual(["Depreciation % a year"]);
+  });
+});
+
 describe("paiseToInput", () => {
   it("writes paise back as a typeable amount", () => {
     expect(paiseToInput(1_500_050)).toBe("15000.5");

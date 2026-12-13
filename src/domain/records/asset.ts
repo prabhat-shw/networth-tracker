@@ -5,6 +5,7 @@
  * carry `quantity` + `instrument`, which M4 values from public price universes.
  */
 import { z } from "zod";
+import { DEPRECIATION_METHODS } from "../estimates/depreciation";
 import { isQuantity, sumUnits, toUnits } from "../units";
 import {
   commonFields,
@@ -172,7 +173,16 @@ export const assetKinds = [
     address: text(200).optional(),
     linkedLiabilityIds: z.array(recordId).max(8),
   }),
-  kind("vehicle", { registration: text(16).optional() }),
+  kind("vehicle", {
+    registration: text(16).optional(),
+    /** An opt-in curve (#300, ADR-0113 §9): without one the value stays manual. */
+    depreciation: z
+      .strictObject({
+        method: z.enum(DEPRECIATION_METHODS),
+        rateBps: rateBps.min(1),
+      })
+      .optional(),
+  }),
   kind("preciousMetal", {
     metal: z.enum(["gold", "silver"]),
     form: z.enum(["jewellery", "coin", "bar", "digital"]),
@@ -197,6 +207,8 @@ export const assetKinds = [
     ...counterparty,
     expectedBy: isoDate.optional(),
     ...interest,
+    /** How interest grows after `asOf` (#299): simple when blank, or yearly. */
+    compounding: z.enum(["simple", "yearly"]).optional(),
   }),
   kind("securityDeposit", { ...counterparty }),
   kind("reimbursement", { ...counterparty }),
@@ -204,10 +216,21 @@ export const assetKinds = [
     instalment: paise.min(1),
     monthsPaid: z.int().min(0),
     monthsTotal: z.int().min(1).max(600),
-  }).refine((a) => a.monthsPaid <= a.monthsTotal, {
-    message: "more months paid than the chit runs",
-    path: ["monthsPaid"],
-  }),
+    /** The month the prize was (or will be) taken, and its amount (#299, #315). */
+    prizeMonth: z.int().min(1).max(600).optional(),
+    prizeAmount: paise.min(0).optional(),
+  })
+    .refine((a) => a.monthsPaid <= a.monthsTotal, {
+      message: "more months paid than the chit runs",
+      path: ["monthsPaid"],
+    })
+    .refine(
+      (a) => a.prizeMonth === undefined || a.prizeMonth <= a.monthsTotal,
+      {
+        message: "the prize month is past the chit's last month",
+        path: ["prizeMonth"],
+      },
+    ),
   kind("p2pLending", {}),
 ] as const;
 

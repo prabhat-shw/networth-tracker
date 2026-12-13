@@ -156,6 +156,21 @@ describe("price captions", () => {
       .toBeGreaterThan(0);
   });
 
+  it("captions a depreciating vehicle (#300)", async () => {
+    // 20% straight line from 2015 has long reached ₹0, whatever today is.
+    const car = asset({
+      kind: "vehicle",
+      name: "Old car",
+      value: 5_00_000_00,
+      asOf: "2015-01-01",
+      depreciation: { method: "straightLine", rateBps: 2000 },
+    });
+    const screen = await mount({}, <Accounts />, [car]);
+    await expect
+      .poll(() => count(screen, /^estimated · depreciated from 1 Jan 2015$/))
+      .toBeGreaterThan(0);
+  });
+
   it("prices an NPS scheme from the nps universe (#309)", async () => {
     const nps = asset({
       kind: "nps",
