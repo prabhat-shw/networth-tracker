@@ -1,6 +1,6 @@
 # ADR-0116 — NPS scheme NAVs as a whole universe
 
-**Status:** Proposed · 2026-12-13 · issue #297 · builds on [ADR-0064](0064-prices-and-valuation.md), [ADR-0065](0065-price-store-and-route.md), [ADR-0066](0066-price-ingest-schedule.md), [ADR-0113](0113-m7-estimated-values.md) §11
+**Status:** Accepted · 2026-12-13 · issue #297 · builds on [ADR-0064](0064-prices-and-valuation.md), [ADR-0065](0065-price-store-and-route.md), [ADR-0066](0066-price-ingest-schedule.md), [ADR-0113](0113-m7-estimated-values.md) §11
 
 ## Context
 
