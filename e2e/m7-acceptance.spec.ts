@@ -76,7 +76,9 @@ async function moneyIn(
   await sheet.getByLabel("Amount ₹").fill(amount);
   await sheet.getByLabel("Date").fill(date);
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(sheet.getByRole("button", { name: /^Edit / })).toBeVisible();
+  await expect(
+    sheet.getByRole("button", { name: /^Edit / }).first(),
+  ).toBeVisible();
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(sheet).toBeHidden();
 }
