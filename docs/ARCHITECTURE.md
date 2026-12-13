@@ -13,7 +13,7 @@
 ┌──────────▼───────────────────────────────────────────┬──────────┴───────────────┐
 │  Sync API (thin, replaceable — see docs/api/CONTRACT) │  Price service           │
 │   …/records pull·push · auth · key-wrap · vaults      │   AMFI NAVAll (daily)    │
-│   Postgres via Drizzle — ciphertext columns only      │   Bhavcopy·US·crypto·FX  │
+│   Postgres via Drizzle — ciphertext columns only      │   Bhavcopy·US·FX·NPS·…   │
 └───────────────────────────────────────────────────────┴──────────────────────────┘
 ```
 

@@ -33,6 +33,7 @@ const PRICES: Record<UniverseKind, [string, Record<string, string>]> = {
   fx: ["INR", { USD: HELD.usd, EUR: "91.05", GBP: "108.4" }],
   metal: ["INR", { gold999: "7650.25", silver999: "95.4" }],
   index: ["INR", { "NIFTY 50": "25698.9", "NIFTY BANK": "64118.75" }],
+  nps: ["INR", { SM001001: "45.1234", SM008001: "38.5678" }],
 };
 
 const KINDS = Object.keys(PRICES) as UniverseKind[];

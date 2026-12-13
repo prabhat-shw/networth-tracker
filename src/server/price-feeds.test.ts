@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { US_TICKERS } from "@/domain/prices/us-tickers";
+import { makeZip } from "@/parsers/zip-fixture";
 import {
   FEED_URLS,
   fetchBse,
@@ -79,6 +80,24 @@ describe("Indian feeds at the network edge", () => {
       "https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261030_F_0000.csv.zip",
     ]);
     expect(universe).toMatchObject({ kind: "nse", date: "2026-10-30" });
+  });
+
+  it("unzips the NPS NAV file for the asked day, one request for every scheme", async () => {
+    const csv =
+      "NAV Date,PFM Id,PFM Name,Scheme Id,Scheme Name,NAV\n12/11/2026,PFM001,SBI,SM001001,SCHEME CG,45.1234\n";
+    const nps = await makeZip([
+      { name: "NAV_File_11122026.out", data: csv, deflate: true },
+    ]);
+    const { f, urls } = recorder(() => new Response(new Uint8Array(nps)));
+    const { universe } = await fetchUniverse("nps", "2026-12-11", f);
+    expect(urls).toEqual([
+      "https://npscra.proteantech.in/download/NAV_File_11122026.zip",
+    ]);
+    expect(universe).toMatchObject({
+      kind: "nps",
+      date: "2026-12-11",
+      prices: { SM001001: "45.1234" },
+    });
   });
 
   it("sends BSE a Referer and AMFI a fixed URL", async () => {
