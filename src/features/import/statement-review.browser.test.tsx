@@ -119,4 +119,53 @@ describe("statement rows", () => {
     await expect.element(again.getByText("done 0/0/0")).toBeVisible();
     expect(saved()).toHaveLength(8);
   });
+
+  it("offers the importer when no member has saved a name (#288)", async () => {
+    const { sync, saved } = fakeSync([]);
+    const screen = await mount(sync, <Harness rows={statement()} />);
+
+    await screen.getByLabelText(/Who is “Test Investor”/).selectOptions("Me");
+    await screen.getByRole("button", { name: "Write" }).click();
+    await expect.element(screen.getByText("done 2/0/6")).toBeVisible();
+    const assets = saved().filter((r) => r.type === "asset");
+    expect(assets.map((a) => (a.data as { owners: unknown }).owners)).toEqual([
+      [{ memberId: sync.userId, shareBps: 10_000 }],
+      [{ memberId: sync.userId, shareBps: 10_000 }],
+    ]);
+  });
+
+  it("lists unnamed members with a numbered fallback", async () => {
+    const { sync } = fakeSync([]);
+    const [a, b] = [
+      "0a000000-0000-4000-8000-00000000000a",
+      "0a000000-0000-4000-8000-00000000000b",
+    ];
+    const screen = await mount(
+      sync,
+      <Questions
+        owners={[{ name: "X", match: { status: "unknown" } }]}
+        goals={[]}
+        household={{
+          me: sync.userId,
+          members: [
+            { memberId: sync.userId },
+            { memberId: a },
+            { memberId: b },
+          ],
+          goals: [],
+        }}
+        choices={NO_CHOICES}
+        onChoices={() => {}}
+        goalInputs={{}}
+        onGoalInput={() => {}}
+      />,
+    );
+    const options = screen.getByRole("option").elements();
+    expect(options.map((o) => o.textContent)).toEqual([
+      "Choose a member…",
+      "Me",
+      "A member (1)",
+      "A member (2)",
+    ]);
+  });
 });

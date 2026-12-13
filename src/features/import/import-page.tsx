@@ -9,7 +9,6 @@ import type {
 import { existingOf } from "@/domain/import/dedupe";
 import {
   type Choices,
-  householdOf,
   type ImportRow,
   legWritesOf,
   NO_CHOICES,
@@ -33,6 +32,7 @@ import {
   statementOf,
   withMapping,
 } from "./statement";
+import { useImportHousehold } from "./use-household";
 import {
   type ImportResult,
   type NewGoalInput,
@@ -64,7 +64,7 @@ export function ImportPage() {
   const write = useImportWriter();
   const universes = useUniverses();
   const me = sync?.userId ?? "";
-  const household = useMemo(() => householdOf(typed, me), [typed, me]);
+  const household = useImportHousehold(typed);
   const existing = useMemo(() => existingOf(typed), [typed]);
   const [step, setStep] = useState<Step>({ at: "pick" });
   const [choices, setChoices] = useState<Choices>(NO_CHOICES);

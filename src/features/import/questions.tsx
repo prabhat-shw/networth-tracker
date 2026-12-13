@@ -30,9 +30,17 @@ export function Questions({
   onGoalInput: (name: string, input: NewGoalInput) => void;
 }) {
   if (!owners.length && !goals.length) return null;
-  const memberName = (id: string) =>
-    household.members.find((m) => m.memberId === id)?.name ??
-    (id === household.me ? "Me" : "A member");
+  // Members who haven't saved a name (#288): the importer is "Me", the others numbered.
+  const unnamed = household.members.filter(
+    (m) => m.name === undefined && m.memberId !== household.me,
+  );
+  const memberName = (id: string) => {
+    const name = household.members.find((m) => m.memberId === id)?.name;
+    if (name !== undefined) return name;
+    if (id === household.me) return "Me";
+    const n = unnamed.findIndex((m) => m.memberId === id);
+    return unnamed.length > 1 ? `A member (${n + 1})` : "A member";
+  };
   return (
     <section aria-labelledby="import-questions" className="flex flex-col gap-3">
       <h2 id="import-questions" className="text-lg font-semibold">
