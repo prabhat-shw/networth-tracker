@@ -1,6 +1,6 @@
 # ADR-0121 — A won chit's remaining instalments as a liability
 
-**Status:** Accepted · 2026-12-13 · issue #315 (Accounts and Goals split to #323) · builds on [ADR-0113](0113-m7-estimated-values.md) §8, amends [ADR-0117](0117-money-lent-and-chit-schedules.md) §6
+**Status:** Accepted · 2026-12-13 · issues #315, #323 · builds on [ADR-0113](0113-m7-estimated-values.md) §8, amends [ADR-0117](0117-money-lent-and-chit-schedules.md) §6
 
 ## Context
 
@@ -21,7 +21,10 @@ so a won chit kept counting as an asset. Net worth is summed in several places (
 3. **One helper, `owedItems(asset, valuation)`**, turns `owed` into a liability item owned
    as the asset is (same owners and `includeInNetWorth`), so lenses split it by share. Every
    item builder appends it: `valuedItems`, `buildSnapshot` (so the timeline), Home's
-   `summarize`. Accounts and Goals follow in #323.
+   `summarize`, and Goals' `sources` (as an unearmarked liability, so Unallocated matches Home).
+6. **Accounts (#323)** keeps the chit in Lending at ₹0 with "Won · ₹X of instalments left,
+   under Loans & Debts", and lists a derived row "<name> · instalments left" in Loans & Debts
+   (it opens the chit's form), so that section's total matches its rows.
 4. **`prizeAmount` is not used** in the figure: what is owed is the instalments still to pay.
    It stays on the record for reference.
 5. Buckets are unaffected (the asset is ₹0); the debt shows in liabilities only.
@@ -29,7 +32,5 @@ so a won chit kept counting as an asset. Net worth is summed in several places (
 ## Consequences
 
 - No new field, no migration, no request; a record before its prize month is unchanged.
-- Until #323 lands, Accounts lists a won chit at ₹0 with no "owed" line while Home and the
-  timeline already subtract it.
 - Rejected: a stored liability record created at the prize (a second record to keep in step,
   and a write the user didn't ask for).

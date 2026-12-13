@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import type { PlainRecord } from "@/crypto/record-codec";
+import { istDate } from "@/domain/records/snapshot";
 import type { KeySession } from "@/features/lock/key-session";
 import { SyncProvider } from "@/features/sync/sync-provider";
 import type { HouseholdSync } from "@/sync/household-sync";
@@ -155,6 +156,32 @@ describe("Accounts", () => {
     await expect
       .element(screen.getByText("Nothing here yet").first())
       .toBeVisible();
+  });
+
+  it("lists a won chit at ₹0 and its instalments left under Loans & Debts (#315)", async () => {
+    // 7 of 20 paid today, prize in month 7: 13 × ₹5,000 = ₹65,000 left.
+    const chit = record("asset", {
+      ...mine,
+      kind: "chitFund",
+      name: "Chit",
+      value: 35_000_00,
+      asOf: istDate(new Date()),
+      instalment: 5_000_00,
+      monthsPaid: 7,
+      monthsTotal: 20,
+      prizeMonth: 7,
+    });
+    const screen = await mount(fakeSync([...HOUSEHOLD, chit]).sync);
+    const lending = screen.getByRole("table", { name: "Lending" });
+    await expect
+      .element(lending.getByText(/Won · ₹65,000 of instalments left/))
+      .toBeVisible();
+    const loans = screen.getByRole("table", { name: "Loans & Debts" });
+    await expect
+      .element(loans.getByRole("button", { name: "Chit · instalments left" }))
+      .toBeVisible();
+    // The section total: Amex ₹12,000 + ₹65,000.
+    await expect.element(screen.getByText("₹77,000")).toBeVisible();
   });
 
   it("badges records that aren't all mine", async () => {

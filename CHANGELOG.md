@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Won chits on Accounts and Goals (#323, ADR-0121): Accounts shows a won chit at ₹0 with
+  "Won · ₹X of instalments left" and lists what is left to pay under Loans & Debts; Goals'
+  Unallocated now subtracts it, matching Home.
 - Won chits count as a debt (#315, ADR-0121): once a chit's prize month is reached it counts
   as ₹0, and the instalments still to pay reduce net worth, split by ownership, on Home and the
   timeline. The amount falls by one instalment a month until the chit ends.

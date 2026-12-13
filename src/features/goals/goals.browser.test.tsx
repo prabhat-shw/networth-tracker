@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { render } from "vitest-browser-react";
 import type { PlainRecord } from "@/crypto/record-codec";
+import { istDate } from "@/domain/records/snapshot";
 import type { KeySession } from "@/features/lock/key-session";
 import { SyncProvider } from "@/features/sync/sync-provider";
 import type { HouseholdSync } from "@/sync/household-sync";
@@ -109,6 +110,30 @@ describe("Goals", () => {
     await expect.element(rest.getByText("₹6,00,000")).toBeVisible();
     await expect
       .element(screen.getByText("₹4,00,000 earmarked of ₹10,00,000 net worth"))
+      .toBeVisible();
+  });
+
+  it("takes a won chit's instalments left out of Unallocated, as Home does (#315)", async () => {
+    // 7 of 20 paid today, prize in month 7: 13 × ₹5,000 = ₹65,000 still to pay.
+    const chit = record("asset", {
+      owners: mine,
+      includeInNetWorth: true,
+      tags: [],
+      allocations: [],
+      kind: "chitFund",
+      name: "Chit",
+      value: 35_000_00,
+      asOf: istDate(new Date()),
+      instalment: 5_000_00,
+      monthsPaid: 7,
+      monthsTotal: 20,
+      prizeMonth: 7,
+    });
+    const screen = await mount(fakeSync([goal(), fd, chit]).sync);
+    const rest = screen.getByRole("listitem", { name: "Unallocated" });
+    await expect.element(rest.getByText("₹5,35,000")).toBeVisible();
+    await expect
+      .element(screen.getByText("₹4,00,000 earmarked of ₹9,35,000 net worth"))
       .toBeVisible();
   });
 
