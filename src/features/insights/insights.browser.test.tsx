@@ -63,6 +63,8 @@ const ppf = record("asset", {
   kind: "ppf",
   name: "Asha's PPF",
   value: 3 * LAKH,
+  // Saved today, so the accrued estimate equals its value (ADR-0113 §2).
+  asOf: daysAgo(0),
 });
 
 const fake = (records: PlainRecord[]): HouseholdSync => ({
