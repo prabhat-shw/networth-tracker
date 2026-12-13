@@ -139,10 +139,11 @@ test("M7: a PPF accrues, an RSU vests, a chit wins, a vehicle depreciates; B agr
 
     // Check-in 1 (15 Apr 2025).
     await setClock([a, b], DAY.first);
-    await reopen(a);
+    await reopen(a, "/accounts");
     // The snapshot writer runs after every successful sync once an asset exists (ADR-0070),
     // so A types the whole first check-in offline: the writes queue on the device and today's
     // snapshot is written on the first sync back online, with every record and deposit in it.
+    // Everything happens on Accounts: offline, no other screen can load.
     await a.context().setOffline(true);
 
     // PPF: ₹1,00,000 on 1 Apr, then ₹12,000 on 3 Apr (by the 5th: earns from April) and
@@ -199,11 +200,6 @@ test("M7: a PPF accrues, an RSU vests, a chit wins, a vehicle depreciates; B agr
     await expect(form.getByLabel("Depreciation % a year")).toHaveValue("15");
     await save(form);
 
-    // In-app navigation: offline, a page load would fail.
-    await a.getByRole("link", { name: "Accounts", exact: true }).click();
-    await expect(
-      a.getByRole("heading", { level: 1, name: "Accounts", exact: true }),
-    ).toBeVisible();
     await moneyIn(a, text.ppf, "12,000", "2025-04-03");
     await moneyIn(a, text.ppf, "6,000", "2025-04-10");
     expect(await count()).toBe(base); // nothing has left the device yet
