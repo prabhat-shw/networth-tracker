@@ -1,4 +1,4 @@
-_Last updated: 2026-12-13 (session 73, parallel tracks ADR-0081, all merged: #299 money lent + chit (ADR-0117, PR #318), #300 vehicle curve (ADR-0118, PR #319), #312 RSU vest lots (ADR-0119, PR #320); #300's nudge split as #317; session 72 closed #303, #295, #296, #306, #297, #309, #298; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-13 (session 73, parallel tracks ADR-0081, all merged: #299 money lent + chit (ADR-0117, PR #318), #300 vehicle curve (ADR-0118, PR #319), #312 RSU vest lots (ADR-0119, PR #320); #300's nudge split as #317; session 72 closed #303, #295, #296, #306, #297, #309, #298; earlier sessions: see SESSION_LOG.md) ; lead merged all three and removed the worktrees) · next session: start here_
 
 ## Where we are
 
@@ -12,7 +12,7 @@ _Last updated: 2026-12-13 (session 73, parallel tracks ADR-0081, all merged: #29
 - **#298** RSU vesting: `rsu` optional `granted` + `vestMonths` (both or neither) + `cliffMonths`; `src/domain/estimates/vesting.ts` (`vestedUnits`, `grantOf`, `rsuSplit`); valuation prices vested units; Accounts "N unvested · not counted".
 - **#299** (merged, PR #318) money lent + chit ([ADR-0117](decisions/0117-money-lent-and-chit-schedules.md)): `src/domain/estimates/lending.ts`, dispatched from `accrue`; `moneyLent.compounding` (simple | yearly, clock = `asOf`), repayments settle interest first; `chitFund.prizeMonth`/`prizeAmount` (≤ `monthsTotal`), +1 instalment per month after `asOf` until prize/last month, then manual; `basis: "schedule"`, caption "estimated from schedule to <d>".
 - **#300** vehicle curve ([ADR-0118](decisions/0118-vehicle-depreciation.md); merged, PR #319): `vehicle` optional `depreciation` `{ method: declining | straightLine, rateBps }`; `estimates/depreciation.ts` (`depreciate`, anniversary clock, declining compounds yearly + linear within the year); `basis: "depreciated"`, caption "estimated · depreciated from <d Mon yyyy>"; form `group.part` spec keys + `initial` (new record only; `fieldInputs(specs, editing?.data)`). The `revalue` nudge was split to **#317**.
-- **#312** RSU vest → lots ([ADR-0119](decisions/0119-rsu-vest-lots.md), merged, PR #320): `estimates/vest-lots.ts` (`tranches`, `pendingTranches` matched by units, `recordVests`, `lotCost`, `latestUnitPrice`); Accounts `rsu-vests.tsx` "Record N vested" sheet, cost per unit typed (prefilled with the latest price), one lot per vest date.
+- **#312** RSU vest → lots ([ADR-0119](decisions/0119-rsu-vest-lots.md), merged, PR #320): `estimates/vest-lots.ts` (`tranches`, `pendingTranches` matched by units, `recordVests`, `lotCost`, `latestUnitPrice`); Accounts `rsu-vests.tsx` "Record N vested" sheet, cost per unit typed (prefilled with the latest price), one lot per vest date. Follow-up (ADR-0119): once a sell flow removes units from lots, `pendingTranches` must count sold units or the button returns.
 
 ## Next session picks up
 
@@ -60,7 +60,7 @@ _Last updated: 2026-12-13 (session 73, parallel tracks ADR-0081, all merged: #29
 - New issues are not auto-added to the Kanban: `gh project item-add 2 --owner prabhat-shw --url …`.
 - **Vitest browser port:** Hyper-V can reserve 63315 (`EACCES`); add `api: { port: 51733 }` to the browser project
   in `vitest.config.mts` locally (Vitest 5 ignores CLI/`browser.api`), and don't commit it.
-- Browser tests: `render()` from vitest-browser-react is async; await it. `HouseholdSync` fakes need **stable** `universes()` and `records()` results (a fresh `{}` or `[r]` per call loops). `toHaveTextContent` timed out on
+- Browser tests: `render()` from vitest-browser-react is async; await it. `HouseholdSync` fakes need **stable** `universes()` and `records()` results (a fresh `{}` or `[r]` per call loops). **Parallel worktree tracks (ADR-0081)** cost ~44 min of concurrent `pnpm install` here and low memory killed local typechecks: rely on CI, or run tracks in sequence. `toHaveTextContent` timed out on
   matching text here: assert with `getByText(/…/)` instead. Python edits on Windows: open with `newline=''` or files turn CRLF.
 - `src/server/records.pg.test.ts` (and `prices.pg.test.ts`) can time out in a full local `pnpm test` under load; it passes alone.
 - **Dated E2E history:** `context.clock.setSystemTime(...)` moves only the browser's `Date` (server, cookies and timers stay real) and survives reloads; the snapshot writer runs on the first sync after a reload, so wait for it before editing (see `settle()` in `e2e/m5-acceptance.spec.ts`). Keep other members' pages on `about:blank` meanwhile, or they write a snapshot dated by the real clock. The lens store isn't persisted: check it across screens with in-app links, not `goto`.

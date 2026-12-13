@@ -17,7 +17,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Earmarking** | Tagging money to a goal; untagged money shows as *Unallocated* |
 | **EPF / VPF** | Employees' / Voluntary Provident Fund — salary-linked retirement savings |
 | **ESPP** | Employee Share Purchase Plan — buying employer shares at a discount |
-| **Estimated value** | A value the app grows on its own between your updates, from your last typed value and its date: interest for deposits, PPF, EPF and small savings at their declared or stated rate. A new typed value always restarts it ([ADR-0113](../decisions/0113-m7-estimated-values.md), [ADR-0115](../decisions/0115-accrual-rules.md)) |
+| **Estimated value** | A value the app grows on its own between your updates, from your last typed value and its date: interest for deposits, PPF, EPF and small savings at their declared or stated rate; interest and repayments for money lent; monthly instalments for a chit before its prize; a chosen depreciation curve for a vehicle. A new typed value always restarts it ([ADR-0113](../decisions/0113-m7-estimated-values.md), [ADR-0115](../decisions/0115-accrual-rules.md), [ADR-0117](../decisions/0117-money-lent-and-chit-schedules.md), [ADR-0118](../decisions/0118-vehicle-depreciation.md)) |
 | **Dated rate table** | The government and EPFO rates per quarter or year, kept as data in the code and updated by PR; past its last declared period the last rate is assumed and the caption says so ([ADR-0114](../decisions/0114-dated-rate-table.md)) |
 | **FD / RD** | Fixed / Recurring Deposit |
 | **FI** | Financial Independence — investments could cover expenses indefinitely |
@@ -36,7 +36,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Paise** | 1/100 of a rupee. All money is stored as whole paise |
 | **PPF** | Public Provident Fund — 15-year tax-free government savings scheme |
 | **Required SIP** | Monthly investment needed to close a goal's gap. Each goal card shows it beside the SIP the household says it invests now; status (on track, at risk, off track) compares where that SIP lands with the inflated target ([ADR-0073](../decisions/0073-goal-status-and-detail.md)) |
-| **RSU** | Restricted Stock Unit — employer shares that vest over time; with its grant entered, vested units follow the calendar and only they count |
+| **RSU** | Restricted Stock Unit — employer shares that vest over time; with its grant entered, vested units follow the calendar and only they count; "Record N vested" turns each vest into a tax lot at the cost you type ([ADR-0119](../decisions/0119-rsu-vest-lots.md)) |
 | **Tax lot** | One purchase of a holding: units, what they cost and when. A sell uses up the oldest lots first (FIFO), which decides the gain and whether it is short- or long-term ([ADR-0063](../decisions/0063-tax-lots.md)) |
 | **Post-tax net worth** | What the household would keep if it sold every priced holding today, after an *estimated* capital-gains tax worked out from its tax lots and a rule table per financial year. Not tax advice ([ADR-0082](../decisions/0082-post-tax-networth.md)) |
 | **Grandfathering (2018)** | Equity and equity funds bought by 31 Jan 2018 count their gain only from that day's market value, so each such lot can store it |
