@@ -156,6 +156,26 @@ describe("Home", () => {
       .not.toBeInTheDocument();
   });
 
+  it("subtracts a won chit's remaining instalments (#315)", async () => {
+    // Asha's chit: 7 of 20 paid today, prize taken in month 7: 13 × ₹5,000 left.
+    const chit = record("asset", {
+      ...common([{ memberId: ASHA, shareBps: 10_000 }]),
+      kind: "chitFund",
+      name: "Chit",
+      value: 35_000_00,
+      asOf: istDate(new Date()),
+      instalment: 5_000_00,
+      monthsPaid: 7,
+      monthsTotal: 20,
+      prizeMonth: 7,
+    });
+    const screen = await mount(fakeSync([...HOUSEHOLD, chit]));
+    await expect.element(screen.getByText("₹13,95,000")).toBeVisible();
+    await expect
+      .element(screen.getByText("Assets ₹15,00,000 · Liabilities ₹1,05,000"))
+      .toBeVisible();
+  });
+
   it("re-computes in place for Me and for each named member", async () => {
     const screen = await mount(fakeSync(HOUSEHOLD));
     const lens = screen.getByRole("group", { name: "Whose net worth" });

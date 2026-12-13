@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { valuation } from "../prices/valuation";
 import { type AssetData, assetData } from "../records/asset";
 import { accrue, type Leg } from "./accrual";
+import { chitWon } from "./lending";
 
 const common = {
   owners: [
@@ -148,6 +149,45 @@ describe("chit fund", () => {
       from: "2025-01-10",
       through: "2025-03-10",
       carried: false,
+    });
+  });
+});
+
+describe("won chit (#315, ADR-0113 §8)", () => {
+  // Prize taken in month 7: 4 paid on 10 Jan 2025, so the 7th falls due on 10 Apr 2025.
+  type Chit = Extract<AssetData, { kind: "chitFund" }>;
+  const won = chit({ prizeMonth: 7, prizeAmount: 85_000_00 }) as Chit;
+
+  it("is not won before its prize month, or with none recorded", () => {
+    expect(chitWon(won, "2025-04-09")).toBeNull();
+    expect(chitWon(chit() as Chit, "2026-01-10")).toBeNull();
+  });
+
+  it("owes the instalments still to pay, falling one a month to ₹0", () => {
+    // 13 of 20 left × ₹5,000.
+    expect(chitWon(won, "2025-04-10")).toEqual({
+      owed: 65_000_00,
+      through: "2025-04-10",
+    });
+    expect(chitWon(won, "2026-01-10")).toEqual({
+      owed: 20_000_00,
+      through: "2026-01-10",
+    });
+    expect(chitWon(won, "2027-01-01")).toEqual({
+      owed: 0,
+      through: "2026-05-10",
+    });
+  });
+
+  it("values the asset at ₹0 with the rest owed, never negative", () => {
+    expect(valuation(won, {}, new Date("2025-04-10T06:00:00Z"))).toEqual({
+      source: "estimated",
+      basis: "schedule",
+      value: 0,
+      from: "2025-01-10",
+      through: "2025-04-10",
+      carried: false,
+      owed: 65_000_00,
     });
   });
 });

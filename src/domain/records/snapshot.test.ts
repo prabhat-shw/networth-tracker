@@ -141,6 +141,34 @@ describe("buildSnapshot", () => {
   });
 });
 
+describe("buildSnapshot with a won chit (#315)", () => {
+  it("counts its remaining instalments as each owner's liability", () => {
+    // 7 of 20 paid on 30 Oct, prize in month 7: 13 × ₹5,000 left, split 50/50.
+    const chit = asset({
+      ...base(
+        [
+          { memberId: ASHA, shareBps: 5000 },
+          { memberId: BALA, shareBps: 5000 },
+        ],
+        35_000_00,
+      ),
+      kind: "chitFund",
+      instalment: 5_000_00,
+      monthsPaid: 7,
+      monthsTotal: 20,
+      prizeMonth: 7,
+    });
+    const snap = buildSnapshot([chit], [], {}, [ASHA, BALA], NOW);
+    expect(snap.household).toEqual({
+      assets: 0,
+      liabilities: 65_000_00,
+      net: -65_000_00,
+    });
+    expect(snap.members[ASHA].liabilities).toBe(32_500_00);
+    expect(snap.members[BALA].net).toBe(-32_500_00);
+  });
+});
+
 describe("istDate", () => {
   it("counts an accrued holding with its own legs (ADR-0113)", () => {
     const ppf = asset({

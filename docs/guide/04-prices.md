@@ -62,7 +62,9 @@ stays as it is. Home notes when any figure is an estimate.
 Money you lent grows by its interest rate (simple, or compounded yearly if you choose), and
 each repayment you record against it pays off interest first, then the amount lent. A chit
 fund adds one instalment a month until its last month, or until the month you took (or will
-take) the prize, when the value you typed stands again. These rows say
+take) the prize. After the prize the chit counts as ₹0 (the prize is in whichever account you
+put it in), and the instalments still to pay count against your net worth, falling each month.
+These rows say
 `estimated from schedule to 13 Dec`.
 
 A vehicle can lose value on a curve. A new vehicle starts with declining balance at 15% a

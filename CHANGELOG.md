@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Won chits count as a debt (#315, ADR-0121): once a chit's prize month is reached it counts
+  as ₹0, and the instalments still to pay reduce net worth, split by ownership, on Home and the
+  timeline. The amount falls by one instalment a month until the chit ends.
 - Yearly revalue reminder (#317, ADR-0120): a property, an investment-type insurance policy,
   a valuable, unlisted shares or a vehicle without a depreciation curve whose value is over a
   year old now shows a Home nudge naming the oldest one, with "Update it" opening its form.

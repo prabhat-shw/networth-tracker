@@ -9,7 +9,7 @@ import type { Leg } from "../estimates/accrual";
 import { istDate } from "../estimates/calendar";
 import { allLenses, liabilityItem, type NetWorth } from "../networth";
 import type { Universes } from "../prices/universe";
-import { priceSummary, valuation } from "../prices/valuation";
+import { owedItems, priceSummary, valuation } from "../prices/valuation";
 import type { AssetData } from "./asset";
 import { ASSET_PLACEMENT, BUCKETS, type Bucket } from "./catalogue";
 import { isoDate, memberId, paise } from "./common";
@@ -80,6 +80,7 @@ export function buildSnapshot(
         includeInNetWorth: a.includeInNetWorth,
         owners: a.owners,
       })),
+      ...valued.flatMap(({ a, v }) => owedItems(a, v)),
       ...liabilities.map(liabilityItem),
     ],
     memberIds,

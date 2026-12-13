@@ -11,7 +11,11 @@ import {
   liabilityItem,
   type NetWorth,
 } from "@/domain/networth";
-import { priceSummary, type Valuation } from "@/domain/prices/valuation";
+import {
+  owedItems,
+  priceSummary,
+  type Valuation,
+} from "@/domain/prices/valuation";
 import type { AssetData } from "@/domain/records/asset";
 import type { LiabilityData } from "@/domain/records/liability";
 import type { MemberData } from "@/domain/records/member";
@@ -69,6 +73,7 @@ export function summarize(
       const item = assetItem(e.result.value);
       const v = valuations.get(e.id);
       items.push(v ? { ...item, value: v.value } : item);
+      if (v) items.push(...owedItems(e.result.value, v));
     } else unreadable++;
   for (const e of liabilities)
     if (e.result.status === "ok") items.push(liabilityItem(e.result.value));
