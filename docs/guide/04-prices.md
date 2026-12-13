@@ -23,6 +23,8 @@ share, and Accounts shows the rest as "unvested · not counted". Once units vest
 vested" turns each vest date into a tax lot: type the cost per unit in rupees from your
 employer's vest confirmation (the latest price is filled in), or Cancel to write nothing.
 
+![Recording vested RSU units as tax lots](img/rsu-record-vested-phone.png)
+
 ![Searching the fund list on the device](img/instrument-picker-phone.png)
 
 ## "As of"
@@ -58,6 +60,12 @@ declared rate is older than today, it says `estimated · latest rate assumed`.
 Typing a value from your passbook or statement always wins: the estimate starts again from
 it. A deposit needs its rate and start date before it can grow; without them its typed value
 stays as it is. Home notes when any figure is an estimate.
+
+![Estimated rows on Accounts: a PPF, an RSU grant, a won chit and a car](img/estimated-accounts-phone.png)
+
+On a computer each caption sits in the **As of** column.
+
+![Estimated rows on a wider screen](img/estimated-accounts-desktop.png)
 
 Money you lent grows by its interest rate (simple, or compounded yearly if you choose), and
 each repayment you record against it pays off interest first, then the amount lent. A chit

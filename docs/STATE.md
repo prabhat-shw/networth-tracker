@@ -1,4 +1,4 @@
-_Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E, PR open; session 74 merged #317, #315, #323; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E merged (PR #327); #328 M7 guide section, PR open; earlier sessions: see SESSION_LOG.md) · next session: start here_
 
 ## Where we are
 
@@ -17,7 +17,7 @@ _Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E, PR open; session 
 
 ## Next session picks up
 
-1. **M7, remaining:** **#326** M7 acceptance E2E (`e2e/m7-acceptance.spec.ts`, PR #327, CI green; merge when the owner says). Then file and do the **M7 guide section** (brief scope item 9), which closes M7. The spec clocks 15 Apr 2025 → 15 Apr 2026 and hand-computes PPF ₹1,26,343 (₹8,342.50 interest → half-up), RSU 200 of 400 vested, a won chit owing ₹20,000, a car at ₹8,50,000; total ₹48,60,023.
+1. **M7, last:** **#328** guide 04/06 estimated values + revalue nudge, shots from `guide/estimates.spec.ts` (run alone: `pnpm exec playwright test -c playwright.guide.config.ts guide/estimates.spec.ts`), PR open; merge when the owner says, then close the M7 milestone. **#326** acceptance E2E merged (PR #327, `e2e/m7-acceptance.spec.ts`).
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Then M8** (v1.0 hardening): #291 CSP, #292 backups + restore drill, #293 security review, #294 advisories, #93 Google sign-in (later).
 4. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
