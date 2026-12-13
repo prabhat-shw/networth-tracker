@@ -76,10 +76,29 @@ export function moneyLent(
 }
 
 /**
+ * A chit after its prize (#315, ADR-0113 §8): the asset is ₹0 (the prize sits in whichever
+ * account received it) and the instalments still to pay are owed. Paid months keep counting
+ * one per monthly anniversary of `asOf`, so the amount owed falls to ₹0 at the last month.
+ * `null` before the prize month, or with no prize month recorded.
+ */
+export function chitWon(
+  d: Of<"chitFund">,
+  today: string,
+): { owed: Paise; through: string } | null {
+  if (d.prizeMonth === undefined || today < d.asOf) return null;
+  const months = monthPosition(d.asOf, today).k;
+  if (d.monthsPaid + months < d.prizeMonth) return null;
+  const added = Math.min(months, d.monthsTotal - d.monthsPaid);
+  return {
+    owed: (d.monthsTotal - d.monthsPaid - added) * d.instalment,
+    through: added > 0 ? addMonths(d.asOf, added) : d.asOf,
+  };
+}
+
+/**
  * A chit before its prize: the instalments typed in `value` on `asOf`, plus one instalment on
  * each monthly anniversary of `asOf` since, until `monthsTotal` are paid. Once the paid months
- * reach `prizeMonth`, the prize is taken and the typed value stands (the remaining
- * instalments are a liability, #315); a finished chit's value stands too.
+ * reach `prizeMonth`, `chitWon` takes over; a finished chit's value stands.
  */
 export function chitFund(d: Of<"chitFund">, today: string): Accrual | null {
   if (d.monthsPaid >= d.monthsTotal) return null;

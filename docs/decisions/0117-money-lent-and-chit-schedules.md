@@ -27,9 +27,8 @@ but go stale like any manual value. ADR-0113 fixed the shape (base = the record'
    `asOf`, so the value is `value + n × instalment` for `n` whole months, capped where paid
    months reach `monthsTotal`. A finished chit stays manual.
 6. **The prize** (`prizeMonth`, optional `prizeAmount`): once `monthsPaid + n` reaches
-   `prizeMonth`, the estimate stops and the typed value stands (manual). The prize sits in
-   whichever account received it; the remaining instalments as a liability item are #315, which
-   reads `prizeAmount`. `prizeMonth` can't be past `monthsTotal`.
+   `prizeMonth`, the chit is won: ₹0 with its remaining instalments owed ([ADR-0121](0121-won-chit-liability.md),
+   which amends this point). `prizeMonth` can't be past `monthsTotal`.
 7. **`basis: "schedule"`** on the `estimated` valuation for both kinds; the caption reads
    "estimated from schedule to <date>": today for money lent, the last instalment for a chit.
 

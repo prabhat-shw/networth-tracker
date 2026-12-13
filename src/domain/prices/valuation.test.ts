@@ -3,7 +3,13 @@ import { netWorth } from "../networth";
 import { type AssetData, assetData } from "../records/asset";
 import { type LiabilityData, liabilityData } from "../records/liability";
 import type { Universe, Universes } from "./universe";
-import { metalValue, priceSummary, valuation, valuedItems } from "./valuation";
+import {
+  metalValue,
+  owedItems,
+  priceSummary,
+  valuation,
+  valuedItems,
+} from "./valuation";
 
 const ASHA = "0a000000-0000-4000-8000-0000000000a1";
 const BALA = "0b000000-0000-4000-8000-0000000000b1";
@@ -382,5 +388,37 @@ describe("depreciated valuation (#300, ADR-0113 §9)", () => {
   it("rejects a curve with no rate or an unknown method", () => {
     expect(() => car({ method: "declining", rateBps: 0 })).toThrow();
     expect(() => car({ method: "sumOfYears", rateBps: 1500 })).toThrow();
+  });
+});
+
+describe("won chit as a liability (#315)", () => {
+  // 7 of 20 paid on 1 Oct 2026, prize in month 7; one more paid by 1 Nov: 12 left.
+  const chit = asset({
+    kind: "chitFund",
+    value: 35_000_00,
+    instalment: 5_000_00,
+    monthsPaid: 7,
+    monthsTotal: 20,
+    prizeMonth: 7,
+    prizeAmount: 90_000_00,
+  });
+
+  it("feeds netWorth a ₹0 asset and the remaining instalments, split by ownership", () => {
+    const items = valuedItems([chit], [], U, NOW);
+    expect(netWorth(items, "household")).toEqual({
+      assets: 0,
+      liabilities: 60_000_00,
+      net: -60_000_00,
+    });
+    expect(netWorth(items, { memberId: ASHA }).liabilities).toBe(36_000_00);
+    expect(netWorth(items, { memberId: BALA }).liabilities).toBe(24_000_00);
+  });
+
+  it("adds nothing for a chit before its prize or any other asset", () => {
+    const early = { ...chit, prizeMonth: 12 } as AssetData;
+    expect(owedItems(early, valuation(early, U, NOW))).toEqual([]);
+    expect(owedItems(mf("119551"), valuation(mf("119551"), U, NOW))).toEqual(
+      [],
+    );
   });
 });

@@ -7,6 +7,7 @@
 import { accrue, type Leg } from "../estimates/accrual";
 import { istDate } from "../estimates/calendar";
 import { depreciate } from "../estimates/depreciation";
+import { chitWon } from "../estimates/lending";
 import { rsuSplit } from "../estimates/vesting";
 import type { Paise } from "../money";
 import {
@@ -50,6 +51,8 @@ export type Valuation =
       through: string;
       /** A rate past the table's declared end stands in (ADR-0114 §3). */
       carried: boolean;
+      /** A won chit's instalments still to pay (#315): a liability on the same record. */
+      owed?: Paise;
     };
 
 const manual = (
@@ -177,6 +180,20 @@ export function valuation(
           : metal.date;
       return { source: "market", value, asOf, stale: isStale(now, metal) };
     }
+    // Won: ₹0 as an asset, the rest of its instalments owed (#315, ADR-0113 §8).
+    case "chitFund": {
+      const won = chitWon(data, istDate(now));
+      if (!won) return estimate(data, legs, now);
+      return {
+        source: "estimated",
+        basis: "schedule",
+        value: 0,
+        from: data.asOf,
+        through: won.through,
+        carried: false,
+        owed: won.owed,
+      };
+    }
     // Down an opt-in curve from the record's own value (#300); with none it stays manual.
     case "vehicle": {
       if (!data.depreciation) return manual(data, false);
@@ -190,22 +207,42 @@ export function valuation(
         carried: false,
       };
     }
-    default: {
-      const a = accrue(data, legs, istDate(now));
-      if (!a) return manual(data, false);
-      return {
-        source: "estimated",
-        basis:
-          data.kind === "moneyLent" || data.kind === "chitFund"
-            ? "schedule"
-            : "accrued",
-        value: a.value,
-        from: data.asOf,
-        through: a.through,
-        carried: a.carried,
-      };
-    }
+    default:
+      return estimate(data, legs, now);
   }
+}
+
+/** Grown from the record's own value by its kind's schedule, else its manual value. */
+function estimate(data: AssetData, legs: readonly Leg[], now: Date): Valuation {
+  const a = accrue(data, legs, istDate(now));
+  if (!a) return manual(data, false);
+  return {
+    source: "estimated",
+    basis:
+      data.kind === "moneyLent" || data.kind === "chitFund"
+        ? "schedule"
+        : "accrued",
+    value: a.value,
+    from: data.asOf,
+    through: a.through,
+    carried: a.carried,
+  };
+}
+
+/**
+ * The liability an asset's valuation carries, owned as the asset is: a won chit's remaining
+ * instalments (#315). Empty for everything else, so a negative asset value never appears.
+ */
+export function owedItems(data: AssetData, v: Valuation): BalanceItem[] {
+  if (v.source !== "estimated" || !v.owed) return [];
+  return [
+    {
+      side: "liability",
+      value: v.owed,
+      includeInNetWorth: data.includeInNetWorth,
+      owners: data.owners,
+    },
+  ];
 }
 
 /** Every record's net-worth item, valued: the input `netWorth()` / `allLenses()` expect. */
@@ -216,10 +253,10 @@ export function valuedItems(
   now: Date,
 ): BalanceItem[] {
   return [
-    ...assets.map((a) => ({
-      ...assetItem(a),
-      value: valuation(a, universes, now).value,
-    })),
+    ...assets.flatMap((a) => {
+      const v = valuation(a, universes, now);
+      return [{ ...assetItem(a), value: v.value }, ...owedItems(a, v)];
+    }),
     ...liabilities.map(liabilityItem),
   ];
 }
