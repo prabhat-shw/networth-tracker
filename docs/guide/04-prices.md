@@ -62,3 +62,9 @@ each repayment you record against it pays off interest first, then the amount le
 fund adds one instalment a month until its last month, or until the month you took (or will
 take) the prize, when the value you typed stands again. These rows say
 `estimated from schedule to 13 Dec`.
+
+A vehicle can lose value on a curve. A new vehicle starts with declining balance at 15% a
+year: it loses 15% of each year's opening value, spread evenly through the year, so it never
+reaches zero. Straight line loses the same share of the typed value every year and stops at
+₹0. The row says `estimated · depreciated from 1 Jan 2025`, the date of the value you typed.
+Pick **None** under Depreciation to keep the value as you type it.

@@ -160,7 +160,8 @@ export function NetWorthHero({
       )}
       {summary.prices.estimated && (
         <p className="text-xs text-neutral-500">
-          Deposits and savings schemes are estimated from their rates.
+          Deposits and savings schemes are estimated from their rates, vehicles
+          from their depreciation.
         </p>
       )}
       {unreadable > 0 && (

@@ -2,6 +2,7 @@
  * The 0–3 fields each kind adds below Value (UX.md §4.2, ADR-0057). Typed against the kind
  * unions, so a new kind without its fields fails to compile.
  */
+import { DEFAULT_DEPRECIATION } from "@/domain/estimates/depreciation";
 import type { AssetKind } from "@/domain/records/asset";
 import type { LiabilityKind } from "@/domain/records/liability";
 import type { FieldSpec, Option } from "./fields";
@@ -159,7 +160,22 @@ export const KIND_FIELDS: Readonly<
     ]),
   ],
   realEstate: [opt("address", "Address", "text")],
-  vehicle: [opt("registration", "Registration", "text")],
+  vehicle: [
+    opt("registration", "Registration", "text"),
+    // An opt-in curve (#300, ADR-0113 §9), pre-filled on a new vehicle as 15% declining.
+    {
+      ...sel("depreciation.method", "Depreciation", [
+        ["", "None (I'll revalue it)"],
+        ["declining", "Declining balance"],
+        ["straightLine", "Straight line"],
+      ]),
+      initial: DEFAULT_DEPRECIATION.method,
+    },
+    {
+      ...opt("depreciation.rateBps", "Depreciation % a year", "percent"),
+      initial: String(DEFAULT_DEPRECIATION.rateBps / 100),
+    },
+  ],
   preciousMetal: [
     sel("metal", "Metal", [
       ["gold", "Gold"],

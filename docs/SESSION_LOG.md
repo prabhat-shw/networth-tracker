@@ -157,3 +157,4 @@ One line per session: date · issue · outcome.
 - 2026-12-13 · session 72 close: #303, #295, #296, #306, #297, #309, #298 merged (PRs #304–#313); splits #306, #309, #312 filed; STATE rewritten; glossary gains estimated value + dated rate table; next #299 / #300 / #312, then the M7 E2E + guide
 - 2026-12-13 · session 72 end: #299 split by owner (lending + chit before prize stays #299; won chit as a liability → #315), not started; STATE notes the plan
 - 2026-12-13 · session 73 track #299 (ADR-0081 worktree): money lent interest (simple | yearly, interest-first repayments) + chit instalments before the prize month, `basis: "schedule"`, ADR-0117, form fields, guide 04 + CHANGELOG; PR open
+- 2026-12-13 · #300 vehicle depreciation (parallel track, ADR-0118): optional `depreciation` curve, `estimates/depreciation.ts` + tests, `basis: depreciated` + caption, form grouped fields + `initial`; guide 04 + CHANGELOG; revalue nudge split to #317

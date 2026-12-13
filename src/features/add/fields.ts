@@ -10,7 +10,13 @@ import { bpsToPercent, parsePercent, parseRupees } from "./kinds";
 
 export type Option = readonly [value: string | number, label: string];
 
-export type FieldSpec = { key: string; label: string } & (
+export type FieldSpec = {
+  /** `group.part` keys fill one nested object field (a vehicle's `depreciation`). */
+  key: string;
+  label: string;
+  /** What a new record starts with (an edit shows what is stored). */
+  initial?: string;
+} & (
   | { input: "select"; options: readonly Option[] }
   | { input: "switch" }
   | {
@@ -72,9 +78,10 @@ export function readFields(
   for (const spec of specs) {
     const raw = inputs[spec.key];
     if (spec.input === "switch") data[spec.key] = raw === true;
-    else if (spec.input === "select")
-      data[spec.key] = spec.options.find((o) => String(o[0]) === raw)?.[0];
-    else if (spec.input === "instrument") {
+    else if (spec.input === "select") {
+      const v = spec.options.find((o) => String(o[0]) === raw)?.[0];
+      data[spec.key] = v === "" ? undefined : v;
+    } else if (spec.input === "instrument") {
       const code = String(inputs["instrument.code"] ?? "").trim();
       data.instrument = code
         ? { source: inputs["instrument.source"], code }
@@ -89,17 +96,64 @@ export function readFields(
       }
     }
   }
+  foldGroups(specs, data, unreadable);
   return { data, unreadable };
 }
 
-/** The form's starting inputs: from a stored record when editing, else the defaults. */
+/**
+ * `group.part` values → `data.group = { part, … }`, all parts or none: a group with a part
+ * left blank is unset, and its blank parts are flagged when another part is filled in.
+ */
+function foldGroups(
+  specs: readonly FieldSpec[],
+  data: Record<string, unknown>,
+  unreadable: string[],
+) {
+  const groups = new Map<string, FieldSpec[]>();
+  for (const spec of specs) {
+    const [group, part] = spec.key.split(".");
+    if (part) groups.set(group, [...(groups.get(group) ?? []), spec]);
+  }
+  for (const [group, parts] of groups) {
+    const value: Record<string, unknown> = {};
+    const blank: string[] = [];
+    for (const spec of parts) {
+      const v = data[spec.key];
+      delete data[spec.key];
+      if (v === undefined) blank.push(spec.label);
+      else value[spec.key.split(".")[1]] = v;
+    }
+    if (blank.length === 0) data[group] = value;
+    else {
+      data[group] = undefined;
+      if (blank.length < parts.length)
+        for (const label of blank)
+          if (!unreadable.includes(label)) unreadable.push(label);
+    }
+  }
+}
+
+/** A field's stored value, reading `group.part` keys from the nested object. */
+function storedValue(data: Record<string, unknown>, key: string): unknown {
+  const [group, part] = key.split(".");
+  if (!part) return data[key];
+  const nested = data[group];
+  return nested && typeof nested === "object"
+    ? (nested as Record<string, unknown>)[part]
+    : undefined;
+}
+
+/**
+ * The form's starting inputs: from a stored record when editing, else (no `stored`) each
+ * field's `initial`, or its default.
+ */
 export function fieldInputs(
   specs: readonly FieldSpec[],
-  data: Record<string, unknown> = {},
+  stored?: Record<string, unknown>,
 ): FieldInputs {
   const out: FieldInputs = {};
   for (const spec of specs) {
-    const v = data[spec.key];
+    const v = stored ? storedValue(stored, spec.key) : spec.initial;
     if (spec.input === "switch") out[spec.key] = v === true;
     else if (spec.input === "select")
       out[spec.key] = String(v ?? spec.options[0]?.[0] ?? "");
@@ -108,6 +162,8 @@ export function fieldInputs(
       out["instrument.source"] = String(i?.source ?? spec.sources[0]?.[0]);
       out["instrument.code"] = i?.code ?? "";
     } else if (v === undefined) out[spec.key] = "";
+    // An `initial` is already what the input holds.
+    else if (!stored) out[spec.key] = String(v);
     else out[spec.key] = formatters[spec.input]?.(v) ?? String(v);
   }
   return out;

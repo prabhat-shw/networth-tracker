@@ -347,3 +347,40 @@ describe("accrued valuation (ADR-0113)", () => {
     });
   });
 });
+
+describe("depreciated valuation (#300, ADR-0113 §9)", () => {
+  const car = (depreciation?: object) =>
+    asset({
+      kind: "vehicle",
+      value: 10_00_000_00,
+      asOf: "2025-11-01",
+      ...(depreciation ? { depreciation } : {}),
+    });
+
+  it("runs a vehicle down its curve from its own value", () => {
+    // One year at 15% declining: ₹10 lakh → ₹8.5 lakh.
+    expect(
+      valuation(car({ method: "declining", rateBps: 1500 }), U, NOW),
+    ).toEqual({
+      source: "estimated",
+      basis: "depreciated",
+      value: 8_50_000_00,
+      from: "2025-11-01",
+      through: "2026-11-01",
+      carried: false,
+    });
+  });
+
+  it("keeps a vehicle with no curve at its typed value", () => {
+    expect(valuation(car(), U, NOW)).toEqual({
+      source: "manual",
+      value: 10_00_000_00,
+      priceable: false,
+    });
+  });
+
+  it("rejects a curve with no rate or an unknown method", () => {
+    expect(() => car({ method: "declining", rateBps: 0 })).toThrow();
+    expect(() => car({ method: "sumOfYears", rateBps: 1500 })).toThrow();
+  });
+});

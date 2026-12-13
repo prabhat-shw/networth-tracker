@@ -40,11 +40,14 @@ export function PriceCaption({
  * chits (#299) say `estimated from schedule to 13 Dec`.
  */
 export const estimateText = (v: Extract<Valuation, { source: "estimated" }>) =>
-  v.basis === "schedule"
-    ? `estimated from schedule to ${shortDate(v.through)}`
-    : v.carried
-      ? "estimated · latest rate assumed"
-      : `estimated from rates to ${shortDate(v.through)}`;
+  // A depreciating vehicle (#300): `estimated · depreciated from 8 Sep 2025`.
+  v.basis === "depreciated"
+    ? `estimated · depreciated from ${shortDate(v.from)} ${v.from.slice(0, 4)}`
+    : v.basis === "schedule"
+      ? `estimated from schedule to ${shortDate(v.through)}`
+      : v.carried
+        ? "estimated · latest rate assumed"
+        : `estimated from rates to ${shortDate(v.through)}`;
 
 /**
  * A holding's caption: its price date; an accrued estimate's basis; "manual value" (with the
