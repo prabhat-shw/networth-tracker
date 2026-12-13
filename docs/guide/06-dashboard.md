@@ -4,15 +4,23 @@
 
 Home answers "where do we stand?" on one phone screen: the net worth for the lens you picked,
 the trend over the last 12 months, what the total is made of, and a short list of nudges (a
-goal off track, money not earmarked for any goal, a price gone stale). Tap a part of the
-breakdown to open Accounts showing just that group. **Post-tax (estimate)** shows roughly what
-the total would be after capital-gains tax if everything were sold today.
+goal off track, money not earmarked for any goal, a value over a year old, a price gone
+stale). Tap a part of the breakdown to open Accounts showing just that group. **Post-tax
+(estimate)** shows roughly what the total would be after capital-gains tax if everything were
+sold today.
 
 ![Home](img/home-phone.png)
 
 On a computer, the same cards sit side by side.
 
 ![Home on a wider screen](img/home-desktop.png)
+
+Property, valuables, unlisted shares, insurance policies other than term cover, and a vehicle
+with no depreciation curve can't value themselves. Once one was last valued over a year ago,
+Home names the oldest (and how many more are due) with **Update it**, which opens it on
+Accounts so you can type today's value.
+
+![The yearly revalue nudge on Home](img/revalue-nudge-phone.png)
 
 ## Net worth over time
 
