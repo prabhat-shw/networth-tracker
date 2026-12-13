@@ -3,6 +3,10 @@
  * compared as text; arithmetic goes through UTC so no time zone can shift a day.
  */
 
+/** The IST calendar date at `now`: days (snapshots, accrual) roll over at midnight in India. */
+export const istDate = (now: Date) =>
+  new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 const parts = (iso: string) =>

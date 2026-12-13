@@ -4,6 +4,8 @@
  * and never written back. When no price matches, the stored `value` is used instead and
  * labelled "manual value".
  */
+import { accrue, type Leg } from "../estimates/accrual";
+import { istDate } from "../estimates/calendar";
 import type { Paise } from "../money";
 import {
   assetItem,
@@ -33,6 +35,18 @@ export type Valuation =
       value: Paise;
       /** A kind a price could value, but none matched: shown as "manual value". */
       priceable: boolean;
+    }
+  | {
+      /** Grown from the record's own value by a known schedule (ADR-0113 §1). */
+      source: "estimated";
+      basis: "accrued";
+      value: Paise;
+      /** The base: the record's own `value` on this date (ADR-0113 §2). */
+      from: string;
+      /** Interest is counted to this date. */
+      through: string;
+      /** A rate past the table's declared end stands in (ADR-0114 §3). */
+      carried: boolean;
     };
 
 const manual = (
@@ -91,11 +105,15 @@ function priced(
   }
 }
 
-/** What an asset is worth now: from a price when one matches, else its manual value. */
+/**
+ * What an asset is worth now: from a price when one matches, else grown from its own value
+ * when its kind accrues (`legs` are the record's own), else its manual value.
+ */
 export function valuation(
   data: AssetData,
   universes: Universes,
   now: Date,
+  legs: readonly Leg[] = [],
 ): Valuation {
   switch (data.kind) {
     case "mutualFund":
@@ -136,8 +154,18 @@ export function valuation(
           : metal.date;
       return { source: "market", value, asOf, stale: isStale(now, metal) };
     }
-    default:
-      return manual(data, false);
+    default: {
+      const a = accrue(data, legs, istDate(now));
+      if (!a) return manual(data, false);
+      return {
+        source: "estimated",
+        basis: "accrued",
+        value: a.value,
+        from: data.asOf,
+        through: a.through,
+        carried: a.carried,
+      };
+    }
   }
 }
 
@@ -157,17 +185,20 @@ export function valuedItems(
   ];
 }
 
-/** The oldest market price among `valuations`, and whether any is stale. */
+/** The oldest market price among `valuations`, whether any is stale, and any estimate. */
 export function priceSummary(valuations: readonly Valuation[]): {
   asOf?: string;
   stale: boolean;
+  estimated: boolean;
 } {
   let asOf: string | undefined;
   let stale = false;
+  let estimated = false;
   for (const v of valuations) {
+    estimated ||= v.source === "estimated";
     if (v.source !== "market") continue;
     if (asOf === undefined || v.asOf < asOf) asOf = v.asOf;
     stale ||= v.stale;
   }
-  return { asOf, stale };
+  return { asOf, stale, estimated };
 }

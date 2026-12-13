@@ -21,7 +21,10 @@ import {
 } from "@/domain/timeline";
 import { LensBar, useLens } from "@/features/lens/lens-bar";
 import { useHouseholdSync, useUniverses } from "@/features/sync/sync-provider";
-import { useTypedRecords } from "@/features/sync/typed-records";
+import {
+  useLegsByAccount,
+  useTypedRecords,
+} from "@/features/sync/typed-records";
 import { Breakdown, SeriesTable } from "./breakdown";
 
 /** Light-mode slot hexes (UX.md §6.3), used when the CSS tokens can't be read. */
@@ -72,6 +75,7 @@ const pill =
 /** Today's figure and every snapshot, oldest first (ADR-0071 §2). */
 export function useSeries() {
   const typed = useTypedRecords();
+  const legs = useLegsByAccount();
   const universes = useUniverses();
   const me = useHouseholdSync()?.userId;
   return useMemo(() => {
@@ -91,6 +95,9 @@ export function useSeries() {
             universes,
             members,
             new Date(),
+            typed.asset.flatMap((e) =>
+              e.result.status === "ok" ? [legs.get(e.id)] : [],
+            ),
           )
         : undefined;
     const stamped = typed.snapshot.flatMap((e) =>
@@ -99,7 +106,7 @@ export function useSeries() {
         : [],
     );
     return { series: timelineSeries(stamped, live), typed };
-  }, [typed, universes, me]);
+  }, [typed, legs, universes, me]);
 }
 
 /**

@@ -165,7 +165,7 @@ describe("valuation", () => {
       instrument: { source: "us", code: "AAPL" },
     });
     expect(valuation(us, { us: U.us }, NOW).source).toBe("manual"); // no FX
-    expect(valuation(asset({ kind: "ppf" }), U, NOW)).toMatchObject({
+    expect(valuation(asset({ kind: "vehicle" }), U, NOW)).toMatchObject({
       source: "manual",
       priceable: false,
     });
@@ -233,11 +233,69 @@ describe("priceSummary", () => {
         { source: "manual", value: 1, priceable: true },
         { source: "market", value: 1, asOf: "2026-10-30", stale: true },
       ]),
-    ).toEqual({ asOf: "2026-10-30", stale: true });
+    ).toEqual({ asOf: "2026-10-30", stale: true, estimated: false });
     expect(
       priceSummary([{ source: "manual", value: 1, priceable: true }]),
     ).toEqual({
       stale: false,
+      estimated: false,
+    });
+  });
+
+  it("notes an accrued estimate", () => {
+    expect(
+      priceSummary([
+        {
+          source: "estimated",
+          basis: "accrued",
+          value: 1,
+          from: "2026-04-01",
+          through: "2026-10-31",
+          carried: false,
+        },
+      ]).estimated,
+    ).toBe(true);
+  });
+});
+
+describe("accrued valuation (ADR-0113)", () => {
+  const ppf = (value: number, asOf: string) =>
+    asset({ kind: "ppf", value, asOf });
+
+  it("grows a PPF from its own value, with its legs", () => {
+    // ₹1 lakh from 1 Apr + ₹50,000 by 5 Apr, at 7.1%: Apr–Oct = 7 × ₹887.50 = ₹6,212.50.
+    expect(
+      valuation(ppf(1_00_000_00, "2026-04-01"), U, NOW, [
+        { kind: "in", date: "2026-04-05", amount: 50_000_00 },
+      ]),
+    ).toEqual({
+      source: "estimated",
+      basis: "accrued",
+      value: 1_56_212_50,
+      from: "2026-04-01",
+      through: "2026-10-31",
+      carried: false,
+    });
+  });
+
+  it("equals a newly saved value on its own day", () => {
+    expect(valuation(ppf(2_00_000_00, "2026-11-01"), U, NOW).value).toBe(
+      2_00_000_00,
+    );
+  });
+
+  it("stays manual when the record lacks what its estimate needs", () => {
+    const fd = asset({
+      kind: "fixedDeposit",
+      issuer: "bank",
+      payout: "cumulative",
+      taxSaver: false,
+      autoRenew: false,
+    });
+    expect(valuation(fd, U, NOW)).toEqual({
+      source: "manual",
+      value: 1_00,
+      priceable: false,
     });
   });
 });

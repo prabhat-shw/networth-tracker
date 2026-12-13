@@ -5,6 +5,8 @@
  * Its id comes from the date (`src/crypto/snapshot-id.ts`), so devices converge on one record.
  */
 import { z } from "zod";
+import type { Leg } from "../estimates/accrual";
+import { istDate } from "../estimates/calendar";
 import { allLenses, liabilityItem, type NetWorth } from "../networth";
 import type { Universes } from "../prices/universe";
 import { priceSummary, valuation } from "../prices/valuation";
@@ -45,9 +47,7 @@ export const SNAPSHOT_CODEC: TypeCodec<SnapshotData> = {
   upgrades: {},
 };
 
-/** The IST calendar date at `now`: snapshots roll over at midnight in India. */
-export const istDate = (now: Date) =>
-  new Date(now.getTime() + 330 * 60_000).toISOString().slice(0, 10);
+export { istDate } from "../estimates/calendar";
 
 const copy = (t: NetWorth) => ({
   assets: t.assets,
@@ -65,8 +65,13 @@ export function buildSnapshot(
   universes: Universes,
   memberIds: readonly string[],
   now: Date,
+  /** Each asset's own legs, by its index in `assets` (accrued kinds read them). */
+  legs: readonly (readonly Leg[] | undefined)[] = [],
 ): SnapshotData {
-  const valued = assets.map((a) => ({ a, v: valuation(a, universes, now) }));
+  const valued = assets.map((a, i) => ({
+    a,
+    v: valuation(a, universes, now, legs[i] ?? []),
+  }));
   const lenses = allLenses(
     [
       ...valued.map(({ a, v }) => ({

@@ -142,6 +142,24 @@ describe("buildSnapshot", () => {
 });
 
 describe("istDate", () => {
+  it("counts an accrued holding with its own legs (ADR-0113)", () => {
+    const ppf = asset({
+      ...base([{ memberId: ASHA, shareBps: 10_000 }], 1_00_000_00),
+      kind: "ppf",
+      asOf: "2026-04-01",
+    });
+    const legs = [
+      { kind: "in" as const, date: "2026-04-05", amount: 50_000_00 },
+    ];
+    // ₹1.5 lakh at 7.1% for April–October: ₹6,212.50 earned, not yet credited.
+    const with_ = buildSnapshot([ppf], [], {}, [ASHA], NOW, [legs]);
+    expect(with_.household.assets).toBe(1_56_212_50);
+    // Without its legs, only the base grows: 7 × ₹591.67 = ₹4,141.67.
+    expect(buildSnapshot([ppf], [], {}, [ASHA], NOW).household.assets).toBe(
+      1_04_141_67,
+    );
+  });
+
   it("rolls over at midnight IST, not UTC", () => {
     expect(istDate(new Date("2026-10-31T18:29:59.000Z"))).toBe("2026-10-31");
     expect(istDate(new Date("2026-10-31T18:30:00.000Z"))).toBe("2026-11-01");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo } from "react";
+import { legsByAccount } from "@/domain/estimates/accrual";
 import { type Valuation, valuation } from "@/domain/prices/valuation";
 import {
   type KnownType,
@@ -23,21 +24,40 @@ export const useLiabilities = () => useTypedRecords().liability;
 export const useGoals = () => useTypedRecords().goal;
 export const useMembers = () => useTypedRecords().profiles;
 
+/** Each account's readable legs, by record id. */
+export function useLegsByAccount() {
+  const transactions = useTypedRecords().transaction;
+  return useMemo(
+    () =>
+      legsByAccount(
+        transactions.flatMap((e) =>
+          e.result.status === "ok" ? [e.result.value] : [],
+        ),
+      ),
+    [transactions],
+  );
+}
+
 /**
- * What each readable asset is worth now, by record id (ADR-0064 §2): from the cached prices
- * when one matches, else the manual value. Derived on read, never saved.
+ * What each readable asset is worth now, by record id (ADR-0064 §2, ADR-0113): from the
+ * cached prices when one matches, else grown from its own value and legs when its kind
+ * accrues, else the manual value. Derived on read, never saved.
  */
 export function useValuations(): ReadonlyMap<string, Valuation> {
   const assets = useAssets();
+  const legs = useLegsByAccount();
   const universes = useUniverses();
   return useMemo(() => {
     const now = new Date();
     const out = new Map<string, Valuation>();
     for (const e of assets)
       if (e.result.status === "ok")
-        out.set(e.id, valuation(e.result.value, universes, now));
+        out.set(
+          e.id,
+          valuation(e.result.value, universes, now, legs.get(e.id) ?? []),
+        );
     return out;
-  }, [assets, universes]);
+  }, [assets, legs, universes]);
 }
 
 /** This member's own profile, or undefined until they set a name. */
