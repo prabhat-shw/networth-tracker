@@ -19,7 +19,9 @@ empty to keep typing the value yourself.
 
 For RSUs and ESPP, add the whole grant (total units, months it vests over, and any cliff) and
 the vested units follow the calendar: only vested units count, priced like any US or Indian
-share, and Accounts shows the rest as "unvested · not counted".
+share, and Accounts shows the rest as "unvested · not counted". Once units vest, "Record N
+vested" turns each vest date into a tax lot: type the cost per unit in rupees from your
+employer's vest confirmation (the latest price is filled in), or Cancel to write nothing.
 
 ![Searching the fund list on the device](img/instrument-picker-phone.png)
 

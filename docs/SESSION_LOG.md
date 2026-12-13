@@ -158,3 +158,4 @@ One line per session: date · issue · outcome.
 - 2026-12-13 · session 72 end: #299 split by owner (lending + chit before prize stays #299; won chit as a liability → #315), not started; STATE notes the plan
 - 2026-12-13 · session 73 track #299 (ADR-0081 worktree): money lent interest (simple | yearly, interest-first repayments) + chit instalments before the prize month, `basis: "schedule"`, ADR-0117, form fields, guide 04 + CHANGELOG; PR open
 - 2026-12-13 · #300 vehicle depreciation (parallel track, ADR-0118): optional `depreciation` curve, `estimates/depreciation.ts` + tests, `basis: depreciated` + caption, form grouped fields + `initial`; guide 04 + CHANGELOG; revalue nudge split to #317
+- 2026-12-13 · #312 RSU vest → tax lots (ADR-0119: cost per unit typed, prefilled with the latest price): `vest-lots.ts` + tests, Accounts `rsu-vests.tsx` "Record N vested" sheet + browser test; guide 04 + CHANGELOG

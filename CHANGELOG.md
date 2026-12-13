@@ -48,6 +48,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   declining balance or straight line, pre-filled at 15% a year for a new vehicle. Its value
   then falls from the figure you last typed, and the row says "estimated · depreciated from
   <date>". Choose "None" to keep typing the value yourself.
+- RSU vests as tax lots (#312, ADR-0119): Accounts offers "Record N vested" on a grant whose
+  vested units have no lots yet. Each vest date becomes one lot at the cost per unit you type
+  from your employer's vest confirmation (the latest price is filled in).
 - RSU and ESPP vesting (#298): an RSU entry can carry its whole grant (units, vesting months,
   cliff), and its vested units then follow the calendar, so net worth counts each vest on
   its day. Unvested units show on Accounts as "N unvested · not counted".
