@@ -4,9 +4,11 @@ import {
   MAX_NUDGES,
   type NudgeGoal,
   nudges,
+  revalueDue,
   trend,
 } from "./dashboard";
 import type { GoalProjection } from "./goals/projection";
+import { type AssetData, assetData } from "./records/asset";
 import type { SnapshotData } from "./records/snapshot";
 
 const A = "0a000000-0000-4000-8000-0000000000a1";
@@ -167,5 +169,123 @@ describe("nudges", () => {
         prices: { asOf: "2026-12-01", stale: true },
       }),
     ).toEqual([{ kind: "stale", asOf: "2026-12-01" }]);
+  });
+});
+
+describe("revalue nudge (#317, ADR-0113 §10)", () => {
+  const TODAY = "2026-12-13";
+  const OLD = "2025-12-01";
+  const solo = (memberId: string) => [{ memberId, shareBps: 10_000 }];
+  const held = (id: string, data: Record<string, unknown>, asOf = OLD) => ({
+    id,
+    data: assetData.parse({
+      owners: solo(A),
+      includeInNetWorth: true,
+      tags: [],
+      allocations: [],
+      name: id,
+      value: 50_00_000_00,
+      asOf,
+      ...data,
+    }) as AssetData,
+  });
+  const flat = held("Flat", { kind: "realEstate", linkedLiabilityIds: [] });
+  const lic = held("LIC", {
+    kind: "insurance",
+    policyType: "endowment",
+    sumAssured: 10_00_000_00,
+  });
+  const term = held("Term", {
+    kind: "insurance",
+    policyType: "term",
+    sumAssured: 1_00_00_000_00,
+    value: 0,
+  });
+  const car = held("Car", { kind: "vehicle" });
+  const curved = held("Curved car", {
+    kind: "vehicle",
+    depreciation: { method: "declining", rateBps: 1500 },
+  });
+  const ring = held("Ring", { kind: "valuable" }, "2024-06-01");
+  const pvt = held("Startup", { kind: "unlisted" });
+  const fd = held("FD", {
+    kind: "fixedDeposit",
+    issuer: "bank",
+    payout: "cumulative",
+    taxSaver: false,
+    autoRenew: false,
+  });
+
+  it("lists stale property, insurance, valuables, unlisted and uncurved vehicles, oldest first", () => {
+    const due = revalueDue(
+      [flat, lic, term, car, curved, ring, pvt, fd],
+      "household",
+      TODAY,
+    );
+    expect(due.map((d) => d.name)).toEqual([
+      "Ring",
+      "Car",
+      "Flat",
+      "LIC",
+      "Startup",
+    ]);
+  });
+
+  it("waits until the value is over 365 days old", () => {
+    expect(
+      revalueDue(
+        [
+          held(
+            "Flat",
+            { kind: "realEstate", linkedLiabilityIds: [] },
+            "2025-12-13",
+          ),
+        ],
+        "household",
+        TODAY,
+      ),
+    ).toEqual([]);
+    expect(
+      revalueDue(
+        [
+          held(
+            "Flat",
+            { kind: "realEstate", linkedLiabilityIds: [] },
+            "2025-12-12",
+          ),
+        ],
+        "household",
+        TODAY,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("clears when the value is saved again (a new asOf)", () => {
+    const saved = { ...flat, data: { ...flat.data, asOf: TODAY } };
+    expect(revalueDue([saved], "household", TODAY)).toEqual([]);
+  });
+
+  it("keeps to the lens", () => {
+    expect(revalueDue([flat], { memberId: B }, TODAY)).toEqual([]);
+    expect(revalueDue([flat], { memberId: A }, TODAY)).toHaveLength(1);
+  });
+
+  it("is one nudge for the oldest, after goals and before stale prices", () => {
+    const out = nudges({
+      unallocated: 0,
+      goals: [],
+      prices: { asOf: "2026-12-01", stale: true },
+      revalue: revalueDue([flat, ring], "household", TODAY),
+    });
+    expect(out).toEqual([
+      {
+        kind: "revalue",
+        id: "Ring",
+        name: "Ring",
+        asOf: "2024-06-01",
+        more: 1,
+      },
+      { kind: "stale", asOf: "2026-12-01" },
+    ]);
   });
 });

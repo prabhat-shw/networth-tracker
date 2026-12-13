@@ -27,7 +27,7 @@ const shortDate = (d: string) =>
  */
 export const searchAccounts = (q: string) =>
   `/accounts#q=${encodeURIComponent(q)}`;
-const editOnAccounts = (id: string) =>
+export const editOnAccounts = (id: string) =>
   `/accounts#edit=${encodeURIComponent(id)}`;
 
 export function Card({

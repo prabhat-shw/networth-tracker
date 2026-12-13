@@ -160,3 +160,4 @@ One line per session: date · issue · outcome.
 - 2026-12-13 · #300 vehicle depreciation (parallel track, ADR-0118): optional `depreciation` curve, `estimates/depreciation.ts` + tests, `basis: depreciated` + caption, form grouped fields + `initial`; guide 04 + CHANGELOG; revalue nudge split to #317
 - 2026-12-13 · #312 RSU vest → tax lots (ADR-0119: cost per unit typed, prefilled with the latest price): `vest-lots.ts` + tests, Accounts `rsu-vests.tsx` "Record N vested" sheet + browser test; guide 04 + CHANGELOG
 - 2026-12-13 · session 73 close: parallel tracks #299, #300, #312 merged in order (PRs #318, #319, #320; ADRs 0117–0119); #317 split from #300; worktrees removed; glossary covers schedules, depreciation, vest lots; next #315 or #317
+- 2026-12-13 · #317 yearly revalue nudge (ADR-0120: one nudge for the oldest due value, after goals and before stale prices, lens-aware): `dashboard.ts` + tests, Home `nudges.tsx`/`overview.tsx` + browser test; UX.md, CHANGELOG

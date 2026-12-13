@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Yearly revalue reminder (#317, ADR-0120): a property, an investment-type insurance policy,
+  a valuable, unlisted shares or a vehicle without a depreciation curve whose value is over a
+  year old now shows a Home nudge naming the oldest one, with "Update it" opening its form.
+  Saving a value clears it.
 - Money lent and chit funds keep themselves current (#299, ADR-0117): money lent adds its
   interest (simple, or compounded yearly) and recorded repayments settle interest first; a
   chit adds one instalment a month until its prize month or its last month. Rows say
