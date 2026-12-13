@@ -50,7 +50,8 @@ Say you add a fixed deposit of ₹5,00,000 held jointly with your spouse:
 5. **The sync engine** pushes the blob to the server, which stores it with a version number.
    Your laptop pulls it later and decrypts it with the same household key.
 6. **Valuation** happens whenever a screen needs a number: the domain layer takes the
-   decrypted records, applies today's downloaded prices, applies each owner's share, and
+   decrypted records, applies today's downloaded prices (or, for deposits and savings
+   schemes, grows the last typed value at its rate), applies each owner's share, and
    returns totals for the lens you are viewing.
 
 Steps 2 and 6 are pure functions — no network, no database, no React. That is deliberate: they

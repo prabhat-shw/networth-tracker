@@ -17,6 +17,8 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Earmarking** | Tagging money to a goal; untagged money shows as *Unallocated* |
 | **EPF / VPF** | Employees' / Voluntary Provident Fund — salary-linked retirement savings |
 | **ESPP** | Employee Share Purchase Plan — buying employer shares at a discount |
+| **Estimated value** | A value the app grows on its own between your updates, from your last typed value and its date: interest for deposits, PPF, EPF and small savings at their declared or stated rate. A new typed value always restarts it ([ADR-0113](../decisions/0113-m7-estimated-values.md), [ADR-0115](../decisions/0115-accrual-rules.md)) |
+| **Dated rate table** | The government and EPFO rates per quarter or year, kept as data in the code and updated by PR; past its last declared period the last rate is assumed and the caption says so ([ADR-0114](../decisions/0114-dated-rate-table.md)) |
 | **FD / RD** | Fixed / Recurring Deposit |
 | **FI** | Financial Independence — investments could cover expenses indefinitely |
 | **Folio** | Your account number with a fund house |
@@ -26,7 +28,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **NAV** | Net Asset Value — price of one mutual fund unit, published daily |
 | **Nudge** | A short card on Home pointing at something to act on: money not earmarked to a goal, a goal behind or past its date, stale prices. At most three, most important first ([ADR-0072](../decisions/0072-home-dashboard.md)) |
 | **Ownership lens** | Whose view the figures take: *Household* counts everything in full; *Me* or a named member counts only that person's share of each record (half of a 50/50 joint FD). Toggled on Home ([ADR-0055](../decisions/0055-networth-lenses-and-rounding.md), [ADR-0059](../decisions/0059-home-hero-and-sync-status.md)) |
-| **NPS** | National Pension System — market-linked retirement account |
+| **NPS** | National Pension System — market-linked retirement account; valued from the daily NAV file of every scheme when an entry names its scheme ([ADR-0116](../decisions/0116-nps-nav-universe.md)) |
 | **NSDL / CDSL** | The two depositories holding Indian shares electronically |
 | **NSE / BSE** | India's two main stock exchanges |
 | **Member profile** | A member's display name (and chart colour), kept in an encrypted record each member writes for themselves; the server knows members only by id. An owner with no profile reads "Former member" ([ADR-0054](../decisions/0054-typed-records-and-member-profiles.md)) |
@@ -34,7 +36,7 @@ Finance and engineering terms in one place. Fuller explanations:
 | **Paise** | 1/100 of a rupee. All money is stored as whole paise |
 | **PPF** | Public Provident Fund — 15-year tax-free government savings scheme |
 | **Required SIP** | Monthly investment needed to close a goal's gap. Each goal card shows it beside the SIP the household says it invests now; status (on track, at risk, off track) compares where that SIP lands with the inflated target ([ADR-0073](../decisions/0073-goal-status-and-detail.md)) |
-| **RSU** | Restricted Stock Unit — employer shares that vest over time |
+| **RSU** | Restricted Stock Unit — employer shares that vest over time; with its grant entered, vested units follow the calendar and only they count |
 | **Tax lot** | One purchase of a holding: units, what they cost and when. A sell uses up the oldest lots first (FIFO), which decides the gain and whether it is short- or long-term ([ADR-0063](../decisions/0063-tax-lots.md)) |
 | **Post-tax net worth** | What the household would keep if it sold every priced holding today, after an *estimated* capital-gains tax worked out from its tax lots and a rule table per financial year. Not tax advice ([ADR-0082](../decisions/0082-post-tax-networth.md)) |
 | **Grandfathering (2018)** | Equity and equity funds bought by 31 Jan 2018 count their gain only from that day's market value, so each such lot can store it |

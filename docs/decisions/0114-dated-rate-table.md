@@ -1,6 +1,6 @@
 # ADR-0114 — Dated rate table for declared-rate instruments
 
-**Status:** Proposed · 2026-12-13 · issue #295 · builds on [ADR-0113](0113-m7-estimated-values.md), [ADR-0082](0082-post-tax-networth.md)
+**Status:** Accepted · 2026-12-13 · issue #295 · builds on [ADR-0113](0113-m7-estimated-values.md), [ADR-0082](0082-post-tax-networth.md)
 
 ## Context
 

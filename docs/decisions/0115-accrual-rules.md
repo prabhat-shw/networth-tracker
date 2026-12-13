@@ -1,6 +1,6 @@
 # ADR-0115 — Accrual rules per kind
 
-**Status:** Proposed · 2026-12-13 · issue #296 · builds on [ADR-0113](0113-m7-estimated-values.md), [ADR-0114](0114-dated-rate-table.md)
+**Status:** Accepted · 2026-12-13 · issue #296 · builds on [ADR-0113](0113-m7-estimated-values.md), [ADR-0114](0114-dated-rate-table.md)
 
 ## Context
 
