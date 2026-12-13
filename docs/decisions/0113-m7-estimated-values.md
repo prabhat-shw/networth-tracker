@@ -1,6 +1,6 @@
 # ADR-0113 — M7 long-tail coverage: estimated values on read
 
-**Status:** Proposed · 2026-12-13 · issue #303 · builds on [ADR-0064](0064-prices-and-valuation.md), [ADR-0076](0076-transaction-entry.md), [ADR-0063](0063-tax-lots.md), [ADR-0072](0072-home-dashboard.md)
+**Status:** Accepted · 2026-12-13 · issue #303 · builds on [ADR-0064](0064-prices-and-valuation.md), [ADR-0076](0076-transaction-entry.md), [ADR-0063](0063-tax-lots.md), [ADR-0072](0072-home-dashboard.md)
 
 ## Context
 
