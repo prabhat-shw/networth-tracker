@@ -107,7 +107,7 @@ export function RecordForm({
   const [lots, setLots] = useState<LotInput[]>(() =>
     lotsFromStored((stored.lots as Lot[] | undefined) ?? []),
   );
-  const [inputs, setInputs] = useState(() => fieldInputs(specs, stored));
+  const [inputs, setInputs] = useState(() => fieldInputs(specs, editing?.data));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 

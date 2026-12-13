@@ -5,6 +5,7 @@
  * carry `quantity` + `instrument`, which M4 values from public price universes.
  */
 import { z } from "zod";
+import { DEPRECIATION_METHODS } from "../estimates/depreciation";
 import { isQuantity, sumUnits, toUnits } from "../units";
 import {
   commonFields,
@@ -172,7 +173,16 @@ export const assetKinds = [
     address: text(200).optional(),
     linkedLiabilityIds: z.array(recordId).max(8),
   }),
-  kind("vehicle", { registration: text(16).optional() }),
+  kind("vehicle", {
+    registration: text(16).optional(),
+    /** An opt-in curve (#300, ADR-0113 §9): without one the value stays manual. */
+    depreciation: z
+      .strictObject({
+        method: z.enum(DEPRECIATION_METHODS),
+        rateBps: rateBps.min(1),
+      })
+      .optional(),
+  }),
   kind("preciousMetal", {
     metal: z.enum(["gold", "silver"]),
     form: z.enum(["jewellery", "coin", "bar", "digital"]),

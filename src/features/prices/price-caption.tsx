@@ -39,9 +39,12 @@ export function PriceCaption({
  * past the table's declared end stands in, `estimated · latest rate assumed`.
  */
 export const estimateText = (v: Extract<Valuation, { source: "estimated" }>) =>
-  v.carried
-    ? "estimated · latest rate assumed"
-    : `estimated from rates to ${shortDate(v.through)}`;
+  // A depreciating vehicle (#300): `estimated · depreciated from 8 Sep 2025`.
+  v.basis === "depreciated"
+    ? `estimated · depreciated from ${shortDate(v.from)} ${v.from.slice(0, 4)}`
+    : v.carried
+      ? "estimated · latest rate assumed"
+      : `estimated from rates to ${shortDate(v.through)}`;
 
 /**
  * A holding's caption: its price date; an accrued estimate's basis; "manual value" (with the

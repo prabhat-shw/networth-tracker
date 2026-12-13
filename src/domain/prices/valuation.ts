@@ -6,6 +6,7 @@
  */
 import { accrue, type Leg } from "../estimates/accrual";
 import { istDate } from "../estimates/calendar";
+import { depreciate } from "../estimates/depreciation";
 import { rsuSplit } from "../estimates/vesting";
 import type { Paise } from "../money";
 import {
@@ -40,7 +41,7 @@ export type Valuation =
   | {
       /** Grown from the record's own value by a known schedule (ADR-0113 §1). */
       source: "estimated";
-      basis: "accrued";
+      basis: "accrued" | "depreciated";
       value: Paise;
       /** The base: the record's own `value` on this date (ADR-0113 §2). */
       from: string;
@@ -174,6 +175,19 @@ export function valuation(
           ? metal.dates[code]
           : metal.date;
       return { source: "market", value, asOf, stale: isStale(now, metal) };
+    }
+    // Down an opt-in curve from the record's own value (#300); with none it stays manual.
+    case "vehicle": {
+      if (!data.depreciation) return manual(data, false);
+      const through = istDate(now);
+      return {
+        source: "estimated",
+        basis: "depreciated",
+        value: depreciate(data.value, data.asOf, through, data.depreciation),
+        from: data.asOf,
+        through,
+        carried: false,
+      };
     }
     default: {
       const a = accrue(data, legs, istDate(now));

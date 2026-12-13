@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Vehicle depreciation (#300, ADR-0118): a vehicle can follow a depreciation curve,
+  declining balance or straight line, pre-filled at 15% a year for a new vehicle. Its value
+  then falls from the figure you last typed, and the row says "estimated · depreciated from
+  <date>". Choose "None" to keep typing the value yourself.
 - RSU and ESPP vesting (#298): an RSU entry can carry its whole grant (units, vesting months,
   cliff), and its vested units then follow the calendar, so net worth counts each vest on
   its day. Unvested units show on Accounts as "N unvested · not counted".

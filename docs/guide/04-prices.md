@@ -56,3 +56,9 @@ declared rate is older than today, it says `estimated · latest rate assumed`.
 Typing a value from your passbook or statement always wins: the estimate starts again from
 it. A deposit needs its rate and start date before it can grow; without them its typed value
 stays as it is. Home notes when any figure is an estimate.
+
+A vehicle can lose value on a curve. A new vehicle starts with declining balance at 15% a
+year: it loses 15% of each year's opening value, spread evenly through the year, so it never
+reaches zero. Straight line loses the same share of the typed value every year and stops at
+₹0. The row says `estimated · depreciated from 1 Jan 2025`, the date of the value you typed.
+Pick **None** under Depreciation to keep the value as you type it.
