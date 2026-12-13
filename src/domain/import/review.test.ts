@@ -219,9 +219,33 @@ describe("householdOf", () => {
     ]);
     expect(householdOf(typed, ME)).toEqual({
       me: ME,
-      members: [{ memberId: ASHA, name: "Asha" }],
+      members: [{ memberId: ME }, { memberId: ASHA, name: "Asha" }],
       goals: [],
     });
+  });
+
+  it("lists the importer and unnamed members with no profiles at all (#288)", () => {
+    const typed = typeRecords([]);
+    expect(householdOf(typed, ME, [ME, ASHA]).members).toEqual([
+      { memberId: ME },
+      { memberId: ASHA },
+    ]);
+  });
+
+  it("lets an unnamed member be picked but never matched by name", () => {
+    const unnamed: Household = { ...household, members: [{ memberId: ASHA }] };
+    const row = bank({ owners: [{ name: "Asha", shareBps: 10_000 }] });
+    const asked = review([row], unnamed, [], NO_CHOICES);
+    expect(asked.owners).toEqual([
+      { name: "Asha", match: { status: "unknown" } },
+    ]);
+    const answered = review([row], unnamed, [], {
+      ...NO_CHOICES,
+      owners: { Asha: ASHA },
+    });
+    expect(writesOf(answered)[0].data.owners).toEqual([
+      { memberId: ASHA, shareBps: 10_000 },
+    ]);
   });
 });
 

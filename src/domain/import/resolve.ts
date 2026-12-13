@@ -38,7 +38,9 @@ export type ImportDraft = (
 export interface Household {
   /** The importing member: what `Me` means. */
   me: string;
-  members: readonly { memberId: string; name: string }[];
+  /** Every member, the importer included (#288); `name` only once they saved a profile.
+   * A member without a name is never matched by name, only picked when asked. */
+  members: readonly { memberId: string; name?: string }[];
   goals: readonly { id: string; name: string }[];
 }
 
@@ -97,13 +99,13 @@ function answerFor(
 
 function match(
   name: string,
-  candidates: readonly { id: string; name: string }[],
+  candidates: readonly { id: string; name?: string }[],
   answer: string | undefined,
 ): Match {
   if (answer && candidates.some((c) => c.id === answer))
     return { status: "matched", id: answer };
   const ids = candidates
-    .filter((c) => sameName(c.name) === sameName(name))
+    .filter((c) => c.name !== undefined && sameName(c.name) === sameName(name))
     .map((c) => c.id);
   if (ids.length === 1) return { status: "matched", id: ids[0] };
   return ids.length ? { status: "ambiguous", ids } : { status: "unknown" };

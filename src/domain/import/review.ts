@@ -88,14 +88,27 @@ export interface Write {
   id?: string;
 }
 
-/** Member profile names and goal names from the typed records (ADR-0090's `Household`). */
-export function householdOf(typed: TypedRecords, me: string): Household {
+/**
+ * The household for the review (ADR-0090's `Household`): the importer, every member in
+ * `memberIds` (the household's list, when loaded) and every member with a profile, named
+ * from their profile where they saved one (#288); plus the readable goal names.
+ */
+export function householdOf(
+  typed: TypedRecords,
+  me: string,
+  memberIds: readonly string[] = [],
+): Household {
+  const ids = new Set([
+    ...(me ? [me] : []),
+    ...typed.profiles.keys(),
+    ...memberIds,
+  ]);
   return {
     me,
-    members: [...typed.profiles].map(([memberId, p]) => ({
-      memberId,
-      name: p.name,
-    })),
+    members: [...ids].map((memberId) => {
+      const name = typed.profiles.get(memberId)?.name;
+      return name === undefined ? { memberId } : { memberId, name };
+    }),
     goals: typed.goal.flatMap((e) =>
       e.result.status === "ok" ? [{ id: e.id, name: e.result.value.name }] : [],
     ),
