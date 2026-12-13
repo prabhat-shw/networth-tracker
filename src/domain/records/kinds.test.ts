@@ -181,6 +181,21 @@ describe("kind-specific rules", () => {
       ).toBe(false);
   });
 
+  it("an NPS record may name one scheme from the nps universe, with its units (#309)", () => {
+    const scheme = { source: "nps", code: "SM001001" };
+    const ok = (extra: object) =>
+      assetData.safeParse(asset("nps", extra)).success;
+    expect(ok({})).toBe(true); // a record from before #309
+    expect(ok({ instrument: scheme, quantity: "1234.5678" })).toBe(true);
+    expect(ok({ instrument: scheme })).toBe(false); // no units to value it
+    expect(
+      ok({ instrument: { source: "amfi", code: "120503" }, quantity: "1" }),
+    ).toBe(false);
+    expect(
+      assetData.safeParse(asset("mutualFund", { instrument: scheme })).success,
+    ).toBe(false);
+  });
+
   it("prices come only from the public universes", () => {
     expect(
       assetData.safeParse(

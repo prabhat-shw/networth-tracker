@@ -47,7 +47,7 @@ export function holdingOf(
       ? { price: { asOf: v.asOf, stale: v.stale } }
       : {}),
     earmarked: Math.min(allocatedPaise(data.allocations, v.value), v.value),
-    ...("instrument" in data
+    ...("instrument" in data && data.instrument
       ? { instrument: `${data.instrument.source}:${data.instrument.code}` }
       : {}),
     ...(data.nominees?.length ? { nominated: true as const } : {}),

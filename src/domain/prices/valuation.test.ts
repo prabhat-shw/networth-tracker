@@ -47,6 +47,7 @@ const U: Universes = {
   crypto: file("crypto", "USD", { SHIB: "0.000009123" }),
   fx: file("fx", "INR", { USD: "94.95" }),
   metal: file("metal", "INR", { gold999: "12345.67", silver999: "150.5" }),
+  nps: file("nps", "INR", { SM001001: "45.1234" }),
 };
 
 const mf = (code: string) =>
@@ -203,6 +204,34 @@ describe("valuation", () => {
     expect(valuation(mf("119551"), u, NOW)).toMatchObject({
       asOf: "2026-09-30",
     });
+  });
+});
+
+describe("NPS by scheme (#309)", () => {
+  const nps = (extra: object) => asset({ kind: "nps", tier: 1, ...extra });
+  const scheme = { source: "nps", code: "sm001001" };
+
+  it("values units × NAV with the file's date", () => {
+    // 1,234.5678 × ₹45.1234 = ₹55,707.90 (55,707.8967…).
+    expect(
+      valuation(nps({ instrument: scheme, quantity: "1234.5678" }), U, NOW),
+    ).toEqual({
+      source: "market",
+      value: 55_707_90,
+      asOf: "2026-10-31",
+      stale: false,
+    });
+  });
+
+  it("keeps the typed value without a scheme or a price", () => {
+    expect(valuation(nps({}), U, NOW)).toEqual({
+      source: "manual",
+      value: 1_00,
+      priceable: true,
+    });
+    expect(
+      valuation(nps({ instrument: scheme, quantity: "1" }), {}, NOW).source,
+    ).toBe("manual");
   });
 });
 

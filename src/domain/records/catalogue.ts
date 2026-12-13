@@ -84,13 +84,17 @@ export const LIABILITY_PLACEMENT: Readonly<Record<LiabilityKind, Placement>> = {
   borrowing: at("lendingLoans", "loans"),
 };
 
-/** Kinds valued from a price feed in M4: their manual `value` is a fallback until then. */
+/**
+ * Kinds valued from a price feed: their manual `value` is a fallback. `nps` is priced only
+ * when the record names a scheme (#309); without one its typed value stands.
+ */
 export const PRICED_KINDS: ReadonlySet<AssetKind> = new Set([
   "mutualFund",
   "stock",
   "crypto",
   "usStock",
   "rsu",
+  "nps",
 ]);
 
 /** The codecs for the two types this file covers; `RECORD_CODECS` (typed.ts) adds the rest. */

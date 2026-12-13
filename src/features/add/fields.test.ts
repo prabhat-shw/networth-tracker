@@ -40,7 +40,8 @@ function filled(kind: keyof typeof KIND_FIELDS): FieldInputs {
     else if (
       spec.input !== "switch" &&
       spec.input !== "select" &&
-      !spec.optional
+      // Optional units too: an NPS scheme needs its units to be valid (#309).
+      (!spec.optional || spec.input === "units")
     )
       inputs[spec.key] = SAMPLE[spec.input] ?? "";
   }

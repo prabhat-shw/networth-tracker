@@ -3,8 +3,8 @@
 ## Where prices come from
 
 Every day NetWorth downloads whole public price lists: every mutual fund NAV from AMFI, NSE and
-BSE share prices, a list of US shares, gold and silver rates, exchange rates and the Nifty
-indices. Your device then looks up your own holdings in those lists. Because every household
+BSE share prices, a list of US shares, NPS scheme NAVs, gold and silver rates, exchange rates
+and the Nifty indices. Your device then looks up your own holdings in those lists. Because every household
 downloads the same full lists, the server never learns what you hold.
 
 ## Picking a fund or share
@@ -12,6 +12,10 @@ downloads the same full lists, the server never learns what you hold.
 For a mutual fund, share or coin, type part of its name or code. The matches come from the
 price list already on your device; nothing is sent while you search. Pick one and enter the
 units you hold, and NetWorth can fill in the value from the latest price.
+
+An NPS account works the same way, one scheme per entry: search for the scheme (for example
+"SBI scheme E tier I"), pick it and enter its units from your NPS statement. Leave the scheme
+empty to keep typing the value yourself.
 
 ![Searching the fund list on the device](img/instrument-picker-phone.png)
 
