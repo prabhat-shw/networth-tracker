@@ -36,12 +36,15 @@ export function PriceCaption({
 
 /**
  * An accrued holding's caption (ADR-0113): `estimated from rates to 31 Mar`, or, once a rate
- * past the table's declared end stands in, `estimated · latest rate assumed`.
+ * past the table's declared end stands in, `estimated · latest rate assumed`. Money lent and
+ * chits (#299) say `estimated from schedule to 13 Dec`.
  */
 export const estimateText = (v: Extract<Valuation, { source: "estimated" }>) =>
-  v.carried
-    ? "estimated · latest rate assumed"
-    : `estimated from rates to ${shortDate(v.through)}`;
+  v.basis === "schedule"
+    ? `estimated from schedule to ${shortDate(v.through)}`
+    : v.carried
+      ? "estimated · latest rate assumed"
+      : `estimated from rates to ${shortDate(v.through)}`;
 
 /**
  * A holding's caption: its price date; an accrued estimate's basis; "manual value" (with the

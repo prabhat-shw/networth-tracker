@@ -188,6 +188,10 @@ export const KIND_FIELDS: Readonly<
     { ...counterparty, label: "Borrower" },
     opt("expectedBy", "Expected back by", "date"),
     interest,
+    sel("compounding", "Interest", [
+      ["simple", "Simple"],
+      ["yearly", "Compounded yearly"],
+    ]),
   ],
   securityDeposit: [{ ...counterparty, label: "Held by" }],
   reimbursement: [{ ...counterparty, label: "Owed by" }],
@@ -195,6 +199,8 @@ export const KIND_FIELDS: Readonly<
     req("instalment", "Monthly instalment ₹", "rupees"),
     req("monthsPaid", "Months paid", "int"),
     req("monthsTotal", "Total months", "int"),
+    opt("prizeMonth", "Prize taken in month", "int"),
+    opt("prizeAmount", "Prize amount ₹", "rupees"),
   ],
   p2pLending: [],
   loan: [
