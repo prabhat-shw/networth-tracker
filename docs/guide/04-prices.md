@@ -57,6 +57,12 @@ Typing a value from your passbook or statement always wins: the estimate starts 
 it. A deposit needs its rate and start date before it can grow; without them its typed value
 stays as it is. Home notes when any figure is an estimate.
 
+Money you lent grows by its interest rate (simple, or compounded yearly if you choose), and
+each repayment you record against it pays off interest first, then the amount lent. A chit
+fund adds one instalment a month until its last month, or until the month you took (or will
+take) the prize, when the value you typed stands again. These rows say
+`estimated from schedule to 13 Dec`.
+
 A vehicle can lose value on a curve. A new vehicle starts with declining balance at 15% a
 year: it loses 15% of each year's opening value, spread evenly through the year, so it never
 reaches zero. Straight line loses the same share of the typed value every year and stops at
