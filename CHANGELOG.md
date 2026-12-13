@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Money lent and chit funds keep themselves current (#299, ADR-0117): money lent adds its
+  interest (simple, or compounded yearly) and recorded repayments settle interest first; a
+  chit adds one instalment a month until its prize month or its last month. Rows say
+  "estimated from schedule"; typing a value still wins.
 - RSU and ESPP vesting (#298): an RSU entry can carry its whole grant (units, vesting months,
   cliff), and its vested units then follow the calendar, so net worth counts each vest on
   its day. Unvested units show on Accounts as "N unvested · not counted".

@@ -40,7 +40,8 @@ export type Valuation =
   | {
       /** Grown from the record's own value by a known schedule (ADR-0113 §1). */
       source: "estimated";
-      basis: "accrued";
+      /** `schedule`: money lent's interest or a chit's instalments (#299). */
+      basis: "accrued" | "schedule";
       value: Paise;
       /** The base: the record's own `value` on this date (ADR-0113 §2). */
       from: string;
@@ -180,7 +181,10 @@ export function valuation(
       if (!a) return manual(data, false);
       return {
         source: "estimated",
-        basis: "accrued",
+        basis:
+          data.kind === "moneyLent" || data.kind === "chitFund"
+            ? "schedule"
+            : "accrued",
         value: a.value,
         from: data.asOf,
         through: a.through,

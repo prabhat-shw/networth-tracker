@@ -11,6 +11,7 @@ import type { AssetData } from "../records/asset";
 import type { TransactionData } from "../records/transaction";
 import { addMonths } from "./calendar";
 import { type Accrual, grow } from "./growth";
+import { chitFund, moneyLent } from "./lending";
 import { monthlyAccrual } from "./monthly";
 
 export type { Accrual } from "./growth";
@@ -135,8 +136,8 @@ function smallSavings(
 
 /**
  * What `data` is worth on `today`, or `null` when its kind isn't accrued or a field it needs
- * is missing. `legs` are the record's own, and only PPF, SSY and EPF read them: the other
- * kinds take one deposit or a fixed instalment.
+ * is missing. `legs` are the record's own, and only PPF, SSY, EPF and money lent read them:
+ * the other kinds take one deposit or a fixed instalment.
  */
 export function accrue(
   data: AssetData,
@@ -166,6 +167,10 @@ export function accrue(
       return recurringDeposit(data, today);
     case "smallSavings":
       return smallSavings(data, today, table);
+    case "moneyLent":
+      return moneyLent(data, flows, today);
+    case "chitFund":
+      return chitFund(data, today);
     default:
       return null;
   }
