@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { INR, isPrice } from "./price";
 
-/** One universe per instrument source, plus FX, precious metals and market indices. */
+/** One universe per instrument source (NPS schemes too), plus FX, precious metals and indices. */
 export const UNIVERSE_KINDS = [
   "amfi",
   "nse",
@@ -16,6 +16,7 @@ export const UNIVERSE_KINDS = [
   "fx",
   "metal",
   "index",
+  "nps",
 ] as const;
 export type UniverseKind = (typeof UNIVERSE_KINDS)[number];
 

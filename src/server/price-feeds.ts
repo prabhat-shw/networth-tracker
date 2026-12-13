@@ -14,6 +14,7 @@ import {
 import { parseFrankfurter } from "@/domain/prices/fx";
 import { parseIndexClose } from "@/domain/prices/indices";
 import { parseIbja } from "@/domain/prices/metal";
+import { parseNps } from "@/domain/prices/nps";
 import type { FeedResult, UniverseKind } from "@/domain/prices/universe";
 import { parseSpark, sparkBatches } from "@/domain/prices/us";
 import { US_TICKERS } from "@/domain/prices/us-tickers";
@@ -45,6 +46,8 @@ export const FEED_URLS = {
   metal: "https://ibjarates.com/",
   index: (date: string) =>
     `https://nsearchives.nseindia.com/content/indices/ind_close_all_${dmy(date)}.csv`,
+  nps: (date: string) =>
+    `https://npscra.proteantech.in/download/NAV_File_${dmy(date)}.zip`,
 } as const;
 
 async function get(
@@ -124,7 +127,18 @@ export async function fetchIndex(
   );
 }
 
-/** One universe for `date` (IST trading day; the bhavcopies and the index file use it). */
+/** The NPS CRA's NAV file for a day (ADR-0116): every scheme of every pension fund, zipped. */
+export async function fetchNps(
+  date: string,
+  f: Fetch = fetch,
+): Promise<FeedResult> {
+  const zip = new Uint8Array(
+    await (await get(f, FEED_URLS.nps(date))).arrayBuffer(),
+  );
+  return parseNps(new TextDecoder().decode(firstZipEntry(zip)), date, now());
+}
+
+/** One universe for `date` (IST day; the bhavcopies, index and NPS files use it). */
 export function fetchUniverse(
   kind: UniverseKind,
   date: string,
@@ -147,5 +161,7 @@ export function fetchUniverse(
       return fetchMetal(f);
     case "index":
       return fetchIndex(date, f);
+    case "nps":
+      return fetchNps(date, f);
   }
 }
