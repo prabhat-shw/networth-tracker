@@ -138,7 +138,29 @@ export const assetKinds = [
     schedule: z.enum(["monthly", "quarterly", "yearly"]),
     /** Not yet vested; outside net worth by default and shown separately (UX §4.2). */
     unvested: quantity,
-  }).refine(lotsMatch, lotsAddUp),
+    /**
+     * The whole grant, vesting over `vestMonths` after an optional cliff (#298). When set,
+     * vested units are derived each day and `quantity` / `unvested` are ignored.
+     */
+    granted: quantity.optional(),
+    vestMonths: z.int().min(1).max(120).optional(),
+    cliffMonths: z.int().min(0).max(60).optional(),
+  })
+    .refine(lotsMatch, lotsAddUp)
+    .refine((a) => (a.granted === undefined) === (a.vestMonths === undefined), {
+      message: "a grant needs its total units and vesting months",
+      path: ["vestMonths"],
+    })
+    .refine(
+      (a) =>
+        a.cliffMonths === undefined ||
+        a.vestMonths === undefined ||
+        a.cliffMonths <= a.vestMonths,
+      {
+        message: "the cliff can't be after the last vest",
+        path: ["cliffMonths"],
+      },
+    ),
   kind("foreignBank", {
     currency: z.string().regex(/^[A-Z]{3}$/),
     /** The balance in that currency's minor units (cents); `value` holds it in paise. */

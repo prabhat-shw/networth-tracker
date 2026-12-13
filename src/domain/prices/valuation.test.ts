@@ -207,6 +207,25 @@ describe("valuation", () => {
   });
 });
 
+describe("RSU from a grant (#298)", () => {
+  it("prices only the units vested by today", () => {
+    // 120 units over 4 years quarterly from 1 Nov 2025: on 1 Nov 2026, 4 tranches = 30 units.
+    const rsu = asset({
+      kind: "rsu",
+      plan: "rsu",
+      quantity: "999",
+      unvested: "0",
+      instrument: { source: "us", code: "MSFT" },
+      vestingStart: "2025-11-01",
+      schedule: "quarterly",
+      granted: "120",
+      vestMonths: 48,
+    });
+    // 30 × $100 × ₹94.95 = ₹2,84,850.
+    expect(valuation(rsu, U, NOW).value).toBe(2_84_850_00);
+  });
+});
+
 describe("NPS by scheme (#309)", () => {
   const nps = (extra: object) => asset({ kind: "nps", tier: 1, ...extra });
   const scheme = { source: "nps", code: "sm001001" };

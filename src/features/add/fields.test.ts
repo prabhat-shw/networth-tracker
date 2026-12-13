@@ -37,11 +37,12 @@ function filled(kind: keyof typeof KIND_FIELDS): FieldInputs {
   const inputs = fieldInputs(KIND_FIELDS[kind]);
   for (const spec of KIND_FIELDS[kind]) {
     if (spec.input === "instrument") inputs["instrument.code"] = "ABC";
+    // Optional units and counts too: an NPS scheme needs its units (#309), an RSU grant
+    // its months (#298).
     else if (
       spec.input !== "switch" &&
       spec.input !== "select" &&
-      // Optional units too: an NPS scheme needs its units to be valid (#309).
-      (!spec.optional || spec.input === "units")
+      (!spec.optional || spec.input === "units" || spec.input === "int")
     )
       inputs[spec.key] = SAMPLE[spec.input] ?? "";
   }
