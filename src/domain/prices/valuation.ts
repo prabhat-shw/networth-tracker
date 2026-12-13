@@ -123,6 +123,21 @@ export function valuation(
     // `quantity` is the vested units; `unvested` never counts (UX §4.2).
     case "rsu":
       return priced(data, universes, now);
+    case "nps": {
+      if (!data.instrument || data.quantity === undefined) return manual(data);
+      const quote = lookup(universes, data.instrument);
+      if (!quote) return manual(data);
+      try {
+        return {
+          source: "market",
+          value: marketValue(data.quantity, quote.price, INR),
+          asOf: quote.date,
+          stale: isStale(now, universes.nps),
+        };
+      } catch {
+        return manual(data);
+      }
+    }
     case "foreignBank": {
       const fx = fxRate(universes, data.currency);
       if (!fx || data.currency === "INR") return manual(data);

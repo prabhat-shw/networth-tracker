@@ -83,7 +83,17 @@ export const assetKinds = [
   // Retirement & small savings
   kind("ppf", { ...term }).refine(datesInOrder, ordered),
   kind("epf", { includesVpf: z.boolean() }),
-  kind("nps", { tier: z.union([z.literal(1), z.literal(2)]) }),
+  kind("nps", {
+    tier: z.union([z.literal(1), z.literal(2)]),
+    /** One scheme per record (ADR-0113 §6), priced from the `nps` universe (#309). */
+    instrument: z
+      .strictObject({ source: z.literal("nps"), code: text(32) })
+      .optional(),
+    quantity: quantity.optional(),
+  }).refine((a) => !a.instrument || a.quantity !== undefined, {
+    message: "units are needed to value a scheme",
+    path: ["quantity"],
+  }),
   kind("sukanyaSamriddhi", { beneficiary: text(80), ...term }).refine(
     datesInOrder,
     ordered,

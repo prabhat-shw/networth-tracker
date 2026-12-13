@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- NPS valued daily (#297, #309, ADR-0116): an NPS entry can name its scheme and units, and
+  its value then follows the scheme's latest NAV from the NPS daily file, with an "as of" date.
+  Every device downloads the whole file, so no request names your scheme.
 - Estimated values (#306, #296, ADR-0113, ADR-0115): PPF, EPF, Sukanya Samriddhi, NSC, KVP,
   SCSS, fixed and recurring deposits now grow from your last typed value at their declared or
   stated rate, on Accounts, Home and the timeline, with an "estimated" caption. A new typed

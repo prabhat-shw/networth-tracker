@@ -156,6 +156,23 @@ describe("price captions", () => {
       .toBeGreaterThan(0);
   });
 
+  it("prices an NPS scheme from the nps universe (#309)", async () => {
+    const nps = asset({
+      kind: "nps",
+      name: "NPS Tier 1",
+      tier: 1,
+      instrument: { source: "nps", code: "SM001001" },
+      quantity: "1234.5678",
+    });
+    const NAV = { ...file("amfi", "2026-12-11", 2, { SM001001: "45.1234" }) };
+    const screen = await mount({ nps: { ...NAV, kind: "nps" } }, <Accounts />, [
+      nps,
+    ]);
+    // 1,234.5678 × ₹45.1234 = ₹55,707.90
+    await expect.poll(() => count(screen, /₹55,708/)).toBeGreaterThan(0);
+    await expect.poll(() => count(screen, /^as of 11 Dec$/)).toBeGreaterThan(0);
+  });
+
   it("shows the oldest price date in Goals, in the stale tone", async () => {
     const screen = await mount({ amfi: FRESH, nse: STALE }, <Goals />);
     // ₹87,775.60 + ₹4,500.15 + ₹1,000 manual + ₹5,000 cash = ₹98,275.75

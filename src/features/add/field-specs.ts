@@ -130,6 +130,9 @@ export const KIND_FIELDS: Readonly<
       [1, "Tier 1"],
       [2, "Tier 2"],
     ]),
+    // Optional: a scheme and its units price the record daily (#309); else the value is typed.
+    instrument([["nps", "NPS"]], "Scheme id (optional)"),
+    opt("quantity", "Units held", "units"),
   ],
   sukanyaSamriddhi: [
     req("beneficiary", "Daughter's name", "text"),
