@@ -7,6 +7,7 @@ import {
   type CompositionSource,
   composition,
   nudges,
+  revalueDue,
   type Trend,
   trend,
 } from "@/domain/dashboard";
@@ -57,6 +58,15 @@ export function useOverview() {
           projection: g.projection,
         })),
         prices: book.prices,
+        revalue: revalueDue(
+          assets.flatMap((e) =>
+            e.result.status === "ok"
+              ? [{ id: e.id, data: e.result.value }]
+              : [],
+          ),
+          lens,
+          book.today,
+        ),
       }),
     };
   }, [series, id, lens, assets, valuations, book]);

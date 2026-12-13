@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import type { Nudge } from "@/domain/dashboard";
 import { formatINR } from "@/domain/money";
+import { editOnAccounts } from "@/features/insights/snapshot-cards";
 import { shortDate } from "@/features/prices/price-caption";
 
 function Body({ nudge }: { nudge: Nudge }) {
@@ -28,6 +29,19 @@ function Body({ nudge }: { nudge: Nudge }) {
             ` ${formatINR(nudge.requiredMonthlySip)}/mo gets it on track.`}{" "}
           <Link href="/goals" className="underline">
             Review
+          </Link>
+        </>
+      );
+    case "revalue":
+      return (
+        <>
+          {nudge.name} was last valued on {shortDate(nudge.asOf)}{" "}
+          {nudge.asOf.slice(0, 4)}
+          {nudge.more > 0 &&
+            `, and ${nudge.more} more ${nudge.more === 1 ? "value is" : "values are"} over a year old`}
+          .{" "}
+          <Link href={editOnAccounts(nudge.id)} className="underline">
+            Update it
           </Link>
         </>
       );

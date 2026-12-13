@@ -7,6 +7,7 @@
 import type { GoalError, GoalProjection } from "./goals/projection";
 import type { Paise } from "./money";
 import { type Lens, lensAmount, type Owner } from "./networth";
+import type { AssetData } from "./records/asset";
 import { BUCKETS, type Bucket } from "./records/catalogue";
 import type { SnapshotData } from "./records/snapshot";
 import { inRange, lensNet, rangeStart } from "./timeline";
@@ -90,7 +91,60 @@ export type Nudge =
       /** What a month must add to get back on track; absent once the date has passed. */
       requiredMonthlySip?: Paise;
     }
+  | {
+      kind: "revalue";
+      /** The oldest due record, which the nudge opens. */
+      id: string;
+      name: string;
+      asOf: string;
+      /** Other records also due. */
+      more: number;
+    }
   | { kind: "stale"; asOf: string };
+
+/** A value nothing can estimate is checked once a year (ADR-0113 §10). */
+export const REVALUE_DAYS = 365;
+
+/**
+ * Kinds no feed or formula values, so their `asOf` is the user's last look: property,
+ * non-term insurance (surrender value), valuables, unlisted shares, a vehicle with no curve.
+ */
+export function needsRevalue(a: AssetData): boolean {
+  switch (a.kind) {
+    case "realEstate":
+    case "valuable":
+    case "unlisted":
+      return true;
+    case "insurance":
+      return a.policyType !== "term";
+    case "vehicle":
+      return a.depreciation === undefined;
+    default:
+      return false;
+  }
+}
+
+const dayMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
+
+/** Records due a revalue in the lens, oldest first; saving a value (a new `asOf`) clears one. */
+export function revalueDue(
+  assets: readonly { id: string; data: AssetData }[],
+  lens: Lens,
+  today: string,
+): { id: string; name: string; asOf: string }[] {
+  const cutoff = dayMs(today) - REVALUE_DAYS * 86_400_000;
+  return assets
+    .filter(
+      ({ data: a }) =>
+        needsRevalue(a) &&
+        dayMs(a.asOf) < cutoff &&
+        lensAmount(10_000, a.owners, lens) > 0,
+    )
+    .map(({ id, data }) => ({ id, name: data.name, asOf: data.asOf }))
+    .sort(
+      (x, y) => x.asOf.localeCompare(y.asOf) || x.name.localeCompare(y.name),
+    );
+}
 
 export interface NudgeGoal {
   id: string;
@@ -103,12 +157,15 @@ const SEVERITY = { targetPassed: 0, offTrack: 1, atRisk: 2 } as const;
 
 /**
  * Most important first (UX.md §3.2): Unallocated money, then goals in trouble (by priority,
- * then severity), then stale prices. Capped at `MAX_NUDGES`, so a calm month shows none.
+ * then severity), then values due a yearly revalue (one nudge, the oldest), then stale
+ * prices. Capped at `MAX_NUDGES`, so a calm month shows none.
  */
 export function nudges(input: {
   unallocated: Paise;
   goals: readonly NudgeGoal[];
   prices: { asOf?: string; stale: boolean };
+  /** From `revalueDue`, oldest first. */
+  revalue?: readonly { id: string; name: string; asOf: string }[];
 }): Nudge[] {
   const out: Nudge[] = [];
   if (input.unallocated > 0)
@@ -139,6 +196,8 @@ export function nudges(input: {
         : 0),
   );
   for (const { p: _, ...n } of troubled) out.push(n);
+  const [oldest, ...others] = input.revalue ?? [];
+  if (oldest) out.push({ kind: "revalue", ...oldest, more: others.length });
   if (input.prices.stale && input.prices.asOf)
     out.push({ kind: "stale", asOf: input.prices.asOf });
   return out.slice(0, MAX_NUDGES);

@@ -291,6 +291,26 @@ describe("Home dashboard (#194)", () => {
       .toBeVisible();
   });
 
+  it("asks for a yearly revalue of a property, linking to its form", async () => {
+    await page.viewport(1280, 800);
+    const flat = record("asset", {
+      ...common([{ memberId: ASHA, shareBps: 10_000 }]),
+      kind: "realEstate",
+      name: "Pune flat",
+      value: 80_00_000_00,
+      asOf: "2024-03-01",
+      linkedLiabilityIds: [],
+    });
+    const screen = await mount(fakeSync([...HOUSEHOLD, flat]));
+    const rail = screen.getByRole("complementary", { name: "Nudges" });
+    await expect
+      .element(rail.getByText(/Pune flat was last valued on 1 Mar 2024/))
+      .toBeVisible();
+    await expect
+      .element(rail.getByRole("link", { name: "Update it" }))
+      .toHaveAttribute("href", `/accounts#edit=${flat.id}`);
+  });
+
   it("fits one unscrolled phone screen", async () => {
     await page.viewport(390, 844);
     const screen = await mount(
