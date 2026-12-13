@@ -17,7 +17,7 @@ _Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E, PR open; session 
 
 ## Next session picks up
 
-1. **M7, remaining:** **#326** M7 acceptance E2E (`e2e/m7-acceptance.spec.ts`, PR open; not run locally, Docker was down: read the CI `e2e` job, fix selectors if it fails, merge when the owner says). Then file and do the **M7 guide section** (brief scope item 9), which closes M7. The spec clocks 15 Apr 2025 → 15 Apr 2026 and hand-computes PPF ₹1,26,343 (₹8,342.50 interest → half-up), RSU 200 of 400 vested, a won chit owing ₹20,000, a car at ₹8,50,000; total ₹48,60,023.
+1. **M7, remaining:** **#326** M7 acceptance E2E (`e2e/m7-acceptance.spec.ts`, PR #327, CI green; merge when the owner says). Then file and do the **M7 guide section** (brief scope item 9), which closes M7. The spec clocks 15 Apr 2025 → 15 Apr 2026 and hand-computes PPF ₹1,26,343 (₹8,342.50 interest → half-up), RSU 200 of 400 vested, a won chit owing ₹20,000, a car at ₹8,50,000; total ₹48,60,023.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Then M8** (v1.0 hardening): #291 CSP, #292 backups + restore drill, #293 security review, #294 advisories, #93 Google sign-in (later).
 4. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
@@ -68,6 +68,7 @@ _Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E, PR open; session 
 - **Price E2E:** seed with `ingestFixtures()` (`e2e/prices.ts`), never real feeds; `reload()` after seeding (404s are remembered per page load).
 - **Check exit codes, not output text** (Biome's ANSI output hides failures; use `NO_COLOR=1`). **E2E specs that import a CAS:** may skip setting a display name since #288 (ADR-0112); `selectOption({ index })` on a missing option waits out the test timeout. A killed `pnpm start` shell leaves `node` on port 3100: stop it by port. Python/sed edits: check for CRLF first.
 
+- **Snapshot writer timing:** it writes today's snapshot after *every* successful sync once any asset exists, not once per page load. An E2E check-in that adds several records whose snapshot must include all of them adds them offline (`context().setOffline(true)`, staying on one screen, since client navigation fails offline), then reconnects (see `e2e/m7-acceptance.spec.ts`).
 - **Accruing fixtures (M7):** a browser or E2E fixture with a PPF/EPF/SSY/FD/RD/NSC/KVP/SCSS dated in the past now grows with the real clock (ADR-0113): give it `asOf` = today (`istDate(new Date())`) or use a deposit that has already matured, else totals drift.
 - **Form-fields test** (`src/features/add/fields.test.ts`) fills required fields plus optional units and ints: a fully filled form must be valid (NPS scheme needs units, RSU grant needs months).
 - **Rate table chore (ADR-0114):** after each quarter's DEA small-savings OM (end Mar/Jun/Sep/Dec) and each EPFO credit order, add a row or move `through` in `src/domain/rates/table.ts` (small savings through 2026-12-31, EPF through 2026-03-31), else captions say "latest rate assumed".
