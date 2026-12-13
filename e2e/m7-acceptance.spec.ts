@@ -154,8 +154,8 @@ test("M7: a PPF accrues, an RSU vests, a chit wins, a vehicle depreciates; B agr
     // RSU: 400 units over 48 months, quarterly from 15 Apr 2024, a 12-month cliff. Today is
     // the cliff: four tranches of 25 vest together.
     form = await startAdd(a, "Investments", "RSU / ESPP", text.rsu, "1");
-    await form.getByLabel("Vested units").fill("100");
-    await form.getByLabel("Ticker").fill(HELD.us.code);
+    await form.getByLabel("Vested units", { exact: true }).fill("100");
+    await form.getByLabel("Ticker", { exact: true }).fill(HELD.us.code);
     await form.getByLabel("Vesting start").fill("2024-04-15");
     await form.getByLabel("Vesting schedule").selectOption("quarterly");
     await form.getByLabel("Unvested units (not in net worth)").fill("300");
