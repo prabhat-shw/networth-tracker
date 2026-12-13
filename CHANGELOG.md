@@ -40,6 +40,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- Estimated values (#306, #296, ADR-0113, ADR-0115): PPF, EPF, Sukanya Samriddhi, NSC, KVP,
+  SCSS, fixed and recurring deposits now grow from your last typed value at their declared or
+  stated rate, on Accounts, Home and the timeline, with an "estimated" caption. A new typed
+  value always restarts the estimate.
 - Suggested transfers (#268, ADR-0111): when money leaves a bank account and the same amount
   reaches another of your accounts within 3 days, the account's transactions offer to link
   them as a transfer, so it stops counting as money added and withdrawn. Nothing links until

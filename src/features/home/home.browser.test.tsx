@@ -64,6 +64,8 @@ const HOUSEHOLD = [
     kind: "ppf",
     name: "Asha PPF",
     value: 2_00_000_00,
+    // Saved today, so the accrued estimate equals its value (ADR-0113 §2).
+    asOf: istDate(new Date()),
   }),
   record("asset", {
     ...common([{ memberId: BALA, shareBps: 10_000 }]),
@@ -145,6 +147,10 @@ describe("Home", () => {
       .element(screen.getByText("Assets ₹15,00,000 · Liabilities ₹40,000"))
       .toBeVisible();
     await expect.element(screen.getByText("add more")).toBeVisible();
+    // The PPF accrues (ADR-0113), so the hero says some figures are estimates.
+    await expect
+      .element(screen.getByText(/estimated from their rates/))
+      .toBeVisible();
     await expect
       .element(screen.getByText("Your household net worth will show up here"))
       .not.toBeInTheDocument();

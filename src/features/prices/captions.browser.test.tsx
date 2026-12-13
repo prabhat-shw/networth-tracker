@@ -69,10 +69,13 @@ const file = (
   prices,
 });
 
-const fakeSync = (universes: Universes): HouseholdSync => ({
+const fakeSync = (
+  universes: Universes,
+  records: PlainRecord[] = RECORDS,
+): HouseholdSync => ({
   householdId: "h",
   userId: ASHA,
-  records: () => RECORDS,
+  records: () => records,
   write: async () => ({}) as never,
   status: () => ({ state: "synced", lastSyncedAt: null, pending: false }),
   universes: () => universes,
@@ -81,12 +84,16 @@ const fakeSync = (universes: Universes): HouseholdSync => ({
   stop() {},
 });
 
-const mount = (universes: Universes, ui: React.ReactNode) =>
+const mount = (
+  universes: Universes,
+  ui: React.ReactNode,
+  records?: PlainRecord[],
+) =>
   render(
     <SyncProvider
       keys={{} as KeySession}
       userId={ASHA}
-      start={() => fakeSync(universes)}
+      start={() => fakeSync(universes, records)}
     >
       {ui}
     </SyncProvider>,
@@ -125,6 +132,28 @@ describe("price captions", () => {
       .poll(() => count(screen, /^manual value · 30 Oct$/))
       .toBeGreaterThan(0);
     expect(count(screen, /as of/)).toBe(0);
+  });
+
+  it("shows an accrued deposit's estimate and its caption (ADR-0113)", async () => {
+    // Matured: ₹1,00,000 at 7% compounded quarterly for a year = ₹1,07,185.91.
+    const fd = asset({
+      kind: "fixedDeposit",
+      name: "Matured FD",
+      value: 1_00_000_00,
+      asOf: "2025-01-01",
+      issuer: "bank",
+      payout: "cumulative",
+      taxSaver: false,
+      autoRenew: false,
+      interestBps: 700,
+      startDate: "2025-01-01",
+      maturityDate: "2026-01-01",
+    });
+    const screen = await mount({}, <Accounts />, [fd]);
+    await expect.poll(() => count(screen, /₹1,07,186/)).toBeGreaterThan(0);
+    await expect
+      .poll(() => count(screen, /^estimated from rates to 1 Jan$/))
+      .toBeGreaterThan(0);
   });
 
   it("shows the oldest price date in Goals, in the stale tone", async () => {

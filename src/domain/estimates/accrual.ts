@@ -18,6 +18,19 @@ export type { Accrual } from "./growth";
 /** The parts of a leg accrual reads: only the record's own legs are passed in. */
 export type Leg = Pick<TransactionData, "kind" | "amount" | "date">;
 
+/** Legs grouped by the account they move money in or out of. */
+export function legsByAccount(
+  legs: readonly TransactionData[],
+): Map<string, Leg[]> {
+  const out = new Map<string, Leg[]>();
+  for (const l of legs) {
+    const list = out.get(l.accountId);
+    if (list) list.push(l);
+    else out.set(l.accountId, [l]);
+  }
+  return out;
+}
+
 /** SCSS pays out on 1 Apr, 1 Jul, 1 Oct and 1 Jan: a calendar clock. */
 const CALENDAR = "2000-01-01";
 

@@ -45,7 +45,7 @@ export interface NetWorthSummary {
   /** The other members with a name, for the lens toggle, by name. */
   others: { id: string; name: string }[];
   /** The oldest market price behind the figure, and whether any is stale. */
-  prices: { asOf?: string; stale: boolean };
+  prices: { asOf?: string; stale: boolean; estimated?: boolean };
   /** Capital-gains tax if sold today (#28); absent: no toggle. `null`: no rules for today. */
   tax?: TaxEstimate | null;
 }
@@ -157,6 +157,11 @@ export function NetWorthHero({
           stale={summary.prices.stale}
           prefix="Prices "
         />
+      )}
+      {summary.prices.estimated && (
+        <p className="text-xs text-neutral-500">
+          Deposits and savings schemes are estimated from their rates.
+        </p>
       )}
       {unreadable > 0 && (
         <p role="alert" className="text-xs text-amber-700 dark:text-amber-300">

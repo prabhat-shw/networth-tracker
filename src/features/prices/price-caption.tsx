@@ -35,8 +35,17 @@ export function PriceCaption({
 }
 
 /**
- * A holding's caption: its price date; "manual value" (with the date it was entered) for a
- * priceable holding no price matched; otherwise just the entered date.
+ * An accrued holding's caption (ADR-0113): `estimated from rates to 31 Mar`, or, once a rate
+ * past the table's declared end stands in, `estimated · latest rate assumed`.
+ */
+export const estimateText = (v: Extract<Valuation, { source: "estimated" }>) =>
+  v.carried
+    ? "estimated · latest rate assumed"
+    : `estimated from rates to ${shortDate(v.through)}`;
+
+/**
+ * A holding's caption: its price date; an accrued estimate's basis; "manual value" (with the
+ * date it was entered) for a priceable holding no price matched; otherwise the entered date.
  */
 export function ValuationCaption({
   v,
@@ -47,6 +56,8 @@ export function ValuationCaption({
 }) {
   if (v?.source === "market")
     return <PriceCaption asOf={v.asOf} stale={v.stale} />;
+  if (v?.source === "estimated")
+    return <span className="text-xs text-neutral-500">{estimateText(v)}</span>;
   const on = enteredOn ? shortDate(enteredOn) : "";
   const text = v?.priceable
     ? on
@@ -58,4 +69,6 @@ export function ValuationCaption({
 
 /** Whether a row needs a caption on a phone, where the As-of column is hidden. */
 export const showsCaption = (v: Valuation | undefined) =>
-  v?.source === "market" || (v?.source === "manual" && v.priceable);
+  v?.source === "market" ||
+  v?.source === "estimated" ||
+  (v?.source === "manual" && v.priceable);

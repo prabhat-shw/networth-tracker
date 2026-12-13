@@ -30,9 +30,21 @@ itself after the next daily download. If it doesn't, tell whoever runs your serv
 
 ## Manual values
 
-When there is no price for something (a flat, a PPF, or a fund before the first price list
-arrives), NetWorth uses the value you typed. A holding with a code and units switches to the
+When there is no price or rate for something (a flat, a car, or a fund before the first price
+list arrives), NetWorth uses the value you typed. A holding with a code and units switches to the
 market price as soon as one exists, and falls back to your typed value if the code can't be
 found.
 
 ![A fund saved with a typed value before prices arrive](img/manual-value-phone.png)
+
+## Estimated values
+
+PPF, EPF, Sukanya Samriddhi, NSC, KVP, SCSS, fixed and recurring deposits grow on their
+own between your updates. NetWorth starts from the value you last typed, with its date, and
+adds the interest the scheme pays: at the declared government or EPFO rate, or at the rate
+you entered for a deposit. The row says `estimated from rates to 30 Nov`. Once the newest
+declared rate is older than today, it says `estimated · latest rate assumed`.
+
+Typing a value from your passbook or statement always wins: the estimate starts again from
+it. A deposit needs its rate and start date before it can grow; without them its typed value
+stays as it is. Home notes when any figure is an estimate.

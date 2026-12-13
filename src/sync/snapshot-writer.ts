@@ -8,10 +8,12 @@
 import type { HouseholdKey } from "@/crypto/household";
 import type { PlainRecord } from "@/crypto/record-codec";
 import { snapshotId, snapshotIdKey } from "@/crypto/snapshot-id";
+import { legsByAccount } from "@/domain/estimates/accrual";
 import type { Universes } from "@/domain/prices/universe";
 import type { AssetData } from "@/domain/records/asset";
 import type { LiabilityData } from "@/domain/records/liability";
 import { buildSnapshot, istDate } from "@/domain/records/snapshot";
+import type { TransactionData } from "@/domain/records/transaction";
 import { prepareWrite, typeRecords } from "@/domain/records/typed";
 
 export type SnapshotOutcome = "written" | "exists" | "skipped";
@@ -72,12 +74,16 @@ export function createSnapshotWriter({
       userId,
       ...[...typed.profiles.keys()].filter((m) => m !== userId),
     ];
+    const legs = legsByAccount(ok<TransactionData>(typed.transaction));
     const data = buildSnapshot(
       assets,
       liabilities,
       await universes(),
       members,
       at,
+      typed.asset.flatMap((e) =>
+        e.result.status === "ok" ? [legs.get(e.id)] : [],
+      ),
     );
     const w = prepareWrite("snapshot", data);
     // The session may have locked while prices loaded: never write under a stale key.
