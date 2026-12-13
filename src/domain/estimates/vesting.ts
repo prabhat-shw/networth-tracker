@@ -8,7 +8,7 @@ import type { AssetData } from "../records/asset";
 import { formatUnits, toUnits } from "../units";
 import { monthPosition } from "./calendar";
 
-const PERIOD_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
+export const PERIOD_MONTHS = { monthly: 1, quarterly: 3, yearly: 12 } as const;
 
 export interface Grant {
   granted: string;
