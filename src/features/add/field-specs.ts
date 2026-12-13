@@ -118,6 +118,10 @@ export const KIND_FIELDS: Readonly<
       ["yearly", "Yearly"],
     ]),
     req("unvested", "Unvested units (not in net worth)", "units"),
+    // A grant schedule (#298): vested units then follow the calendar.
+    opt("granted", "Total units granted", "units"),
+    opt("vestMonths", "Vests over (months)", "int"),
+    opt("cliffMonths", "Cliff (months)", "int"),
     sel("plan", "Plan", [
       ["rsu", "RSU"],
       ["espp", "ESPP"],

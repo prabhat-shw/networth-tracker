@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { istDate } from "@/domain/estimates/calendar";
+import { rsuSplit } from "@/domain/estimates/vesting";
 import { formatINR } from "@/domain/money";
 import { lensAmount, netWorthValue } from "@/domain/networth";
 import type { AssetData } from "@/domain/records/asset";
@@ -228,6 +230,13 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                               {badge}
                             </span>
                           )}
+                          {r.data.kind === "rsu" && (
+                            <UnvestedNote
+                              unvested={
+                                rsuSplit(r.data, istDate(new Date())).unvested
+                              }
+                            />
+                          )}
                           <AllocationStrip
                             recordId={r.id}
                             allocations={r.data.allocations}
@@ -263,5 +272,15 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
         );
       })}
     </section>
+  );
+}
+
+/** "120 unvested": shown apart, never in net worth (UX §4.2, #298). */
+function UnvestedNote({ unvested }: { unvested: string }) {
+  if (unvested === "0") return null;
+  return (
+    <span className="block text-xs text-neutral-500">
+      {unvested} unvested · not counted
+    </span>
   );
 }

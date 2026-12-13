@@ -17,6 +17,10 @@ An NPS account works the same way, one scheme per entry: search for the scheme (
 "SBI scheme E tier I"), pick it and enter its units from your NPS statement. Leave the scheme
 empty to keep typing the value yourself.
 
+For RSUs and ESPP, add the whole grant (total units, months it vests over, and any cliff) and
+the vested units follow the calendar: only vested units count, priced like any US or Indian
+share, and Accounts shows the rest as "unvested · not counted".
+
 ![Searching the fund list on the device](img/instrument-picker-phone.png)
 
 ## "As of"

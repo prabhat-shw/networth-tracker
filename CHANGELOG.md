@@ -40,6 +40,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   way back in is chosen at the first invite. iPhone users get an "Add to Home Screen" hint.
 
 ### Added
+- RSU and ESPP vesting (#298): an RSU entry can carry its whole grant (units, vesting months,
+  cliff), and its vested units then follow the calendar, so net worth counts each vest on
+  its day. Unvested units show on Accounts as "N unvested · not counted".
 - NPS valued daily (#297, #309, ADR-0116): an NPS entry can name its scheme and units, and
   its value then follows the scheme's latest NAV from the NPS daily file, with an "as of" date.
   Every device downloads the whole file, so no request names your scheme.

@@ -173,6 +173,23 @@ describe("price captions", () => {
     await expect.poll(() => count(screen, /^as of 11 Dec$/)).toBeGreaterThan(0);
   });
 
+  it("shows an RSU's unvested units apart, uncounted (#298)", async () => {
+    const rsu = asset({
+      kind: "rsu",
+      name: "Employer RSU",
+      plan: "rsu",
+      quantity: "40",
+      unvested: "120",
+      instrument: { source: "us", code: "GOOG" },
+      vestingStart: "2025-01-15",
+      schedule: "quarterly",
+    });
+    const screen = await mount({}, <Accounts />, [rsu]);
+    await expect
+      .element(screen.getByText("120 unvested · not counted"))
+      .toBeVisible();
+  });
+
   it("shows the oldest price date in Goals, in the stale tone", async () => {
     const screen = await mount({ amfi: FRESH, nse: STALE }, <Goals />);
     // ₹87,775.60 + ₹4,500.15 + ₹1,000 manual + ₹5,000 cash = ₹98,275.75

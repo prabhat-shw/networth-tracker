@@ -6,6 +6,7 @@
  */
 import { accrue, type Leg } from "../estimates/accrual";
 import { istDate } from "../estimates/calendar";
+import { rsuSplit } from "../estimates/vesting";
 import type { Paise } from "../money";
 import {
   assetItem,
@@ -120,9 +121,14 @@ export function valuation(
     case "stock":
     case "usStock":
     case "crypto":
-    // `quantity` is the vested units; `unvested` never counts (UX §4.2).
-    case "rsu":
       return priced(data, universes, now);
+    // Vested units only, derived from the grant when there is one; `unvested` never counts.
+    case "rsu":
+      return priced(
+        { ...data, quantity: rsuSplit(data, istDate(now)).vested },
+        universes,
+        now,
+      );
     case "nps": {
       if (!data.instrument || data.quantity === undefined) return manual(data);
       const quote = lookup(universes, data.instrument);
