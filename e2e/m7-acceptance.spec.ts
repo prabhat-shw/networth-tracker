@@ -195,7 +195,12 @@ test("M7: a PPF accrues, an RSU vests, a chit wins, a vehicle depreciates; B agr
     await expect(form.getByLabel("Depreciation % a year")).toHaveValue("15");
     await save(form);
 
-    await a.goto("/accounts");
+    // In-app navigation, not a page load: the snapshot writer runs on the first sync after a
+    // load, and today's snapshot must wait for the deposits.
+    await a.getByRole("link", { name: "Accounts", exact: true }).click();
+    await expect(
+      a.getByRole("heading", { level: 1, name: "Accounts", exact: true }),
+    ).toBeVisible();
     await moneyIn(a, text.ppf, "12,000", "2025-04-03");
     await moneyIn(a, text.ppf, "6,000", "2025-04-10");
     await expect.poll(count, { timeout: 30_000 }).toBe(base + 6);
