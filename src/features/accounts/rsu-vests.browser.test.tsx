@@ -64,10 +64,12 @@ type Write = { id: string; data: unknown };
 
 const mount = async (record: PlainRecord) => {
   const writes: Write[] = [];
+  // Stable, like the universes: a fresh array on each call would loop the store.
+  const records = [record];
   const sync: HouseholdSync = {
     householdId: "h",
     userId: ASHA,
-    records: () => [record],
+    records: () => records,
     write: async (id: string, _type: string, data: unknown) => {
       writes.push({ id, data });
       return {} as never;

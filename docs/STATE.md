@@ -58,7 +58,7 @@ _Last updated: 2026-12-13 (session 73, track #312 RSU vest → lots (ADR-0119), 
 - New issues are not auto-added to the Kanban: `gh project item-add 2 --owner prabhat-shw --url …`.
 - **Vitest browser port:** Hyper-V can reserve 63315 (`EACCES`); add `api: { port: 51733 }` to the browser project
   in `vitest.config.mts` locally (Vitest 5 ignores CLI/`browser.api`), and don't commit it.
-- Browser tests: `render()` from vitest-browser-react is async; await it. `HouseholdSync` fakes need a **stable** `universes()` object (a fresh `{}` loops). `toHaveTextContent` timed out on
+- Browser tests: `render()` from vitest-browser-react is async; await it. `HouseholdSync` fakes need **stable** `universes()` and `records()` results (a fresh `{}` or `[r]` per call loops). `toHaveTextContent` timed out on
   matching text here: assert with `getByText(/…/)` instead. Python edits on Windows: open with `newline=''` or files turn CRLF.
 - `src/server/records.pg.test.ts` (and `prices.pg.test.ts`) can time out in a full local `pnpm test` under load; it passes alone.
 - **Dated E2E history:** `context.clock.setSystemTime(...)` moves only the browser's `Date` (server, cookies and timers stay real) and survives reloads; the snapshot writer runs on the first sync after a reload, so wait for it before editing (see `settle()` in `e2e/m5-acceptance.spec.ts`). Keep other members' pages on `about:blank` meanwhile, or they write a snapshot dated by the real clock. The lens store isn't persisted: check it across screens with in-app links, not `goto`.
