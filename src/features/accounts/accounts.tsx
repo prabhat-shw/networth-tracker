@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { formatINR } from "@/domain/money";
+import { formatINR, type Paise } from "@/domain/money";
 import { lensAmount, netWorthValue } from "@/domain/networth";
 import type { AssetData } from "@/domain/records/asset";
 import {
@@ -34,6 +34,7 @@ import {
 import { TransactionsSheet } from "@/features/transactions/transactions-sheet";
 import { ownershipBadge } from "./badge";
 import { BrokenRows } from "./broken-rows";
+import { ChitWonNote, owedOf } from "./chit-owed";
 import { RsuNotes } from "./rsu-vests";
 
 export const SECTION_LABEL: Readonly<Record<Section, string>> = {
@@ -53,12 +54,16 @@ interface Row {
   id: string;
   side: "asset" | "liability";
   data: Data;
+  /** A won chit's instalments still to pay (#315, ADR-0121): listed under Loans & Debts. */
+  owed?: Paise;
 }
 
 const sectionOf = (r: Row): Section =>
-  r.side === "asset"
-    ? ASSET_PLACEMENT[(r.data as AssetData).kind].section
-    : LIABILITY_PLACEMENT[(r.data as LiabilityData).kind].section;
+  r.owed !== undefined
+    ? "loans"
+    : r.side === "asset"
+      ? ASSET_PLACEMENT[(r.data as AssetData).kind].section
+      : LIABILITY_PLACEMENT[(r.data as LiabilityData).kind].section;
 
 const bucketOf = (r: Row): Bucket =>
   r.side === "asset"
@@ -96,7 +101,7 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
   // Priced holdings are worth their market value now; everything else its entered value.
   const worth = (r: Row) =>
     lensAmount(
-      valuations.get(r.id)?.value ?? r.data.value,
+      r.owed ?? valuations.get(r.id)?.value ?? r.data.value,
       r.data.owners,
       lens,
     );
@@ -115,6 +120,10 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
         rows.push({ id: e.id, side, data: e.result.value });
       else broken.push(e);
     }
+  for (const r of [...rows]) {
+    const owed = owedOf(valuations.get(r.id));
+    if (owed > 0) rows.push({ ...r, side: "liability", owed });
+  }
 
   if (rows.length === 0 && broken.length === 0)
     return (
@@ -202,12 +211,16 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                     const valued = valuations.get(r.id);
                     return (
                       <tr
-                        key={r.id}
+                        key={r.owed === undefined ? r.id : `${r.id}-owed`}
                         className="border-b border-neutral-100 dark:border-neutral-900"
                       >
                         <td className={cell}>
                           <AddAnything
-                            label={r.data.name}
+                            label={
+                              r.owed === undefined
+                                ? r.data.name
+                                : `${r.data.name} · instalments left`
+                            }
                             startOpen={r.id === edit}
                             editing={{
                               id: r.id,
@@ -232,15 +245,26 @@ export function Accounts({ bucket }: { bucket?: Bucket } = {}) {
                           {r.data.kind === "rsu" && (
                             <RsuNotes id={r.id} data={r.data} />
                           )}
-                          <AllocationStrip
-                            recordId={r.id}
-                            allocations={r.data.allocations}
-                            value={valued?.value ?? netWorthValue(r.data)}
-                          />
-                          <TransactionsSheet
-                            accountId={r.id}
-                            name={r.data.name}
-                          />
+                          {r.side === "asset" && (
+                            <ChitWonNote
+                              valued={valued}
+                              owners={r.data.owners}
+                              lens={lens}
+                            />
+                          )}
+                          {r.owed === undefined && (
+                            <>
+                              <AllocationStrip
+                                recordId={r.id}
+                                allocations={r.data.allocations}
+                                value={valued?.value ?? netWorthValue(r.data)}
+                              />
+                              <TransactionsSheet
+                                accountId={r.id}
+                                name={r.data.name}
+                              />
+                            </>
+                          )}
                         </td>
                         <td className={wide}>{r.data.institution}</td>
                         <td className={`${cell} text-right tabular-nums`}>

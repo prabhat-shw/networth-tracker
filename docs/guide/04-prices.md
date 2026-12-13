@@ -63,7 +63,8 @@ Money you lent grows by its interest rate (simple, or compounded yearly if you c
 each repayment you record against it pays off interest first, then the amount lent. A chit
 fund adds one instalment a month until its last month, or until the month you took (or will
 take) the prize. After the prize the chit counts as ₹0 (the prize is in whichever account you
-put it in), and the instalments still to pay count against your net worth, falling each month.
+put it in), and the instalments still to pay count against your net worth, falling each month:
+Accounts lists them under Loans & Debts as "*name* · instalments left".
 These rows say
 `estimated from schedule to 13 Dec`.
 

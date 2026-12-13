@@ -10,7 +10,11 @@ import {
 } from "@/domain/goals/projection";
 import type { Paise } from "@/domain/money";
 import { netWorthValue } from "@/domain/networth";
-import { priceSummary, type Valuation } from "@/domain/prices/valuation";
+import {
+  owedItems,
+  priceSummary,
+  type Valuation,
+} from "@/domain/prices/valuation";
 import type { AssetData } from "@/domain/records/asset";
 import {
   ASSET_PLACEMENT,
@@ -29,25 +33,31 @@ import {
   useValuations,
 } from "@/features/sync/typed-records";
 
-/** Readable records as earmark sources, priced holdings at their market value. */
+/**
+ * Readable records as earmark sources, priced holdings at their market value. A won chit's
+ * remaining instalments (#315, ADR-0121) join as an unearmarked liability, as on Home.
+ */
 export function sources(
   side: EarmarkSource["side"],
   list: readonly Entry<AssetData | LiabilityData>[],
   valuations: ReadonlyMap<string, Valuation> = new Map(),
 ): EarmarkSource[] {
-  return list.flatMap((e) =>
-    e.result.status === "ok"
-      ? [
-          {
-            side,
-            value: valuations.get(e.id)?.value ?? netWorthValue(e.result.value),
-            includeInNetWorth: e.result.value.includeInNetWorth,
-            allocations: e.result.value.allocations,
-            owners: e.result.value.owners,
-          },
-        ]
-      : [],
-  );
+  return list.flatMap((e) => {
+    if (e.result.status !== "ok") return [];
+    const data = e.result.value;
+    const v = valuations.get(e.id);
+    const owed = side === "asset" && v ? owedItems(data as AssetData, v) : [];
+    return [
+      {
+        side,
+        value: v?.value ?? netWorthValue(data),
+        includeInNetWorth: data.includeInNetWorth,
+        allocations: data.allocations,
+        owners: data.owners,
+      },
+      ...owed.map((o) => ({ ...o, allocations: [] })),
+    ];
+  });
 }
 
 /** One record's earmark to a goal: an asset funds it, a liability (a home loan) offsets it. */
