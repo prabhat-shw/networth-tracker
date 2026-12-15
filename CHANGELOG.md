@@ -6,6 +6,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- Sign-in emails are now sent only over an encrypted connection (#293, ADR-0125). If your mail
+  server doesn't offer one, no mail is sent. Gmail is unaffected.
+- The whole app had a security review before v1.0 (#293). The findings and what is still open are in
+  `docs/security-review-2026-12.md`.
 - Restoring the server from an older backup no longer loses newer changes (#335, ADR-0124). Each
   device compares its records with the restored server, puts back what is newer, and says so.
 - Patched the library that sends sign-in emails (#294): nodemailer 10.6.7 closes five moderate

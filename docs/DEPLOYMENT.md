@@ -40,7 +40,7 @@ time; if one is missing, look for the nearest equivalent and fix this file in yo
 | `BIND_ADDR` | The machine's Tailscale IP, from `tailscale ip -4` (e.g. `100.x.y.z`). **Never `0.0.0.0`** |
 | `DEMO_MODE` | `false` |
 | `PRICE_INGEST` | Leave unset. Prices are fetched daily at 23:30 and 07:00 IST ([ADR-0066](decisions/0066-price-ingest-schedule.md)); `off` stops it |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Mail server for sign-in codes (ADR-0020). Gmail: `smtp.gmail.com`, `465`, your address, an [app password](https://myaccount.google.com/apppasswords) |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Mail server for sign-in codes (ADR-0020). Gmail: `smtp.gmail.com`, `465`, your address, an [app password](https://myaccount.google.com/apppasswords). The server must offer TLS (port 465, or 587 with STARTTLS), or no mail is sent |
 
 Random value, PowerShell:
 `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`
