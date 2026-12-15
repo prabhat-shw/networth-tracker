@@ -84,7 +84,13 @@ GRANT USAGE ON SCHEMA public TO PUBLIC;
 SQL
   fi
   # No COMMIT unless the whole dump came through; psql then hits end of input and rolls back.
-  dump && echo 'COMMIT;'
+  dump || return
+  # Devices may have synced past this backup. A new sequence era, later than any before it, keeps
+  # their pull position valid and tells them to compare (ADR-0124, src/domain/restore-era.ts).
+  cat <<'SQL'
+UPDATE public.households SET record_seq = floor(extract(epoch FROM now()) / 60)::bigint * 10000000;
+COMMIT;
+SQL
 }
 load | PGOPTIONS='-c client_min_messages=warning' psql -X -q -v ON_ERROR_STOP=1 -o /dev/null ||
   die "the restore failed and was rolled back; the database is as it was"

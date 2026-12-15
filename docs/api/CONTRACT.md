@@ -123,7 +123,8 @@ never merges, and it reads nothing from an envelope except its shape.
 - `id`: a v4 UUID chosen by the client, globally unique.
 - `version`: an integer from 1 to 2^53−1, set by the client and bound into the AAD as
   `recordAad(id, version)`.
-- `seq`: the server's pull cursor, unique and increasing within a household.
+- `seq`: the server's pull cursor, unique and increasing within a household. After a restore from
+  a backup it continues from the minute of the restore × 10,000,000 ([ADR-0124](../decisions/0124-sync-after-restore.md)).
 - `updatedAt`: the server's apply time as ISO-8601. It is informational only and never used for merging.
 - `ciphertext`: the base64url ADR-0013 envelope.
 - `deleted`: `true` marks a sealed tombstone.
@@ -135,9 +136,11 @@ the plaintext to the next multiple of 256 bytes before sealing (`0x80` then zero
 ### Pull
 
 `GET …/records?since=N`, where `N` is a `seq` from 0 to 15 digits (default 0; otherwise
-`400`) → `200 { records: RecordEnvelope[] }`. It returns the envelopes with `seq > N`,
+`400`) → `200 { records: RecordEnvelope[], restoredSeq: number }`. It returns the envelopes with `seq > N`,
 ascending by `seq`, at most 500, with `cache-control: no-store`. To page, pass the last
-`seq` you saw. A page shorter than 500 means you are caught up.
+`seq` you saw. A page shorter than 500 means you are caught up. `restoredSeq` is the household's
+last handed-out `seq` rounded down to a multiple of 10,000,000: 0 until a restore. A client whose
+cursor is below it pulls again from 0 and compares every record (ADR-0124).
 
 ### Push
 
@@ -148,11 +151,13 @@ ascending by `seq`, at most 500, with `cache-control: no-store`. To page, pass t
 ```
 
 - Use 1–100 records with exactly these keys and no repeated `id`; anything else is `400 {"error":"bad request"}`.
-  `version` is the client's base version + 1, so a new record is `1`.
+  `version` is the client's base version + 1, so a new record is `1`. One optional key, `base`
+  (an integer, 0 ≤ `base` < `version`), names the stored version to replace when that isn't
+  `version − 1`; 0 means no row. Only a client putting a record back after a restore sends it.
 - Runs only after the guard: `409 {"error":"recovery-required"}` if the caller's vault has no
   passphrase, recovery-kit or passkey slot (ADR-0040), and nothing is written.
 - `400 {"error":"id taken"}` if any `id` belongs to another household, and nothing is written.
-- `400 {"error":"bad request"}` if a record has `version` > 1 but the server has no row for that
+- `400 {"error":"bad request"}` if a record has a base > 0 but the server has no row for that
   `id` (a base the server never had is a client bug, not a conflict), and nothing is written.
 - Otherwise `200`, applied in one transaction:
 
@@ -161,8 +166,8 @@ ascending by `seq`, at most 500, with `cache-control: no-store`. To page, pass t
   "conflicts": [ RecordEnvelope ] }
 ```
 
-  A record is **applied** when the stored version is `version − 1` (no row for `version`
-  1). It is then stored with a fresh `seq` and `updatedAt`. Otherwise it is a **conflict**,
+  A record is **applied** when the stored version is its base: `base`, or else `version − 1`
+  (no row for base 0). It is then stored with a fresh `seq` and `updatedAt`. Otherwise it is a **conflict**,
   returned as the server's current envelope, and that row is unchanged. To resolve a
   conflict, the client merges with LWW (`modifiedAt`, then `modifiedBy`, both inside the
   plaintext), re-seals at the conflict's `version + 1` and pushes again.

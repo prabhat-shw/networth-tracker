@@ -254,7 +254,57 @@ describe("record push", () => {
     expect(await recordSeq(HH_A)).toBe(4);
   });
 
+  it("puts a newer version back over the base it names, and only over that (ADR-0124)", async () => {
+    const back = { ...rec(R1, 9), base: 2 };
+    const stale = await pushOk(ASHA, HH_A, [{ ...back, base: 1 }]);
+    expect(stale.applied).toEqual([]);
+    expect(stale.conflicts[0]).toMatchObject({ id: R1, version: 2 });
+    const { applied } = await pushOk(ASHA, HH_A, [back]);
+    expect(applied[0]).toMatchObject({ id: R1, version: 9 });
+
+    const lost = "1a000000-0000-4000-8000-000000000008";
+    const refused = { records: [{ ...rec(lost, 5), base: 3 }] };
+    expect((await push(ASHA, HH_A, refused)).status).toBe(400);
+    expect(
+      (await pushOk(ASHA, HH_A, [{ ...rec(lost, 5), base: 0 }])).applied[0],
+    ).toMatchObject({ id: lost, version: 5 });
+    // With a row in place, base 0 is a conflict, not an overwrite.
+    expect(
+      (await pushOk(ASHA, HH_A, [{ ...rec(lost, 9), base: 0 }])).conflicts,
+    ).toHaveLength(1);
+    for (const base of [9, 10, -1, 1.5, "2", null])
+      expect(
+        (await push(ASHA, HH_A, { records: [{ ...rec(R1, 9), base }] })).status,
+      ).toBe(400);
+  });
+
+  it("tells devices where the last restore began, and counts on from there (ADR-0124)", async () => {
+    const restoredSeq = async () => {
+      const res = await listRecords(
+        deps,
+        new Request(`${ORIGIN}/api/households/${HH_B}/records`, {
+          headers: { "x-test-user": BALA },
+        }),
+        HH_B,
+      );
+      return ((await res.json()) as { restoredSeq: number }).restoredSeq;
+    };
+    expect(await restoredSeq()).toBe(0);
+    const era = 29_700_000 * 10_000_000; // what restore.sh writes: the minute × ERA
+    await db
+      .update(schema.households)
+      .set({ recordSeq: era })
+      .where(eq(schema.households.id, HH_B));
+    expect(await restoredSeq()).toBe(era);
+    const id = "1b000000-0000-4000-8000-000000000009";
+    const { applied } = await pushOk(BALA, HH_B, [rec(id, 1)]);
+    expect(applied[0].seq).toBe(era + 1);
+    expect(await restoredSeq()).toBe(era);
+    expect((await pull(BALA, HH_B, era)).map((r) => r.id)).toEqual([id]);
+  });
+
   it("never gives concurrent pushes the same seq", async () => {
+    const before = await recordSeq(HH_A);
     const ids = (p: number) =>
       [0, 1, 2].map(
         (i) => `3a000000-0000-4000-8000-${`${p}${i}`.padStart(12, "0")}`,
@@ -271,8 +321,8 @@ describe("record push", () => {
     const seqs = results.flatMap((r) => r.applied.map((a) => a.seq));
     expect(new Set(seqs).size).toBe(15);
     expect([...seqs].sort((a, b) => a - b)).toEqual(
-      Array.from({ length: 15 }, (_, i) => 5 + i),
+      Array.from({ length: 15 }, (_, i) => before + 1 + i),
     );
-    expect(await recordSeq(HH_A)).toBe(19);
+    expect(await recordSeq(HH_A)).toBe(before + 15);
   });
 });

@@ -30,6 +30,8 @@ export interface SyncStatus {
   lastSyncedAt: Date | null;
   /** Edits on this device that the server doesn't have yet. */
   pending: boolean;
+  /** Records this device put back since it was opened, after a server restore (ADR-0124). */
+  restored?: number;
 }
 
 /** A failed run: a push refused for want of a recovery method, or anything else (offline). */
@@ -144,6 +146,7 @@ export function startHouseholdSync({
         state: "synced",
         lastSyncedAt: now(),
         pending: result.pending,
+        restored: (status.restored ?? 0) + result.restored,
       });
       // This device now has every snapshot the others wrote; add today's if none did.
       snapshots.maybeWrite().catch(onError);

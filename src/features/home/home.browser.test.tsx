@@ -357,6 +357,15 @@ describe("SyncIndicator", () => {
       .toBeInTheDocument();
   });
 
+  it("says what this device put back after a server restore", async () => {
+    const screen = await render(
+      <SyncIndicator status={{ ...SYNCED, restored: 1 }} />,
+    );
+    await expect
+      .element(screen.getByText(/put back 1 newer record\./))
+      .toBeInTheDocument();
+  });
+
   it("says when a sync is running", async () => {
     const screen = await render(
       <SyncIndicator status={{ ...SYNCED, state: "syncing" }} />,

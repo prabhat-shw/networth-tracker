@@ -2,7 +2,8 @@
 // Records rules (ADR-0045) and an in-memory `LocalStore` with the same rules as Dexie's.
 import type { SealedRecord } from "@/crypto/record-codec";
 import type { LocalStore, OutboxEntry, StoredEnvelope } from "@/db/local-store";
-import type { RemoteEnvelope, Transport } from "./engine";
+import { ERA, restoredSeq } from "@/domain/restore-era";
+import type { PushRecord, RemoteEnvelope, Transport } from "./engine";
 import { PULL_PAGE } from "./engine";
 
 export interface FakeServer {
@@ -11,14 +12,25 @@ export interface FakeServer {
   connect(): Transport & { offline(): void; online(): void; calls: number };
   /** Next push answers every record as a conflict with the stored copy (contention). */
   forceConflicts: number;
+  /** A copy of the rows, for `restore`. */
+  backup(): Map<string, RemoteEnvelope>;
+  /** What `restore.sh` does: the old rows, and `seq` moved to a new era (ADR-0124). */
+  restore(rows: Map<string, RemoteEnvelope>): void;
 }
 
 export function fakeServer(): FakeServer {
   const rows = new Map<string, RemoteEnvelope>();
   let seq = 0;
+  let eras = 0;
   const server: FakeServer = {
     rows,
     forceConflicts: 0,
+    backup: () => new Map([...rows].map(([id, r]) => [id, { ...r }])),
+    restore(old) {
+      rows.clear();
+      for (const [id, r] of old) rows.set(id, { ...r });
+      seq = ++eras * ERA;
+    },
     connect() {
       let up = true;
       const t = {
@@ -32,13 +44,14 @@ export function fakeServer(): FakeServer {
         async pull(since: number) {
           t.calls++;
           if (!up) throw new TypeError("offline");
-          return [...rows.values()]
+          const records = [...rows.values()]
             .filter((r) => r.seq > since)
             .sort((a, b) => a.seq - b.seq)
             .slice(0, PULL_PAGE)
             .map((r) => ({ ...r }));
+          return { records, restoredSeq: restoredSeq(seq) };
         },
-        async push(records: SealedRecord[]) {
+        async push(records: PushRecord[]) {
           t.calls++;
           if (!up) throw new TypeError("offline");
           const applied: { id: string; version: number; seq: number }[] = [];
@@ -47,14 +60,15 @@ export function fakeServer(): FakeServer {
           if (force) server.forceConflicts--;
           for (const r of records) {
             const cur = rows.get(r.id);
-            const fits = cur ? cur.version === r.version - 1 : r.version === 1;
+            const fits = (cur?.version ?? 0) === (r.base ?? r.version - 1);
             if (!fits || (force && cur)) {
               if (cur) conflicts.push({ ...cur });
               else throw new Error("400: unknown base");
               continue;
             }
             seq += 1;
-            rows.set(r.id, { ...r, seq });
+            const { base: _base, ...sealed } = r;
+            rows.set(r.id, { ...sealed, seq });
             applied.push({ id: r.id, version: r.version, seq });
           }
           return { applied, conflicts };
@@ -92,8 +106,13 @@ export function memoryStore(householdId = "hh"): LocalStore {
     async advanceCursor(seq) {
       cursor = Math.max(cursor, seq);
     },
-    async enqueue(r) {
-      outbox.set(r.id, { householdId, queuedAt: ++clock, ...sealed(r) });
+    async enqueue(r, base) {
+      outbox.set(r.id, {
+        householdId,
+        queuedAt: ++clock,
+        ...sealed(r),
+        ...(base === undefined ? {} : { base }),
+      });
     },
     outbox: async () =>
       [...outbox.values()].sort((a, b) => a.queuedAt - b.queuedAt),

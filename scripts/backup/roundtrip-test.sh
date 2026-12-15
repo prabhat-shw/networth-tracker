@@ -51,10 +51,11 @@ refuses() {
   [[ $code == "$want" && $out == *"$text"* ]] || fail "wanted exit $want and '$text', got exit $code"
 }
 
-# Every row of every table, the indexes and constraints; records also line by line.
+# Every row of every table, the indexes and constraints; records also line by line. Without
+# households.record_seq, which a restore moves on purpose (ADR-0124).
 fingerprint() {
   sql <<'SQL'
-SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, chr(10) ORDER BY t::text COLLATE "C"), '''')) FROM %I.%I t',
+SELECT format('SELECT %L, count(*), md5(coalesce(string_agg((to_jsonb(t) - ''record_seq'')::text, chr(10) ORDER BY (to_jsonb(t) - ''record_seq'')::text COLLATE "C"), '''')) FROM %I.%I t',
               schemaname || '.' || tablename, schemaname, tablename)
 FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1 \gexec
 SELECT indexdef FROM pg_indexes WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1;
@@ -67,6 +68,8 @@ SQL
 # Retention so tight that an old file survives only because pruning was skipped.
 keep_one=(-e BACKUP_KEEP_DAILY=1 -e BACKUP_KEEP_WEEKLY=0 -e BACKUP_KEEP_MONTHLY=0)
 same_as_before() { fingerprint >"$work/now.txt"; diff "$work/before.txt" "$work/now.txt" || fail "$1"; }
+# The sequence era of every household: 0 before any restore, then the minute of the last one.
+era() { sql -c "SELECT DISTINCT record_seq / 10000000 FROM households WHERE record_seq % 10000000 = 0"; }
 is_empty() { [[ $(sql -c "SELECT count(*) FROM pg_tables WHERE schemaname IN ('public', 'drizzle')") == 0 ]]; }
 
 step "A stack without backup settings still resolves, with no backup service in it"
@@ -189,8 +192,12 @@ is_empty || fail "a failed restore left tables behind"
 step "Restore: the same rows, versions and ciphertext; migrations have nothing left to do"
 restore "$last" <"$work/identity.txt"
 same_as_before "the restored database differs"
+first_era=$(era)
+[[ $first_era =~ ^[0-9]{8}$ ]] || fail "the restore did not start a new sequence era: $first_era"
 pnpm db:migrate
 same_as_before "migrating after the restore changed something"
+
+[[ $(era) == "$first_era" ]] || fail "migrating moved the sequence era"
 
 step "--replace: a broken file changes nothing, a good one replaces everything"
 sql -c "DELETE FROM records WHERE seq > 100; CREATE TABLE later (i int)"
@@ -199,6 +206,7 @@ refuses 1 "rolled back" restore half.age --replace <"$work/identity.txt"
 fingerprint | diff "$work/changed.txt" - || fail "a failed --replace changed the database"
 restore "$last" --replace <"$work/identity.txt"
 same_as_before "--replace did not give back the backup"
+(($(era) >= first_era)) || fail "a second restore went back an era"
 
 step "A backup of a restored database restores too"
 BACKUP_SSH_HOST='' backup

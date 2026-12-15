@@ -140,6 +140,11 @@ describe("local record store", () => {
     await q.dequeue(R1, 1); // a push of v1 finished, but v2 is still pending
     await q.dequeue(R2, 1);
     expect((await q.outbox()).map((o) => [o.id, o.version])).toEqual([[R1, 2]]);
+    // The base of a write being put back (ADR-0124) goes when a plain edit replaces it.
+    await q.enqueue(await encodeRecord(key, plain(R1, 7)), 4);
+    expect((await q.outbox())[0]).toMatchObject({ version: 7, base: 4 });
+    await q.enqueue(await encodeRecord(key, plain(R1, 8)));
+    expect((await q.outbox())[0]).not.toHaveProperty("base");
   });
 
   it("keeps households apart, and clear forgets only one", async () => {

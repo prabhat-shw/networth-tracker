@@ -155,6 +155,8 @@ with a backup **and** the age private key sees:
   confirms that sender's code; **No** installs nothing ([ADR-0030](decisions/0030-household-key-after-unlock.md))
 - Household panel (browser tests): the inviter wraps the HDK only after *It matches*, to the
   exact key whose code was shown; *It doesn't match* cancels the invite and wraps nothing ([ADR-0031](decisions/0031-inviter-household-panel.md))
+- Server restored from a backup ([ADR-0124](decisions/0124-sync-after-restore.md)): devices put newer records back; the sealed
+  timestamp decides, so a server that only claims a restore can't roll a record back (unit)
 - CSP E2E (`e2e/csp.spec.ts`, [ADR-0122](decisions/0122-csp-and-security-headers.md)): fetch, beacon, image, script and frame
   to a third party are blocked, a worker can send nothing at all, and `expectNoLeaks` fails on any
   violation the app causes itself
