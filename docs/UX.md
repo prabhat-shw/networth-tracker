@@ -680,6 +680,12 @@ the protection banner's **Fix**):
   passphrase to unlock with. Adding a method while app lock is on also confirms first.
 - **Lock now** (primary, bottom). With app lock off, a note says the device reopens without asking.
 
+**Signed-in devices, as built** ([#339](https://github.com/prabhat-shw/networth-tracker/issues/339), [ADR-0128](decisions/0128-sign-out-and-signed-in-devices.md); below Security): one row per device
+(*Chrome on Windows*, *This device* or *Signed in … · last seen …*) with **Sign out**, which asks first.
+Another device: *"It stops getting anything new"*, and that this can't erase what it downloaded.
+This device: that the key and records here are deleted, plus a red line if changes haven't synced.
+Without a way back in, this device's row shows *"Add a way back in first"* instead of the button.
+
 **If something happens to me** (succession packet, built in [#247](https://github.com/prabhat-shw/networth-tracker/issues/247) (editor) and [#248](https://github.com/prabhat-shw/networth-tracker/issues/248) (print), [#32](https://github.com/prabhat-shw/networth-tracker/issues/32), [ADR-0097](decisions/0097-succession-packet.md); route `/settings/succession`,
 a row under Security and a link under the Household panel): your note as three prompted sections
 (*Where things are*, *What to do*, *Whom to call* as up to 12 contacts) and everyone else's, read-only

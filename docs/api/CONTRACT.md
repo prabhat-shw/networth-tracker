@@ -77,6 +77,15 @@ then every slot is optional, e.g. `{ "v": 3, "publicKey": "…" }` right after f
   device slot is never sent.
 - Clients decode every fetched vault with the same bounds before running Argon2id.
 
+## Signed-in devices (ADR-0128)
+
+`/api/identity/sessions`. Session required (`401`); always the caller's own sessions.
+
+- `GET` → `200 { "sessions": [{ "id", "userAgent", "signedInAt", "lastSeenAt", "current" }] }`, live
+  ones only, latest first, `cache-control: no-store`. No token, no IP address.
+- `DELETE` `{ "id" }` → `204`; that session's next request gets `401`. Also `204` for an unknown id or
+  someone else's, which changes nothing. `400` for a malformed id; `413`; `415`.
+
 ## Household members (ADR-0023)
 
 Bytes are base64url. A wrap is the ADR-0019 blob (first byte `0x01`, 123–378 bytes). POST

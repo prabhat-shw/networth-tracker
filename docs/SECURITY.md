@@ -74,6 +74,9 @@ with a backup **and** the age private key sees:
 
 - gitleaks (secrets), CodeQL (static analysis of the code and the workflows), `pnpm audit` on shipped
   packages and dependency review on every PR, both from *moderate* up ([ADR-0125](decisions/0125-security-review-decisions.md))
+- Sign-out ([ADR-0128](decisions/0128-sign-out-and-signed-in-devices.md)): a device signed out from another gets `401` on its next request; signing out here
+  leaves no device key and no records in IndexedDB (E2E, `e2e/sign-out.spec.ts`); the device list never
+  carries a session token (PGlite)
 - Home stack (`stack.yml`, [ADR-0127](decisions/0127-least-privilege-on-the-server.md)): the app container is read-only, without capabilities, and its
   database login can't create, alter or drop a table; Caddy cuts off bodies over 5 MB
 - A sign-in request is answered before the address is looked up or mail is sent (unit, ADR-0127)
@@ -185,8 +188,8 @@ with a backup **and** the age private key sees:
   reading the server's disk, database and backups, not against this. It is why production runs on
   your own machine, reachable only over your tailnet (ADR-0006).
 - **No member removal or household key rotation yet** (#340). Someone once added keeps access.
-- **No remote sign-out yet** (#339). A lost device's session lasts 7 days and renews while in use. With
-  app lock on, it yields ciphertext and metadata only; with it off, that device can open the records.
+- **Signing a device out can't reach into it** ([ADR-0128](decisions/0128-sign-out-and-signed-in-devices.md)). It gets nothing new, but keeps what it
+  downloaded, readable there if app lock was off. Whoever can open its mail or passkey can sign in again.
 - **No rate limit on household, record, vault and price routes** ([ADR-0125](decisions/0125-security-review-decisions.md)): only signed-in members on
   the tailnet reach them. Revisit before exposing the server to the internet.
 - Lose passphrase + recovery kit + spouse's copy ⇒ data unrecoverable (disclosed in-app).

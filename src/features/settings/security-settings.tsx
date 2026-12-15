@@ -28,6 +28,8 @@ export interface SecuritySource {
   keepDeviceSlot(slot: DeviceSlot): Promise<void>;
   /** App lock on: forgets this device's key. */
   dropDeviceSlot(): Promise<void>;
+  /** Ends this browser's session and deletes the key and records it keeps (ADR-0128). */
+  signOut(): Promise<void>;
 }
 
 export const SecurityContext = createContext<SecuritySource | null>(null);
