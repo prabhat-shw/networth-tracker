@@ -4,7 +4,7 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { getAuthTables } from "better-auth/db";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { getTableColumns, type Table } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { emailHash as scriptEmailHash } from "../../scripts/invite.mjs";
 import {
   createAuth,
@@ -276,5 +276,64 @@ describe("mail transport (ADR-0125)", () => {
     }
     expect(seen.join("")).toMatch(/STARTTLS/);
     expect(seen.join("")).not.toMatch(/AUTH|123456/);
+  });
+});
+
+describe("sign-in mail in the background (ADR-0127)", () => {
+  it("answers before it looks at the address or sends anything", async () => {
+    const jobs: (() => Promise<void>)[] = [];
+    const looked: string[] = [];
+    const db = {
+      user: [],
+      session: [],
+      account: [],
+      verification: [],
+      passkey: [],
+      rateLimit: [],
+    };
+    const auth = createAuth({
+      database: memoryAdapter(db),
+      invites: {
+        isInvited: async (e) => {
+          looked.push(e);
+          return true;
+        },
+        consume: async () => {},
+        mayBootstrap: async () => false,
+        claimOwner: async () => false,
+      },
+      sendMail: async () => {
+        throw new Error(`550 <${INVITED}> unknown`);
+      },
+      origin: ORIGIN,
+      secret: "test-secret-test-secret-test-secret-00",
+      rateLimitStorage: "memory",
+      background: (job) => void jobs.push(job),
+    });
+    for (const [path, body] of [
+      ["email-otp/send-verification-otp", { type: "sign-in" }],
+      ["sign-in/magic-link", {}],
+    ] as const) {
+      const res = await auth.handler(
+        new Request(`${ORIGIN}/api/auth/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: ORIGIN },
+          body: JSON.stringify({ email: INVITED, ...body }),
+        }),
+      );
+      expect(res.status).toBe(200);
+    }
+    expect(looked).toEqual([]);
+    expect(jobs).toHaveLength(2);
+
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    for (const job of jobs) await job(); // a failed mail is logged, never thrown
+    expect(looked).toHaveLength(2);
+    expect(logged).toHaveBeenCalledTimes(2);
+    expect(String(logged.mock.calls[0])).toContain("mail-failed");
+    expect(String(logged.mock.calls[0]).toLowerCase()).not.toContain(
+      INVITED.toLowerCase(),
+    );
+    logged.mockRestore();
   });
 });

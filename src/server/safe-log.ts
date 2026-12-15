@@ -82,6 +82,10 @@ export function safeRoute<A extends unknown[]>(
   };
 }
 
+/** A sign-in mail that could not be sent. The person asking isn't told (ADR-0127). */
+export const logMailFailure = (e: unknown) =>
+  write({ event: "mail-failed", ...describeError(e) });
+
 /**
  * Better Auth's `logger.log`. It passes errors as extra arguments, and for some database
  * errors passes the message itself, parameters included, so those are cut from the text.

@@ -6,6 +6,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- **Home server: add `APP_DB_PASSWORD` to `.env` before upgrading** (#341, ADR-0127, DEPLOYMENT.md H4).
+  The app now runs with the fewest rights it needs and can no longer change database tables.
+- An emptied database no longer removes older backups from the other device (#341).
+- Asking for a sign-in code takes the same time whether or not the address has an account (#341).
 - The server's log no longer contains email addresses, session tokens or IP addresses when a
   database query fails (#338, ADR-0126), and oversized requests are cut off while they arrive.
 - Sign-in emails are now sent only over an encrypted connection (#293, ADR-0125). If your mail

@@ -11,7 +11,7 @@ cd "$(dirname "$0")/../.."
 work=$(mktemp -d)
 export COMPOSE_PROJECT_NAME=nwt-backup-test
 export COMPOSE_FILE="docker-compose.yml:$work/test.yml"
-export POSTGRES_USER=nwt POSTGRES_PASSWORD=nwt POSTGRES_DB=nwt
+export POSTGRES_USER=nwt POSTGRES_PASSWORD=nwt POSTGRES_DB=nwt APP_DB_PASSWORD=unused
 export BETTER_AUTH_SECRET=unused APP_ORIGIN=http://localhost SMTP_HOST=unused SMTP_FROM=unused
 export DATABASE_URL=postgres://nwt:nwt@127.0.0.1:55432/nwt
 export BACKUP_DIR="$work/backups" BACKUP_SSH_FILES="$work/ssh"
@@ -166,6 +166,15 @@ no_partials || fail "a partial file was left"
 step "Restoring over a database in use is refused"
 refuses 1 "not empty" restore "$last" <"$work/identity.txt"
 same_as_before "a refused restore changed the database"
+
+step "An emptied database prunes nothing, here or on the other device"
+sql -c "DELETE FROM records"
+for dir in "$BACKUP_DIR" "$work/other-device"; do sudo touch "$dir/$old"; done
+backup "${keep_one[@]}"
+empty=$(newest)
+for dir in "$BACKUP_DIR" "$work/other-device"; do
+  [[ $(files "$dir") == "$old"$'\n'"$last"$'\n'"$empty" ]] || fail "backups were pruned in $dir"
+done
 
 step "Broken files for the failure cases"
 sudo cat "$BACKUP_DIR/$last" | head -c -100 >"$work/cut"

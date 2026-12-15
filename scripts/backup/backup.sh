@@ -52,7 +52,7 @@ remote() {
 # Sends the new file and any earlier ones a failed night left behind, then prunes over there.
 # Called from an `if`, where `set -e` is off: every step returns explicitly.
 copy_off() {
-  local new=$1 listing there newest name old
+  local new=$1 records=$2 listing there newest name old
   local -a deletes=()
   [[ -n ${BACKUP_SSH_USER:-} && -n ${BACKUP_SSH_DIR:-} ]] || {
     log "ERROR: BACKUP_SSH_HOST is set but BACKUP_SSH_USER or BACKUP_SSH_DIR is not" >&2
@@ -70,6 +70,8 @@ copy_off() {
     log "copied $name to the other device"
     there+=$'\n'$name
   done < <(local_names)
+  # An empty database must not push out backups that hold real records, here or there.
+  [[ $records != 0 ]] || return 0
   old=$(sed '/^$/d' <<<"$there" | stale) || return 1
   while IFS= read -r name; do
     [[ -z $name || $name == "$new" ]] || deletes+=("rm \"$name\"")
@@ -114,14 +116,13 @@ now() {
 
   if [[ -z ${BACKUP_SSH_HOST:-} ]]; then
     log "WARNING: BACKUP_SSH_HOST is not set, so this backup exists only on this machine" >&2
-  elif ! copy_off "$name"; then
+  elif ! copy_off "$name" "$records"; then
     log "ERROR: the off-machine copy failed; $name is kept here, nothing was pruned here" >&2
     exit 3
   fi
 
-  # An empty database must not push out backups that hold real records.
   if [[ $records == 0 ]]; then
-    log "WARNING: the database holds no records; no old backups were pruned here" >&2
+    log "WARNING: the database holds no records; no old backups were pruned" >&2
   else
     old=$(local_names | stale)
     while IFS= read -r recipient; do
