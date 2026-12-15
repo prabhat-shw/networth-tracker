@@ -194,7 +194,7 @@ hash-wasm (Argon2id) · pdfjs-dist 6 · Vitest 5 + Playwright 1.63 · pnpm · No
 
 - **Production (trusted):** Docker Compose — app + Postgres + Caddy — on your home box,
   published only on the tailnet via Tailscale (with its automatic HTTPS certs). Nothing is
-  exposed to the public internet. Nightly `pg_dump | age` to an external drive.
+  exposed to the public internet. Nightly `pg_dump | age`, copied to another tailnet device (ADR-0123).
 - **Staging (untrusted):** Vercel + Neon, `DEMO_MODE=true`, seeded synthetic household.
   Guarded by a CI check that fails the deploy if demo mode is off. Even though Vercel could
   only ever see ciphertext, real data never goes there.

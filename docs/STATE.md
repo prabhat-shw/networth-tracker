@@ -8,7 +8,7 @@ _Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E (PR #327) and #328
 
 ## Next session picks up
 
-1. **M8 brief first** (as M7 did with #303): file a docs issue, write `docs/phases/M8.md` from PLAN.md's M8 row, plus a design ADR if one is needed. Then work the issues in brief order. Open on M8: #294 dependency advisories (size:S), #291 CSP + security headers, #292 encrypted backups + restore drill, #293 whole-app security review (all size:M, `area:security`: owner approves merges), #93 Google sign-in (later).
+1. **M8 brief first** (as M7 did with #303): file a docs issue, write `docs/phases/M8.md` from PLAN.md's M8 row, plus a design ADR if one is needed. Then work the issues in brief order. Open on M8: #294 dependency advisories (size:S), #291 CSP + security headers, #292 encrypted backups + restore drill (code in PR #333, [ADR-0123](decisions/0123-encrypted-nightly-backups.md); stays open until the owner sets it up and runs the drill, DEPLOYMENT.md H5–H7), #293 whole-app security review (all size:M, `area:security`: owner approves merges), #93 Google sign-in (later).
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
 

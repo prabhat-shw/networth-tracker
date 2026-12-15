@@ -6,6 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- Encrypted nightly backups (#292, ADR-0123): the home server can dump its database every night,
+  encrypt it to a key it never holds, and copy it to another device on your tailnet. Restoring
+  is all or nothing. Off until you set it up (DEPLOYMENT.md H5 to H7).
 - Patched Next.js (#237): 16.4.5 closes seven moderate advisories, including cross-client
   response injection on self-hosted servers and cache and cookie disclosures.
 - Patched sign-in library (#147): better-auth 1.7.12 closes a critical advisory where OAuth
