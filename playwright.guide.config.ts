@@ -12,7 +12,9 @@ export default defineConfig({
   timeout: 180_000,
   reporter: "list",
   // A step that can't happen fails at its own line instead of eating the whole test timeout.
-  use: { baseURL: E2E_ORIGIN, actionTimeout: 30_000 },
+  // `bypassCSP`: the shots inject styles (hiding the test probe and the caret), which the CSP
+  // blocks (ADR-0122). The E2E suite runs with the policy on.
+  use: { baseURL: E2E_ORIGIN, actionTimeout: 30_000, bypassCSP: true },
   projects: [
     {
       name: "chrome",

@@ -73,6 +73,9 @@ curl -k https://<tailnet-host>/api/health
 Expected: `{"status":"ok","app":"ok","db":"ok"}` with HTTP 200. A `503` with `"db":"down"`
 means the app cannot reach Postgres: check `docker compose logs db`.
 
+**Security headers:** `curl -skI https://<tailnet-host>/` lists `content-security-policy` and
+`Strict-Transport-Security` once each. The app sends them, not Caddy ([ADR-0122](decisions/0122-csp-and-security-headers.md)).
+
 **Daily prices:** the app fetches every public price universe at 23:30 IST and retries at
 07:00 IST ([ADR-0066](decisions/0066-price-ingest-schedule.md)). The first run comes after
 the first 23:30 following a start. Then check:
