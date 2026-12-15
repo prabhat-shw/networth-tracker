@@ -42,8 +42,8 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | | |
 | --- | --- |
 | Version | `0.1.0` |
-| Milestone | unknown |
-| Next up | see docs/STATE.md |
+| Milestone | M8 — Hardening & home deploy |
+| Next up | #347: release v1.0.0, once the owner's checks are done |
 | Decisions recorded | 127 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every

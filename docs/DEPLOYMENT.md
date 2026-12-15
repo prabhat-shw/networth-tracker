@@ -107,7 +107,8 @@ and anything that failed in `docs/SESSION_LOG.md`.
 
 ### H4. Upgrade
 
-Take a backup first (H5): `docker compose exec backup backup now`.
+Take a backup first (H5): `docker compose exec backup backup now`. If backups aren't set up yet, take the
+safety copy of H7 step 5 instead, before `git pull`.
 
 **Once, when upgrading from before 2026-12-15:** add `APP_DB_PASSWORD=` with a new random value (H1) to
 `.env`. Without it every `docker compose` command stops with `set APP_DB_PASSWORD in .env`.
