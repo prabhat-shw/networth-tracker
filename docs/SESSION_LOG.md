@@ -171,3 +171,4 @@ One line per session: date · issue · outcome.
 - 2026-12-15 · #291 CSP + security headers (ADR-0122): nonce policy from `src/proxy.ts`, fixed policy on scripts/API (workers offline), headers moved from Caddy to the app, zod jitless, own 404, `e2e/csp.spec.ts`
 - 2026-12-15 · #331 and #291 merged (PRs #332, #334); #335 filed (a device ahead of a restored server misses changes) and added to the M8 brief
 - 2026-12-15 · #294 dependency advisories: nodemailer 10.6.7 (5 advisories), vitest 5.1.2 (4), esbuild override for `drizzle-kit`'s old copy (1); `pnpm audit` clean
+- 2026-12-15 · #335 sync after a restore (ADR-0124): `restore.sh` starts a new `seq` era, pull returns `restoredSeq`, `src/sync/reconcile.ts` compares once and puts newer records back (push `base`), sync indicator says so

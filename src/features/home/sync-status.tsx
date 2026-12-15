@@ -30,7 +30,7 @@ export function SyncIndicator({
   const running = useHouseholdSync() !== null;
   const live = useSyncStatus();
   if (!given && !running) return null;
-  const { state, lastSyncedAt } = given ?? live;
+  const { state, lastSyncedAt, restored } = given ?? live;
   const base = "w-full rounded-md px-3 py-1 text-left text-xs";
   switch (state) {
     case "syncing":
@@ -40,6 +40,16 @@ export function SyncIndicator({
         </output>
       );
     case "synced":
+      if (restored)
+        return (
+          <output
+            className={`${base} block bg-sky-50 text-sky-900 dark:bg-sky-950 dark:text-sky-100`}
+          >
+            <span aria-hidden="true">↻</span> The server was restored from an
+            older backup. This device put back {restored} newer{" "}
+            {restored === 1 ? "record" : "records"}.
+          </output>
+        );
       return (
         <output className={`${base} hidden text-neutral-500 sm:block`}>
           <span aria-hidden="true">⏱</span> Synced

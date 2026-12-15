@@ -6,6 +6,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- Restoring the server from an older backup no longer loses newer changes (#335, ADR-0124). Each
+  device compares its records with the restored server, puts back what is newer, and says so.
 - Patched the library that sends sign-in emails (#294): nodemailer 10.6.7 closes five moderate
   advisories about misread addresses and a slow reply from a hostile mail server.
 - Encrypted nightly backups (#292, ADR-0123): the home server can dump its database every night,

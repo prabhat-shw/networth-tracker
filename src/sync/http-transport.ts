@@ -40,10 +40,14 @@ export function httpTransport(
   };
   return {
     async pull(since) {
-      const body = await call<{ records: WireEnvelope[] }>(
-        `${url}?since=${since}`,
-      );
-      return body.records.map(fromWire);
+      const body = await call<{
+        records: WireEnvelope[];
+        restoredSeq: number;
+      }>(`${url}?since=${since}`);
+      return {
+        records: body.records.map(fromWire),
+        restoredSeq: body.restoredSeq,
+      };
     },
     async push(records) {
       const body = await call<{
@@ -58,6 +62,7 @@ export function httpTransport(
             version: r.version,
             deleted: r.deleted,
             ciphertext: toBase64url(r.ciphertext),
+            ...(r.base === undefined ? {} : { base: r.base }),
           })),
         }),
       });

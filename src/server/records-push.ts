@@ -1,7 +1,8 @@
 /**
  * Write side of sync (ADR-0045): a member pushes sealed envelopes with per-record optimistic
  * concurrency. A record at `version` applies only over the stored `version − 1` (no row for
- * version 1); otherwise it comes back as a conflict carrying the server's envelope. The whole
+ * version 1), or over an explicit lower `base` when a device puts back what a restored server
+ * lost (ADR-0124); otherwise it comes back as a conflict carrying the server's envelope. The whole
  * push is one transaction under the household row's lock, so `seq` order is commit order.
  * The server checks only the envelope's shape and padding, never its contents.
  */
@@ -24,6 +25,8 @@ const RECORD_KEYS = "ciphertext,deleted,id,version";
 interface Push {
   id: string;
   version: number;
+  /** The stored version this write replaces; 0 for no row. */
+  base: number;
   ciphertext: Uint8Array;
   deleted: boolean;
 }
@@ -45,12 +48,16 @@ export function isPaddedEnvelope(bytes: Uint8Array): boolean {
 
 function parseRecord(x: unknown): Push | null {
   if (typeof x !== "object" || x === null || Array.isArray(x)) return null;
-  if (Object.keys(x).sort().join() !== RECORD_KEYS) return null;
-  const { id, version, ciphertext, deleted } = x as Record<string, unknown>;
+  const { base: given, ...rest } = x as Record<string, unknown>;
+  if (Object.keys(rest).sort().join() !== RECORD_KEYS) return null;
+  const { id, version, ciphertext, deleted } = rest;
   // Lowercase only: the id is bound into the AAD, and Postgres returns uuids lowercased.
   if (typeof id !== "string" || !UUID.test(id) || id !== id.toLowerCase())
     return null;
   if (!Number.isSafeInteger(version) || (version as number) < 1) return null;
+  const base = "base" in x ? given : (version as number) - 1;
+  if (!Number.isSafeInteger(base) || (base as number) < 0) return null;
+  if ((base as number) >= (version as number)) return null;
   if (typeof deleted !== "boolean" || typeof ciphertext !== "string")
     return null;
   let bytes: Uint8Array;
@@ -60,7 +67,13 @@ function parseRecord(x: unknown): Push | null {
     return null;
   }
   if (!isPaddedEnvelope(bytes)) return null;
-  return { id, version: version as number, ciphertext: bytes, deleted };
+  return {
+    id,
+    version: version as number,
+    base: base as number,
+    ciphertext: bytes,
+    deleted,
+  };
 }
 
 /** The validated records, or null for any shape, limit or duplicate violation. */
@@ -115,7 +128,7 @@ export async function pushRecords(
       return { status: 400, error: "id taken" };
     const current = new Map(stored.map((r) => [r.id, r]));
     // A base the server never had is a client bug, not a conflict: there is no envelope to return.
-    if (pushed.some((r) => r.version > 1 && !current.has(r.id)))
+    if (pushed.some((r) => r.base > 0 && !current.has(r.id)))
       return { status: 400, error: "bad request" };
 
     let seq = hh.seq;
@@ -123,7 +136,7 @@ export async function pushRecords(
     const conflicts: RecordEnvelope[] = [];
     for (const r of pushed) {
       const cur = current.get(r.id);
-      if (cur && cur.version !== r.version - 1) {
+      if (cur && cur.version !== r.base) {
         conflicts.push(toEnvelope(cur));
         continue;
       }

@@ -10,6 +10,7 @@ const RESULT: SyncResult = {
   conflicts: 0,
   rejected: 0,
   pending: false,
+  restored: 0,
 };
 
 function fakeEnv() {

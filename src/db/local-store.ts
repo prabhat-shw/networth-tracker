@@ -24,6 +24,8 @@ export interface OutboxEntry extends SealedRecord {
   householdId: string;
   /** Local clock when queued; orders the push. */
   queuedAt: number;
+  /** Server version to push over, when it isn't `version - 1` (after a restore, ADR-0124). */
+  base?: number;
 }
 
 interface Meta {
@@ -69,7 +71,8 @@ export interface LocalStore {
   cursor(): Promise<number>;
   /** Moves the cursor forward; a smaller value is ignored. */
   advanceCursor(seq: number): Promise<void>;
-  enqueue(record: SealedRecord): Promise<void>;
+  /** Queues a write, replacing any queued one. `base`: see `OutboxEntry`. */
+  enqueue(record: SealedRecord, base?: number): Promise<void>;
   outbox(): Promise<OutboxEntry[]>;
   /** Drops the queued write for `id` only if it is still `version` (a newer edit stays). */
   dequeue(id: string, version: number): Promise<void>;
@@ -105,11 +108,12 @@ export function localStore(householdId: string, now = Date.now): LocalStore {
         const cur = (await d.meta.get(householdId))?.cursor ?? 0;
         if (seq > cur) await d.meta.put({ householdId, cursor: seq });
       }),
-    async enqueue(record) {
+    async enqueue(record, base) {
       await d.outbox.put({
         householdId,
         queuedAt: now(),
         ...sealedFields(record),
+        ...(base === undefined ? {} : { base }),
       });
     },
     async outbox() {

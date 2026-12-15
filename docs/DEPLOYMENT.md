@@ -228,11 +228,15 @@ isn't saved. Expected last line: `restore: done: 600 records, 2 household(s)`.
   try the copy from the other device, or an older file.
 - Any error leaves the database as it was. There is no half-restored state.
 
-**If devices synced after that backup was taken**, they are now ahead of the server and can miss
-later changes without saying so. On each device: make sure you know the passphrase or have the
-recovery kit, note down anything entered since the backup, clear the site's data in the browser,
-then sign in and unlock again. Do one device first and check the figures before clearing the
-others. Enter what was lost again by hand.
+**If devices synced after that backup was taken**, they put the newer records back by themselves
+([ADR-0124](decisions/0124-sync-after-restore.md)). Open and unlock the app on **every** device that was in use, and leave it
+open until it says *Synced* or *The server was restored from an older backup. This device put back
+N newer records*. Then check the figures. Three limits:
+
+- An edit that only one device had comes back only when that device syncs again.
+- Only records come back. Repeat any invite, new member, passphrase or recovery-kit change made
+  since the backup.
+- This works because `restore` marks the database. Don't load a dump by any other means.
 
 ### H7. Restore drill
 

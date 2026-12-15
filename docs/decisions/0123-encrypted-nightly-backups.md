@@ -40,8 +40,8 @@ what runs the job on an unknown host OS, or what happens when a step fails.
 - CI (`backup.yml`) runs the real compose file and migrations: dump, wipe, restore, compare every
   row, plus the failure cases. The drill on the home server stays a manual owner step.
 - **A restore can be older than the devices.** They keep a higher pull cursor and newer versions
-  ([ADR-0045](0045-sync-versioning-cursor-limits.md)), so they can miss later changes. DEPLOYMENT.md H6 resets each
-  device's local copy. Edits since the backup are lost unless typed again; a better path needs app work.
+  ([ADR-0045](0045-sync-versioning-cursor-limits.md)), so they can miss later changes. Solved in
+  [ADR-0124](0124-sync-after-restore.md): a restore starts a new sequence era and devices put newer records back.
 - A vault in a backup opens with the passphrase of *that night*. Changing the passphrase does
   not protect older backups.
 - The server can write to, and delete from, the folder on the other device, so someone who takes
