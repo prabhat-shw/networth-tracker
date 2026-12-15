@@ -35,6 +35,7 @@ time; if one is missing, look for the nearest equivalent and fix this file in yo
 | Key | Value |
 | --- | --- |
 | `POSTGRES_PASSWORD` | A long random value (command below). Also update it inside `DATABASE_URL` |
+| `APP_DB_PASSWORD` | A different long random value: the app's own database login, which can't change tables ([ADR-0127](decisions/0127-least-privilege-on-the-server.md)) |
 | `BETTER_AUTH_SECRET` | A different long random value |
 | `APP_ORIGIN` | `https://<machine>.<tailnet>.ts.net`, from `tailscale status` or the Tailscale admin console |
 | `BIND_ADDR` | The machine's Tailscale IP, from `tailscale ip -4` (e.g. `100.x.y.z`). **Never `0.0.0.0`** |
@@ -43,8 +44,8 @@ time; if one is missing, look for the nearest equivalent and fix this file in yo
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Mail server for sign-in codes (ADR-0020). Gmail: `smtp.gmail.com`, `465`, your address, an [app password](https://myaccount.google.com/apppasswords). The server must offer TLS (port 465, or 587 with STARTTLS), or no mail is sent |
 
 Random value, PowerShell:
-`[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`
-(bash: `openssl rand -base64 32`). `.env` is git-ignored and Docker-ignored; never commit it.
+`[Convert]::ToHexString([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`
+(bash: `openssl rand -hex 32`). Use these, not base64: a `/` in a database password breaks its URL. `.env` is git-ignored and Docker-ignored; never commit it.
 
 ### H2. Start the stack
 
@@ -59,7 +60,7 @@ $env:GIT_SHA = git rev-parse --short HEAD; docker compose up -d --build
 ```
 
 Compose starts, in order: `db` (waits until healthy) → `migrate` (applies `drizzle/`, then
-exits 0) → `app` → `caddy` ([ADR-0011](decisions/0011-database-access-and-migrations.md)).
+creates the app's database login, then exits 0) → `app` → `caddy` ([ADR-0011](decisions/0011-database-access-and-migrations.md)).
 The first build takes a few minutes.
 
 ### H3. Verify
@@ -107,6 +108,9 @@ and anything that failed in `docs/SESSION_LOG.md`.
 ### H4. Upgrade
 
 Take a backup first (H5): `docker compose exec backup backup now`.
+
+**Once, when upgrading from before 2026-12-15:** add `APP_DB_PASSWORD=` with a new random value (H1) to
+`.env`. Without it every `docker compose` command stops with `set APP_DB_PASSWORD in .env`.
 
 ```bash
 git switch main && git pull
@@ -321,7 +325,7 @@ ends with a check.
 4. Expand **Environment Variables**. Vercel **pre-fills rows from `.env.example`**: placeholders
    such as `POSTGRES_PASSWORD=change-me` and `DATABASE_URL=postgres://…@localhost…`.
    Before adding anything:
-   - **Remove** the rows `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `BIND_ADDR`,
+   - **Remove** the rows `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `APP_DB_PASSWORD`, `BIND_ADDR`,
      and `DATABASE_URL` (Neon provides the real one in S3; if it is left here, S3 fails with
      *"already has an existing environment variable with name DATABASE_URL"*).
 5. Make sure these four rows exist with exactly these values (edit pre-filled ones, add the rest):
@@ -478,7 +482,7 @@ Everyone after you (a spouse) is invited from the app's Household panel (#64), n
 - Not invited (and the database already has users), or the invite has expired: redo step 2.
 - Rate limit: 3 requests per 5 minutes per IP; wait and retry.
 - Mail server error: **Logs** → filter `/api/auth/email-otp/send-verification-otp` →
-  `Failed to run background task` (usually the Gmail app password, or `SMTP_PORT` 465 vs 587).
+  `mail-failed` (usually the Gmail app password, or `SMTP_PORT` 465 vs 587).
   The line shows only a code: `EAUTH` is a refused password (ADR-0126).
 
 ### S7. Leave these settings alone

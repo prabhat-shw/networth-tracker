@@ -25,9 +25,9 @@ or has little effect.
 | 2 | Medium | A failing database query is logged with its parameters. Seen: IP and path. Sign-in queries can print an email, session token or code hash. Never household plaintext | **Fixed** in #338 |
 | 3 | Low | Request bodies are buffered before the size limit applies when `Content-Length` is missing, and always on the vault route. A signed-in member could exhaust memory | **Fixed** in #338 |
 | 4 | Medium | A member can't be removed and the household key can't be changed. Mentioned only in the succession-packet table | #340; accepted for v1.0 |
-| 5 | Low | With an emptied database, pruning still runs on the other device and could replace real backups over time | #341 |
-| 6 | Low | The app container keeps default Linux capabilities and a writable filesystem, and uses the Postgres superuser | #341 |
-| 7 | Low | Sign-in response time shows whether an address has an account (tailnet only) | #341 |
+| 5 | Low | With an emptied database, pruning still runs on the other device and could replace real backups over time | **Fixed** in #341 |
+| 6 | Low | The app container keeps default Linux capabilities and a writable filesystem, and uses the Postgres superuser | **Fixed** in #341 |
+| 7 | Low | Sign-in response time shows whether an address has an account (tailnet only) | **Fixed** in #341 |
 | 8 | Medium | On port 587 mail fell back to clear text if the server offered no TLS: SMTP password and sign-in code readable on the way. Reproduced | **Fixed**: TLS required |
 | 9 | Medium | CI lacked controls SECURITY.md listed: static analysis, dependency review, `osv-scanner`, SBOM | **Fixed**: CodeQL and dependency review added, the claim corrected |
 | 10 | Low | GitHub Actions used movable tags | **Fixed**: pinned to commits |

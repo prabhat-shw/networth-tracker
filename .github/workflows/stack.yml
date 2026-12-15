@@ -1,0 +1,37 @@
+name: Stack
+
+# The home server's real stack, started once (ADR-0127). Runs when a file it is made of changes;
+# ci.yml still gates every PR.
+on:
+  pull_request:
+    paths: &paths
+      - "docker-compose.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "Caddyfile"
+      - "next.config.ts"
+      - "drizzle/**"
+      - "scripts/db-app-role.mjs"
+      - "scripts/stack-test.sh"
+      - "src/server/auth.ts"
+      - "src/server/db/**"
+      - ".github/workflows/stack.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: stack-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  stack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - run: shellcheck scripts/stack-test.sh
+      - run: scripts/stack-test.sh

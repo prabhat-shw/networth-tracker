@@ -74,13 +74,16 @@ with a backup **and** the age private key sees:
 
 - gitleaks (secrets), CodeQL (static analysis of the code and the workflows), `pnpm audit` on shipped
   packages and dependency review on every PR, both from *moderate* up ([ADR-0125](decisions/0125-security-review-decisions.md))
+- Home stack (`stack.yml`, [ADR-0127](decisions/0127-least-privilege-on-the-server.md)): the app container is read-only, without capabilities, and its
+  database login can't create, alter or drop a table; Caddy cuts off bodies over 5 MB
+- A sign-in request is answered before the address is looked up or mail is sent (unit, ADR-0127)
 - Server logs: a failing query on a data or sign-in route logs no email, token or other parameter, and every
   API route goes through that wrapper; a request body is cut off at its cap while reading (unit, [ADR-0126](decisions/0126-safe-error-logs-and-body-caps.md))
 - Mail is sent only over TLS, unless the mail server is on the same machine (unit, ADR-0125)
 - Doc-size caps, typecheck, Biome, unit tests
 - Backup round trip (`backup.yml`, [ADR-0123](decisions/0123-encrypted-nightly-backups.md)): dump, wipe, restore, every row identical; a wrong
   key, a cut file, SQL that fails half way and a database in use all change nothing; a failed dump
-  leaves no file and prunes nothing; an unknown SSH host key fails the copy
+  leaves no file and prunes nothing; an emptied database prunes nothing on either side; an unknown SSH host key fails the copy
 - `src/crypto` known-answer vectors (RFC/Wycheproof/PHC) and fail-closed tests on every PR
   ([ADR-0013](decisions/0013-crypto-primitives-and-envelope.md)); production Argon2id params
   asserted there, while other tests use the bounds floor for speed ([ADR-0028](decisions/0028-fast-kdf-in-tests.md))
