@@ -170,3 +170,4 @@ One line per session: date · issue · outcome.
 - 2026-12-15 · #331 M8 brief (`docs/phases/M8.md`): order, parallel tracks (#291 + #292), reserved ADR-0122/0123, owner's backup target (tailnet device over SSH)
 - 2026-12-15 · #291 CSP + security headers (ADR-0122): nonce policy from `src/proxy.ts`, fixed policy on scripts/API (workers offline), headers moved from Caddy to the app, zod jitless, own 404, `e2e/csp.spec.ts`
 - 2026-12-15 · #331 and #291 merged (PRs #332, #334); #335 filed (a device ahead of a restored server misses changes) and added to the M8 brief
+- 2026-12-15 · #294 dependency advisories: nodemailer 10.6.7 (5 advisories), vitest 5.1.2 (4), esbuild override for `drizzle-kit`'s old copy (1); `pnpm audit` clean

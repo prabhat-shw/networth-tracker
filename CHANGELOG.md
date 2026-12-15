@@ -6,6 +6,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- Patched the library that sends sign-in emails (#294): nodemailer 10.6.7 closes five moderate
+  advisories about misread addresses and a slow reply from a hostile mail server.
 - Encrypted nightly backups (#292, ADR-0123): the home server can dump its database every night,
   encrypt it to a key it never holds, and copy it to another device on your tailnet. Restoring
   is all or nothing. Off until you set it up (DEPLOYMENT.md H5 to H7).
