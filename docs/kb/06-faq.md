@@ -33,6 +33,11 @@ Nobody can — that is the point of the design. Use your 24-word recovery kit, o
 spouse to re-share the household key with a new account. If both are gone, so is the data.
 See [How your privacy works](03-how-privacy-works.md).
 
+**I lost my phone. What should I do?**
+On another device, open **Settings → Signed-in devices** and sign the phone out. It gets nothing
+new from then on, but keeps what it already downloaded, so lock or erase it too. See
+[Lock, unlock and getting back in](../guide/08-lock-and-recovery.md).
+
 **Does it work without internet?**
 Yes. Everything is stored on your device; changes sync when you are back online. Prices will
 be stale, and the app will say so rather than pretend.
