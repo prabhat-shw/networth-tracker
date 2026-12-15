@@ -1,7 +1,7 @@
 // Settings → Signed-in devices (ADR-0128) in a real browser: signing another device out, and
 // signing out here through the gate, which must leave no device key and no records behind.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render } from "vitest-browser-react";
+import { cleanup, render } from "vitest-browser-react";
 import { createHousehold } from "@/crypto/household";
 import type { IdentityVault } from "@/crypto/vault";
 import {
@@ -50,8 +50,12 @@ const show = (vault: IdentityVault, api: SessionsApi, signOut = vi.fn()) =>
     </SecurityContext>,
   );
 
-afterEach(() => {
+/** Test files share one IndexedDB, and some of these tests end with the data kept. */
+const cleanups: (() => Promise<void>)[] = [];
+afterEach(async () => {
   vi.restoreAllMocks();
+  await cleanup();
+  for (const clear of cleanups.splice(0)) await clear();
 });
 
 describe("Signed-in devices", () => {
@@ -100,6 +104,10 @@ describe("signing out here", () => {
       ? { ...real, clear: () => Promise.reject(new Error("blocked")) }
       : real;
     const records = localStore(household.householdId);
+    cleanups.push(
+      () => real.clear(),
+      () => records.clear(),
+    );
     await records.putEnvelopes([
       {
         id: crypto.randomUUID(),
