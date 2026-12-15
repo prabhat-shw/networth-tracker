@@ -210,10 +210,13 @@ export const DEVICE_SLOT = {
 /** Fresh browser profiles whose every request is recorded for the leak scan. */
 export function profiles(browser: Browser) {
   const requests: string[] = [];
+  /** Console reports of the app breaking its own CSP (ADR-0122). */
+  const violations: string[] = [];
   const contexts: BrowserContext[] = [];
   const pages: Page[] = [];
   return {
     requests,
+    violations,
     pages,
     async open() {
       const context = await browser.newContext();
@@ -221,6 +224,10 @@ export function profiles(browser: Browser) {
         requests.push(`${r.method()} ${r.url()}
 ${r.postData() ?? ""}`),
       );
+      context.on("console", (m) => {
+        if (m.text().includes("Content Security Policy"))
+          violations.push(m.text());
+      });
       contexts.push(context);
       const page = await context.newPage();
       pages.push(page);
@@ -244,6 +251,8 @@ export async function expectNoLeaks(
   sql: postgres.Sql,
   secrets: string[],
 ) {
+  expect(run.violations, "CSP violations").toEqual([]);
+
   for (const r of run.requests)
     for (const s of secrets) expect(r, "request").not.toContain(s);
 

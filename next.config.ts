@@ -6,6 +6,7 @@ import {
   isDemoMode,
   isStaging,
 } from "./src/lib/deploy-guard";
+import { COMMON_HEADERS, RESOURCE_CSP } from "./src/lib/security-headers";
 
 // Fails the Vercel build unless DEMO_MODE=true (ADR-0006).
 assertDeploySafe(process.env);
@@ -48,6 +49,17 @@ const nextConfig: NextConfig = {
   output: isStaging(process.env) ? undefined : "standalone",
   reactStrictMode: true,
   poweredByHeader: false,
+  // Pages get their CSP, with a nonce, from src/proxy.ts (ADR-0122). The dev server's own
+  // scripts need more than RESOURCE_CSP allows, so that one is for real builds only.
+  headers: async () => [
+    { source: "/:path*", headers: COMMON_HEADERS },
+    ...(process.env.NODE_ENV === "development"
+      ? []
+      : ["/api/:path*", "/_next/static/:path*"].map((source) => ({
+          source,
+          headers: [{ key: "Content-Security-Policy", value: RESOURCE_CSP }],
+        }))),
+  ],
   env: {
     NEXT_PUBLIC_APP_VERSION: pkg.version,
     NEXT_PUBLIC_GIT_SHA: resolveGitSha(),

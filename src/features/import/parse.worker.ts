@@ -6,6 +6,7 @@
  * rows for the column mapping (#263). It never fetches, logs or stores anything: the bytes and the password
  * live only in this one-shot worker.
  */
+import "@/lib/zod-jitless"; // first: before any schema module (ADR-0122)
 import { parseCams } from "@/parsers/cas/cams";
 import { parseDepository } from "@/parsers/cas/depository";
 import { detectStatement } from "@/parsers/cas/detect";
