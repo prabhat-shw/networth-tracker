@@ -6,6 +6,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- The server's log no longer contains email addresses, session tokens or IP addresses when a
+  database query fails (#338, ADR-0126), and oversized requests are cut off while they arrive.
 - Sign-in emails are now sent only over an encrypted connection (#293, ADR-0125). If your mail
   server doesn't offer one, no mail is sent. Gmail is unaffected.
 - The whole app had a security review before v1.0 (#293). The findings and what is still open are in

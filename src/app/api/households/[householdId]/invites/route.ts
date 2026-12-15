@@ -3,6 +3,7 @@ import { getDb } from "@/server/db/client";
 import type { GuardDeps } from "@/server/guard";
 import { cancelInvite } from "@/server/households";
 import { inviteMember, listInvites } from "@/server/members";
+import { safeRoute } from "@/server/safe-log";
 
 export const dynamic = "force-dynamic";
 
@@ -15,10 +16,13 @@ const deps = (): GuardDeps => ({
 });
 
 /** Household invites: list open ones, invite an email (ADR-0023). */
-export const GET = async (request: Request, { params }: Ctx) =>
-  listInvites(deps(), request, (await params).householdId);
-export const POST = async (request: Request, { params }: Ctx) =>
-  inviteMember(deps(), request, (await params).householdId);
+export const GET = safeRoute(async (request, { params }: Ctx) =>
+  listInvites(deps(), request, (await params).householdId),
+);
+export const POST = safeRoute(async (request, { params }: Ctx) =>
+  inviteMember(deps(), request, (await params).householdId),
+);
 /** A member cancels an invite, `{ emailHash }` in the body (#52). */
-export const DELETE = async (request: Request, { params }: Ctx) =>
-  cancelInvite(deps(), request, (await params).householdId);
+export const DELETE = safeRoute(async (request, { params }: Ctx) =>
+  cancelInvite(deps(), request, (await params).householdId),
+);

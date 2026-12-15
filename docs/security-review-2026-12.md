@@ -22,8 +22,8 @@ or has little effect.
 | # | Rank | Finding | Outcome |
 | --- | --- | --- | --- |
 | 1 | Medium | No sign-out and no way to end another device's session. With app lock off, a lost unlocked phone keeps reading the household's data | #339 |
-| 2 | Medium | A failing database query is logged with its parameters. Seen: IP and path. Sign-in queries can print an email, session token or code hash. Never household plaintext | #338 |
-| 3 | Low | Request bodies are buffered before the size limit applies when `Content-Length` is missing, and always on the vault route. A signed-in member could exhaust memory | #338 |
+| 2 | Medium | A failing database query is logged with its parameters. Seen: IP and path. Sign-in queries can print an email, session token or code hash. Never household plaintext | **Fixed** in #338 |
+| 3 | Low | Request bodies are buffered before the size limit applies when `Content-Length` is missing, and always on the vault route. A signed-in member could exhaust memory | **Fixed** in #338 |
 | 4 | Medium | A member can't be removed and the household key can't be changed. Mentioned only in the succession-packet table | #340; accepted for v1.0 |
 | 5 | Low | With an emptied database, pruning still runs on the other device and could replace real backups over time | #341 |
 | 6 | Low | The app container keeps default Linux capabilities and a writable filesystem, and uses the Postgres superuser | #341 |

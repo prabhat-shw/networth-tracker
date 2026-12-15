@@ -1,6 +1,7 @@
 import { getAuth } from "@/server/auth";
 import { getDb } from "@/server/db/client";
 import type { GuardDeps } from "@/server/guard";
+import { safeRoute } from "@/server/safe-log";
 import { getVault, putVault } from "@/server/vault";
 
 export const dynamic = "force-dynamic";
@@ -12,5 +13,5 @@ const deps = (): GuardDeps => ({
 });
 
 /** The signed-in user's identity vault (ADR-0022). */
-export const GET = (request: Request) => getVault(deps(), request);
-export const PUT = (request: Request) => putVault(deps(), request);
+export const GET = safeRoute((request) => getVault(deps(), request));
+export const PUT = safeRoute((request) => putVault(deps(), request));

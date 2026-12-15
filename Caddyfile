@@ -1,6 +1,10 @@
 # Served only on the tailnet (ADR-0006). APP_ORIGIN is the tailnet hostname.
 {$APP_ORIGIN:localhost} {
 	encode zstd gzip
+	# A second cap on every request body (ADR-0126). The largest real one, a sync push, is 4 MiB.
+	request_body {
+		max_size 5MB
+	}
 	# Security headers come from the app itself, the same on every host (ADR-0122).
 	reverse_proxy app:3000
 }

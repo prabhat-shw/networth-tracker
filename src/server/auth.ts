@@ -15,6 +15,7 @@ import { createTransport } from "nodemailer";
 import { getDb } from "./db/client";
 import * as schema from "./db/schema";
 import { type InviteStore, pgInviteStore } from "./invites";
+import { authLog, ConfigError } from "./safe-log";
 
 export type SendMail = (
   to: string,
@@ -92,6 +93,11 @@ export function createAuth(deps: AuthDeps) {
     secret: deps.secret,
     database: deps.database,
     telemetry: { enabled: false },
+    // Its default logger prints errors whole, query parameters included (ADR-0126).
+    logger: { log: authLog },
+    // Unexpected errors go to `safeRoute`; otherwise its router prints them whole itself.
+    // Expected ones (a wrong code, a rate limit) still get their normal answers.
+    onAPIError: { throw: true },
     emailAndPassword: { enabled: false },
     rateLimit: {
       enabled: true,
@@ -187,7 +193,7 @@ export function smtpMailer(env = process.env): SendMail {
     const demo = env.DEMO_MODE === "true";
     if (demo && !env.SMTP_DEMO_TO) return;
     if (!env.SMTP_HOST || !env.SMTP_FROM)
-      throw new Error("SMTP is not configured");
+      throw new ConfigError("SMTP is not configured");
     await transport.sendMail({
       from: env.SMTP_FROM,
       to: demo ? env.SMTP_DEMO_TO : to,
@@ -204,7 +210,7 @@ export function getAuth() {
   if (instance) return instance;
   const { APP_ORIGIN, BETTER_AUTH_SECRET } = process.env;
   if (!APP_ORIGIN || !BETTER_AUTH_SECRET)
-    throw new Error("APP_ORIGIN and BETTER_AUTH_SECRET must be set");
+    throw new ConfigError("APP_ORIGIN and BETTER_AUTH_SECRET must be set");
   const db = getDb();
   instance = createAuth({
     database: drizzleAdapter(db, { provider: "pg", schema }),

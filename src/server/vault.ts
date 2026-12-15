@@ -14,6 +14,7 @@ import {
   type VaultSlots,
   vaultSlots,
 } from "@/crypto/wire";
+import { readText } from "./body";
 import { identityVaults } from "./db/schema";
 import { type Db, deny, type GuardDeps } from "./guard";
 
@@ -61,9 +62,8 @@ export async function putVault(
   if (!userId) return deny(401);
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return fail(415, "content-type must be application/json");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_VAULT_JSON_BYTES)
-    return fail(413, "vault too large");
+  const text = await readText(request, MAX_VAULT_JSON_BYTES);
+  if (text === null) return fail(413, "vault too large");
 
   let vault: ReturnType<typeof decodeVault>;
   try {

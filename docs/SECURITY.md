@@ -41,7 +41,7 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
 | Stranger reaching a fresh server | Signs up before the owner | One-time, atomic first-owner claim only while no user exists ([ADR-0046](decisions/0046-first-sign-up-owns-empty-server.md)); production is Tailscale-only; sign in right after the first deploy |
 | Curious household member | Legitimate login | None by design: every member holds the household key and can read and change every record. There are no private records. Ownership shares decide the figures, not who can see them. Removing a member isn't possible yet (#340) |
 | Thief of a backup file | Has the file, or the device or disk it sits on | `age`-encrypted to a key that is never on the server ([ADR-0123](decisions/0123-encrypted-nightly-backups.md)). Without that key only file sizes and dates show. With it, see *What a backup holds* |
-| Us (the developers) | Bugs | Plaintext-scan test on the DB, cross-household E2E isolation test; no household data in logs (account data: see accepted risks) |
+| Us (the developers) | Bugs | Plaintext-scan test on the DB, cross-household E2E isolation test; errors logged without messages or query parameters ([ADR-0126](decisions/0126-safe-error-logs-and-body-caps.md)) |
 
 ## What a backup holds
 
@@ -74,6 +74,8 @@ with a backup **and** the age private key sees:
 
 - gitleaks (secrets), CodeQL (static analysis of the code and the workflows), `pnpm audit` on shipped
   packages and dependency review on every PR, both from *moderate* up ([ADR-0125](decisions/0125-security-review-decisions.md))
+- Server logs: a failing query on a data or sign-in route logs no email, token or other parameter, and every
+  API route goes through that wrapper; a request body is cut off at its cap while reading (unit, [ADR-0126](decisions/0126-safe-error-logs-and-body-caps.md))
 - Mail is sent only over TLS, unless the mail server is on the same machine (unit, ADR-0125)
 - Doc-size caps, typecheck, Biome, unit tests
 - Backup round trip (`backup.yml`, [ADR-0123](decisions/0123-encrypted-nightly-backups.md)): dump, wipe, restore, every row identical; a wrong
@@ -184,7 +186,6 @@ with a backup **and** the age private key sees:
   app lock on, it yields ciphertext and metadata only; with it off, that device can open the records.
 - **No rate limit on household, record, vault and price routes** ([ADR-0125](decisions/0125-security-review-decisions.md)): only signed-in members on
   the tailnet reach them. Revisit before exposing the server to the internet.
-- **Server logs can name an email address or IP** when a database query fails (#338). Never household data.
 - Lose passphrase + recovery kit + spouse's copy ⇒ data unrecoverable (disclosed in-app).
 - Third-party price feeds are unofficial and may break or be poisoned; every price has a
   manual override and a staleness indicator.
