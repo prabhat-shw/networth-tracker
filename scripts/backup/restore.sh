@@ -21,7 +21,10 @@ for arg in "$@"; do
   case $arg in
   --replace) replace=true ;;
   -*) die "unknown option $arg" ;;
-  *) [[ -z $file ]] && file=$DIR/$(basename "$arg") || die "give one file" ;;
+  *)
+    [[ -z $file ]] || die "give one file"
+    file=$DIR/$(basename "$arg")
+    ;;
   esac
 done
 if [[ -z $file ]]; then

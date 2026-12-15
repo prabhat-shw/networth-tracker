@@ -3,6 +3,7 @@
 # compare every row. Run by .github/workflows/backup.yml. It wipes volumes, so it uses its own
 # project name and refuses to run where a .env (a real deployment) exists.
 # Needs: docker, `pnpm install`, passwordless sudo (the backup files belong to root).
+# shellcheck disable=SC2119,SC2120 # backup() gets its arguments through refuses()
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 [[ ! -e .env ]] || { echo "refusing to run next to a real .env" >&2; exit 1; }
@@ -164,7 +165,7 @@ refuses 1 "not empty" restore "$last" <"$work/identity.txt"
 same_as_before "a refused restore changed the database"
 
 step "Broken files for the failure cases"
-sudo head -c -100 "$BACKUP_DIR/$last" >"$work/cut"
+sudo cat "$BACKUP_DIR/$last" | head -c -100 >"$work/cut"
 # Well encrypted and complete, but the SQL fails half way through.
 printf 'CREATE TABLE half (i int);\nSELECT 1/0;\n-- PostgreSQL database dump complete\n' | gzip |
   age_image age -r "$BACKUP_AGE_RECIPIENT" >"$work/half"
