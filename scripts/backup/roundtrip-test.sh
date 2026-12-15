@@ -58,7 +58,7 @@ SELECT format('SELECT %L, count(*), md5(coalesce(string_agg(t::text, chr(10) ORD
               schemaname || '.' || tablename, schemaname, tablename)
 FROM pg_tables WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1 \gexec
 SELECT indexdef FROM pg_indexes WHERE schemaname NOT IN ('pg_catalog', 'information_schema') ORDER BY 1;
-SELECT conrelid::regclass, pg_get_constraintdef(oid) FROM pg_constraint
+SELECT conrelid::regclass::text, pg_get_constraintdef(oid) FROM pg_constraint
 WHERE connamespace = 'public'::regnamespace ORDER BY 1, 2;
 SELECT id, household_id, version, seq, updated_at, deleted, encode(sha256(ciphertext), 'hex')
 FROM records ORDER BY id;

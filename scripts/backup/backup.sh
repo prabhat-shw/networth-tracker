@@ -42,7 +42,7 @@ local_names() { find "$DIR" -maxdepth 1 -type f | sed 's|.*/||' | { grep -xE "$N
 # Runs SFTP commands (one per argument) on the other device. Any failing command fails the batch.
 remote() {
   printf '%s\n' "cd \"$BACKUP_SSH_DIR\"" "$@" |
-    sftp -q -b - -P "${BACKUP_SSH_PORT:-22}" -i /tmp/ssh_key \
+    sftp -b - -o LogLevel=ERROR -P "${BACKUP_SSH_PORT:-22}" -i /tmp/ssh_key \
       -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
       -o UserKnownHostsFile="$SSH_FILES/known_hosts" -o GlobalKnownHostsFile=/dev/null \
       -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4 \
