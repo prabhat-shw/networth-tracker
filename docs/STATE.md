@@ -1,4 +1,4 @@
-_Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backups #333, dependency advisories #336, sync after a restore #337, security review #342, safe error logs #338; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backups #333, dependency advisories #336, sync after a restore #337, security review #342, safe error logs #343, least privilege #341; earlier sessions: see SESSION_LOG.md) · next session: start here_
 
 ## Where we are
 
@@ -8,9 +8,9 @@ _Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backup
 
 ## Next session picks up
 
-1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Done: brief #331, CSP + headers #291 ([ADR-0122](decisions/0122-csp-and-security-headers.md)), backup code #292 ([ADR-0123](decisions/0123-encrypted-nightly-backups.md), PR #333), dependency advisories #294 (`pnpm audit` clean on 2026-12-15), sync after a restore #335 ([ADR-0124](decisions/0124-sync-after-restore.md)). Security review #293 ([report](security-review-2026-12.md), [ADR-0125](decisions/0125-security-review-decisions.md)): merged. #338 (error logs, body caps, [ADR-0126](decisions/0126-safe-error-logs-and-body-caps.md)): its PR waits for the owner's approval. **Next: #341** (backup pruning, container rights), then #339 (sign-out, UX first). #340 (member removal, key rotation) is accepted for v1.0. Then file the v1.0 issue. #93 Google sign-in stays later. **#292 stays open** until the owner does DEPLOYMENT.md H5 (setup) and the H7 drill on the home server.
+1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Done: brief #331, CSP + headers #291 ([ADR-0122](decisions/0122-csp-and-security-headers.md)), backup code #292 ([ADR-0123](decisions/0123-encrypted-nightly-backups.md), PR #333), dependency advisories #294 (`pnpm audit` clean on 2026-12-15), sync after a restore #335 ([ADR-0124](decisions/0124-sync-after-restore.md)). Security review #293 ([report](security-review-2026-12.md), [ADR-0125](decisions/0125-security-review-decisions.md)): merged. #338 (error logs, body caps, [ADR-0126](decisions/0126-safe-error-logs-and-body-caps.md)): merged. #341 (container and database rights, backup pruning, sign-in timing, [ADR-0127](decisions/0127-least-privilege-on-the-server.md)): its PR waits for the owner's approval. **Next: #339** (sign-out, UX first). #340 (member removal, key rotation) is accepted for v1.0. Then file the v1.0 issue. #93 Google sign-in stays later. **#292 stays open** until the owner does DEPLOYMENT.md H5 (setup) and the H7 drill on the home server.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
-3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
+3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4 (add `APP_DB_PASSWORD` to `.env` first), then smoke-test on a real phone.
 
 ## Also open
 
@@ -37,6 +37,7 @@ _Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backup
   the Better Auth memory adapter, which hides schema bugs.
 - Repo is **public** (ADR-0010); `main` protected (PR + green `verify`/`security`). Kanban: https://github.com/users/prabhat-shw/projects/2. Move cards as you go.
 - **Merging:** `gh pr merge <N> --squash` works from this machine (runs as the owner's account) once checks are green. "Base branch policy prohibits the merge" with green checks = a cancelled duplicate CI run (labels set at `gh pr create`): `gh run rerun <id>` each cancelled one.
+- The app can't change tables at run time (ADR-0127): every DDL is a migration. Compose, Dockerfile or Caddy changes run `scripts/stack-test.sh` in CI.
 - Merge policy (owner): merge when CI is green **and the owner says so** in the session
   (the auto-mode classifier blocks unrequested merges). `area:crypto`/`area:security` always wait for approval.
 - `docs/` is excluded from Biome; `next dev` appends an agent-rules block to `CLAUDE.md` (committed on purpose).

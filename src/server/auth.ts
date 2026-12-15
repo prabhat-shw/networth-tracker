@@ -11,11 +11,12 @@ import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { after } from "next/server";
 import { createTransport } from "nodemailer";
 import { getDb } from "./db/client";
 import * as schema from "./db/schema";
 import { type InviteStore, pgInviteStore } from "./invites";
-import { authLog, ConfigError } from "./safe-log";
+import { authLog, ConfigError, logMailFailure } from "./safe-log";
 
 export type SendMail = (
   to: string,
@@ -30,6 +31,11 @@ export interface AuthDeps {
   /** Public origin, e.g. https://networth.tailXXXX.ts.net. */
   origin: string;
   secret: string;
+  /**
+   * Runs a mail job after the answer is sent, so the answer takes as long for an address without
+   * an account (ADR-0127). Unset (tests): the answer waits for the mail.
+   */
+  background?: (job: () => Promise<void>) => void;
   /** Rate-limit counters: "database" in production (survives restarts, serverless-safe). */
   rateLimitStorage: "memory" | "database";
 }
@@ -86,6 +92,10 @@ export function createAuth(deps: AuthDeps) {
   const { hostname, protocol } = new URL(deps.origin);
   const secure = protocol === "https:";
   const { default: base, ...customRules } = RATE_LIMITS;
+  const mailJob = async (job: () => Promise<void>) => {
+    if (deps.background) deps.background(() => job().catch(logMailFailure));
+    else await job();
+  };
   return betterAuth({
     appName: "NetWorth",
     baseURL: deps.origin,
@@ -135,32 +145,37 @@ export function createAuth(deps: AuthDeps) {
         storeOTP: "hashed",
         // Same response either way, so the endpoint does not reveal who is registered.
         async sendVerificationOTP({ email, otp, type }, ctx) {
-          if (type !== "sign-in" || !(await mayMail(deps, email, ctx))) return;
-          await deps.sendMail(
-            email,
-            "Your NetWorth sign-in code",
-            `Your sign-in code is ${otp}. It expires in 5 minutes.\n\n` +
-              "If you did not ask for it, ignore this email.",
-          );
+          if (type !== "sign-in") return;
+          await mailJob(async () => {
+            if (!(await mayMail(deps, email, ctx))) return;
+            await deps.sendMail(
+              email,
+              "Your NetWorth sign-in code",
+              `Your sign-in code is ${otp}. It expires in 5 minutes.\n\n` +
+                "If you did not ask for it, ignore this email.",
+            );
+          });
         },
       }),
       magicLink({
         expiresIn: LINK_TTL_S,
         storeToken: "hashed",
         async sendMagicLink({ email, token }, ctx) {
-          if (!(await mayMail(deps, email, ctx))) return;
-          await deps.sendMail(
-            email,
-            "Sign in to NetWorth",
-            `Open this link on the device you are signing in on:
+          await mailJob(async () => {
+            if (!(await mayMail(deps, email, ctx))) return;
+            await deps.sendMail(
+              email,
+              "Sign in to NetWorth",
+              `Open this link on the device you are signing in on:
 
 ` +
-              `${signInLink(deps.origin, token)}
+                `${signInLink(deps.origin, token)}
 
 ` +
-              `It works once and expires in ${LINK_TTL_S / 60} minutes. ` +
-              "If you did not ask for it, ignore this email.",
-          );
+                `It works once and expires in ${LINK_TTL_S / 60} minutes. ` +
+                "If you did not ask for it, ignore this email.",
+            );
+          });
         },
       }),
       passkey({ rpID: hostname, rpName: "NetWorth", origin: deps.origin }),
@@ -219,6 +234,7 @@ export function getAuth() {
     origin: APP_ORIGIN,
     secret: BETTER_AUTH_SECRET,
     rateLimitStorage: "database",
+    background: (job) => after(job),
   });
   return instance;
 }
