@@ -173,3 +173,4 @@ One line per session: date · issue · outcome.
 - 2026-12-15 · #294 dependency advisories: nodemailer 10.6.7 (5 advisories), vitest 5.1.2 (4), esbuild override for `drizzle-kit`'s old copy (1); `pnpm audit` clean
 - 2026-12-15 · #335 sync after a restore (ADR-0124): `restore.sh` starts a new `seq` era, pull returns `restoredSeq`, `src/sync/reconcile.ts` compares once and puts newer records back (push `base`), sync indicator says so
 - 2026-12-15 · #335 merged (PR #337). #293 whole-app security review (ADR-0125, `security-review-2026-12.md`): no high finding; fixed mail TLS, CodeQL + dependency review, pinned actions, E2E paths; filed #338, #339, #340, #341
+- 2026-12-15 · #293 merged (PR #342). #338 (ADR-0126): `safeRoute` on every API route, error logs without messages or query parameters, Better Auth logger and router covered, bodies capped while reading, Caddy 5 MB cap

@@ -6,6 +6,7 @@
  */
 import { and, eq, gt, type SQL, sql } from "drizzle-orm";
 import { fromBase64url, toBase64url, VaultFormatError } from "@/crypto/wire";
+import { readText } from "./body";
 import {
   householdInvites,
   householdMembers,
@@ -35,11 +36,8 @@ export async function readBody(
 ): Promise<Record<string, unknown> | Response> {
   if (!request.headers.get("content-type")?.startsWith("application/json"))
     return fail(415, "content-type must be application/json");
-  if (Number(request.headers.get("content-length") ?? 0) > maxBytes)
-    return fail(413, "body too large");
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > maxBytes)
-    return fail(413, "body too large");
+  const text = await readText(request, maxBytes);
+  if (text === null) return fail(413, "body too large");
   let body: unknown;
   try {
     body = JSON.parse(text);

@@ -1,13 +1,14 @@
 import { getAuth } from "@/server/auth";
 import { getDb } from "@/server/db/client";
 import { serveUniverse } from "@/server/prices";
+import { safeRoute } from "@/server/safe-log";
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ kind: string; date: string }> };
 
 /** A whole public price universe, the same bytes for every caller (ADR-0064). */
-export const GET = async (request: Request, { params }: Ctx) => {
+export const GET = safeRoute(async (request, { params }: Ctx) => {
   const { kind, date } = await params;
   return serveUniverse(
     {
@@ -19,4 +20,4 @@ export const GET = async (request: Request, { params }: Ctx) => {
     kind,
     date,
   );
-};
+});

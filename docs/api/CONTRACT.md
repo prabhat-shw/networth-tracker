@@ -114,6 +114,8 @@ Every household-scoped route runs the membership guard first. No or invalid sess
 `401 {"error":"unauthorized"}`. Not a member, no such household, or a malformed id → the
 same `404 {"error":"not found"}`, so ids cannot be probed.
 
+Any route can answer `500 {"error":"server error"}`; the cause is only in the server log (ADR-0126).
+
 ## Records (ADR-0003, ADR-0045)
 
 Both routes run the guard above first. The server stores and relays opaque envelopes. It

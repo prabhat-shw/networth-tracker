@@ -3,6 +3,7 @@ import { getDb } from "@/server/db/client";
 import type { GuardDeps } from "@/server/guard";
 import { listMyHouseholds } from "@/server/households";
 import { createHousehold } from "@/server/members";
+import { safeRoute } from "@/server/safe-log";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,6 @@ const deps = (): GuardDeps => ({
 });
 
 /** The caller's households and whether one has invited them (#56). */
-export const GET = (request: Request) => listMyHouseholds(deps(), request);
+export const GET = safeRoute((request) => listMyHouseholds(deps(), request));
 /** Creates a household with the caller's own wrapped HDK (ADR-0023). */
-export const POST = (request: Request) => createHousehold(deps(), request);
+export const POST = safeRoute((request) => createHousehold(deps(), request));

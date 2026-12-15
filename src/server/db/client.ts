@@ -1,5 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
+import { ConfigError } from "../safe-log";
 import * as schema from "./schema";
 
 type Db = ReturnType<typeof drizzle<typeof schema>>;
@@ -13,7 +14,7 @@ let db: Db | undefined;
 export function getDb(): Db {
   if (db) return db;
   const url = process.env.DATABASE_URL;
-  if (!url) throw new Error("DATABASE_URL is not set");
+  if (!url) throw new ConfigError("DATABASE_URL is not set");
   const g = globalThis as { __pg?: postgres.Sql };
   g.__pg ??= postgres(url, { max: 10, onnotice: () => {} });
   db = drizzle(g.__pg, { schema });

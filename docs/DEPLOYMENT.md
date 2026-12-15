@@ -479,6 +479,7 @@ Everyone after you (a spouse) is invited from the app's Household panel (#64), n
 - Rate limit: 3 requests per 5 minutes per IP; wait and retry.
 - Mail server error: **Logs** → filter `/api/auth/email-otp/send-verification-otp` →
   `Failed to run background task` (usually the Gmail app password, or `SMTP_PORT` 465 vs 587).
+  The line shows only a code: `EAUTH` is a refused password (ADR-0126).
 
 ### S7. Leave these settings alone
 
