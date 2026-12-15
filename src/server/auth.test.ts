@@ -1,3 +1,4 @@
+import { createServer } from "node:net";
 import { passkey as passkeyPlugin } from "@better-auth/passkey";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { getAuthTables } from "better-auth/db";
@@ -5,7 +6,14 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { getTableColumns, type Table } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { emailHash as scriptEmailHash } from "../../scripts/invite.mjs";
-import { createAuth, LINK_TTL_S, RATE_LIMITS, signInLink } from "./auth";
+import {
+  createAuth,
+  LINK_TTL_S,
+  RATE_LIMITS,
+  signInLink,
+  smtpMailer,
+  smtpOptions,
+} from "./auth";
 import * as schema from "./db/schema";
 import { emailHash, type InviteStore, normaliseEmail } from "./invites";
 
@@ -225,5 +233,48 @@ describe("magic link (ADR-0039)", () => {
     for (let i = 0; i < max; i++)
       expect((await t.sendLink(INVITED, "10.8.8.8")).status).toBe(200);
     expect((await t.sendLink(INVITED, "10.8.8.8")).status).toBe(429);
+  });
+});
+
+describe("mail transport (ADR-0125)", () => {
+  it("requires TLS for every mail server but one on this machine", () => {
+    for (const port of ["587", "465", "25", undefined])
+      expect(
+        smtpOptions({ SMTP_HOST: "smtp.example.com", SMTP_PORT: port }),
+      ).toMatchObject({ requireTLS: true, secure: port === "465" });
+    expect(smtpOptions({ SMTP_HOST: "127.0.0.1" }).requireTLS).toBe(false);
+  });
+
+  it("sends neither the password nor the mail when the server offers no TLS", async () => {
+    const seen: string[] = [];
+    const server = createServer((socket) => {
+      socket.on("error", () => {});
+      socket.write("220 plain\r\n");
+      socket.on("data", (d) => {
+        seen.push(d.toString());
+        const hello = /^EHLO/i.test(d.toString());
+        socket.write(hello ? "250-plain\r\n250 AUTH PLAIN\r\n" : "502 no\r\n");
+      });
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.2", r));
+    const { port } = server.address() as { port: number };
+    const send = smtpMailer({
+      NODE_ENV: "test",
+      // Loopback, but not one of the exempt spellings, so TLS is required.
+      SMTP_HOST: "127.0.0.2",
+      SMTP_PORT: String(port),
+      SMTP_USER: "user",
+      SMTP_PASS: "pass",
+      SMTP_FROM: "a@example.test",
+    });
+    try {
+      await expect(
+        send("b@example.test", "x", "code 123456"),
+      ).rejects.toThrow();
+    } finally {
+      server.close();
+    }
+    expect(seen.join("")).toMatch(/STARTTLS/);
+    expect(seen.join("")).not.toMatch(/AUTH|123456/);
   });
 });

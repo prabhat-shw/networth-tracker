@@ -163,14 +163,26 @@ export function createAuth(deps: AuthDeps) {
   });
 }
 
-/** SMTP via env (ADR-0020). On staging (DEMO_MODE) every mail goes to SMTP_DEMO_TO. */
-export function smtpMailer(env = process.env): SendMail {
-  const transport = createTransport({
+const LOOPBACK = ["127.0.0.1", "::1", "localhost"];
+
+/**
+ * Mail leaves only over TLS (ADR-0125). On port 587 nodemailer would otherwise carry on in
+ * clear text when the server offers no STARTTLS, sending the password and the sign-in code.
+ * A mail server on this same machine is exempt (Mailpit in the E2E stack).
+ */
+export function smtpOptions(env: Record<string, string | undefined>) {
+  return {
     host: env.SMTP_HOST,
     port: Number(env.SMTP_PORT ?? 587),
     secure: env.SMTP_PORT === "465",
+    requireTLS: !LOOPBACK.includes(env.SMTP_HOST ?? ""),
     auth: { user: env.SMTP_USER, pass: env.SMTP_PASS },
-  });
+  };
+}
+
+/** SMTP via env (ADR-0020). On staging (DEMO_MODE) every mail goes to SMTP_DEMO_TO. */
+export function smtpMailer(env = process.env): SendMail {
+  const transport = createTransport(smtpOptions(env));
   return async (to, subject, text) => {
     const demo = env.DEMO_MODE === "true";
     if (demo && !env.SMTP_DEMO_TO) return;

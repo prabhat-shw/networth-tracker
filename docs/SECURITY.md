@@ -1,7 +1,8 @@
 # Security model & threat model
 
 The security model **is** the product. See ADR-0001 (zero-knowledge), ADR-0002 (keys),
-ADR-0005 (feed privacy).
+ADR-0005 (feed privacy). Last compared with the code on 2026-12-15:
+[security review](security-review-2026-12.md).
 
 ## Assets we protect
 
@@ -34,13 +35,13 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
 | Network attacker | MITM, traffic analysis | TLS everywhere; Tailscale-only in production; whole-universe price downloads hide holdings |
 | Stolen unlocked laptop | Live session | Auto-lock, keys wiped from memory on lock, passphrase/passkey to unlock |
 | Stolen locked device | Disk read | IndexedDB holds ciphertext only; unlock key derived per session, never persisted. Built in #97 ([ADR-0041](decisions/0041-silent-first-run.md)). With app lock off ([ADR-0037](decisions/0037-onboarding-v2-key-on-device.md), [ADR-0038](decisions/0038-vault-v3-device-slot.md)), a non-extractable device key + the wrapped private key are kept in IndexedDB, so disk access yields the key (user's choice, banner [ADR-0042](decisions/0042-protection-banner.md); turning app lock off re-asks for the passphrase or a passkey, turning it on deletes the device key, [ADR-0043](decisions/0043-app-lock-and-slot-removal.md)); with app lock on, unchanged (E2E: no slot in IndexedDB, #92) |
-| Malicious dependency | Exfiltration at runtime | Strict CSP on pages, workers and API replies, no third-party origins ([ADR-0122](decisions/0122-csp-and-security-headers.md)), lockfile + `osv-scanner` + dependency review, no analytics/CDN |
+| Malicious dependency | Exfiltration at runtime | Strict CSP on pages, workers and API replies, no third-party origins ([ADR-0122](decisions/0122-csp-and-security-headers.md)), lockfile, `pnpm audit` + dependency review, CI actions pinned to commits ([ADR-0125](decisions/0125-security-review-decisions.md)), no analytics/CDN |
 | Malicious statement file | Parser exploit | PDF/CSV parsed in a Web Worker with no network access; pdf.js sandboxed; fuzz-style parser tests; XLSX unzip capped (entries, bytes per entry and in total) and XML without DTDs ([ADR-0083](decisions/0083-xlsx-reader.md)); the import screen parses XLSX in a one-shot module worker with a 30 s timeout, file kept in page state only ([ADR-0092](decisions/0092-import-review-screen.md)); CSV read strictly (RFC-4180, UTF-8 only, 20 MiB / 100k rows / 200 columns, errors never echo content) and headers matched exactly against presets ([ADR-0101](decisions/0101-csv-reader-header-presets.md)); PDF text read by pdf.js in that worker's own thread (no worker script, cMap, font, wasm or any other request; no rendering), capped at 20 MiB and 300 pages, errors shape-only and the password never kept or echoed ([ADR-0099](decisions/0099-pdf-reader.md)); the import screen routes by extension then `detectStatement`, refuses an unknown PDF, and holds a PDF password only in the field until it is sent to that worker ([ADR-0107](decisions/0107-import-screen-pdf-csv.md)); a saved column mapping holds only a header hash, a layout id, column numbers and a date format in `localStorage`, read back through Zod ([ADR-0108](decisions/0108-column-mapping-step.md)) |
 | Malicious server swaps an invitee's public key | Relays a key it controls | Static-static ECDH wrap + out-of-band key fingerprint check before inviting ([ADR-0019](decisions/0019-household-key-wrapping.md)) |
 | Stranger reaching a fresh server | Signs up before the owner | One-time, atomic first-owner claim only while no user exists ([ADR-0046](decisions/0046-first-sign-up-owns-empty-server.md)); production is Tailscale-only; sign in right after the first deploy |
-| Curious household member | Legitimate login | Per-record ownership; private (non-shared) records are wrapped only to their owner |
+| Curious household member | Legitimate login | None by design: every member holds the household key and can read and change every record. There are no private records. Ownership shares decide the figures, not who can see them. Removing a member isn't possible yet (#340) |
 | Thief of a backup file | Has the file, or the device or disk it sits on | `age`-encrypted to a key that is never on the server ([ADR-0123](decisions/0123-encrypted-nightly-backups.md)). Without that key only file sizes and dates show. With it, see *What a backup holds* |
-| Us (the developers) | Bugs | Plaintext-scan test on the DB, cross-household E2E isolation test, no PII in logs |
+| Us (the developers) | Bugs | Plaintext-scan test on the DB, cross-household E2E isolation test; no household data in logs (account data: see accepted risks) |
 
 ## What a backup holds
 
@@ -71,7 +72,9 @@ with a backup **and** the age private key sees:
 
 ## Controls (enforced in CI)
 
-- gitleaks (secrets), CodeQL/semgrep (SAST), `osv-scanner` + dependency review, SBOM
+- gitleaks (secrets), CodeQL (static analysis of the code and the workflows), `pnpm audit` on shipped
+  packages and dependency review on every PR, both from *moderate* up ([ADR-0125](decisions/0125-security-review-decisions.md))
+- Mail is sent only over TLS, unless the mail server is on the same machine (unit, ADR-0125)
 - Doc-size caps, typecheck, Biome, unit tests
 - Backup round trip (`backup.yml`, [ADR-0123](decisions/0123-encrypted-nightly-backups.md)): dump, wipe, restore, every row identical; a wrong
   key, a cut file, SQL that fails half way and a database in use all change nothing; a failed dump
@@ -111,7 +114,7 @@ with a backup **and** the age private key sees:
   the E2E leak scan searches the record store too
 - Local price store ([ADR-0067](decisions/0067-client-price-cache.md)): IndexedDB `nwt-prices` holds only the public
   universe files the server serves to everyone; the refresher never reads a record, so every device asks for all
-  seven kinds in the same order; the E2E leak scan allows this database and searches it too
+  kinds in the same order; the E2E leak scan allows this database and searches it too
 - Sync engine ([ADR-0049](decisions/0049-sync-engine.md)): an envelope that fails to decrypt is skipped and never stored or
   shown; a locked session stops every run (`LockedError`); conflict retries are bounded
 - M2 E2E (`e2e/m2-acceptance.spec.ts`, [ADR-0050](decisions/0050-sync-wire-up.md)): an offline write reaches the other member
@@ -172,6 +175,16 @@ with a backup **and** the age private key sees:
 
 ## Explicitly accepted risks
 
+- **Whoever controls the server controls the app it serves.** A host that sends changed JavaScript
+  could capture the passphrase or the keys at the next unlock. The encryption protects against
+  reading the server's disk, database and backups, not against this. It is why production runs on
+  your own machine, reachable only over your tailnet (ADR-0006).
+- **No member removal or household key rotation yet** (#340). Someone once added keeps access.
+- **No remote sign-out yet** (#339). A lost device's session lasts 7 days and renews while in use. With
+  app lock on, it yields ciphertext and metadata only; with it off, that device can open the records.
+- **No rate limit on household, record, vault and price routes** ([ADR-0125](decisions/0125-security-review-decisions.md)): only signed-in members on
+  the tailnet reach them. Revisit before exposing the server to the internet.
+- **Server logs can name an email address or IP** when a database query fails (#338). Never household data.
 - Lose passphrase + recovery kit + spouse's copy ⇒ data unrecoverable (disclosed in-app).
 - Third-party price feeds are unofficial and may break or be poisoned; every price has a
   manual override and a staleness indicator.
@@ -190,5 +203,6 @@ with a backup **and** the age private key sees:
 
 ## Reporting
 
-This is a private, single-household project. Security issues go in a GitHub issue labelled
-`area:security` — the owner is the only reporter.
+The repository is public (ADR-0010). Use GitHub's **Report a vulnerability** on the Security tab if it
+is shown; otherwise open an issue labelled `area:security` without details that would help an
+attacker, and ask for a private channel. The owner files findings as ordinary issues.

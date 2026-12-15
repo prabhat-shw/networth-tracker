@@ -1,4 +1,4 @@
-_Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backups #333, dependency advisories #336, sync after a restore #335; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backups #333, dependency advisories #336, sync after a restore #337, security review #293; earlier sessions: see SESSION_LOG.md) · next session: start here_
 
 ## Where we are
 
@@ -8,7 +8,7 @@ _Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backup
 
 ## Next session picks up
 
-1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Done: brief #331, CSP + headers #291 ([ADR-0122](decisions/0122-csp-and-security-headers.md)), backup code #292 ([ADR-0123](decisions/0123-encrypted-nightly-backups.md), PR #333), dependency advisories #294 (`pnpm audit` clean on 2026-12-15), sync after a restore #335 ([ADR-0124](decisions/0124-sync-after-restore.md)). **Next: #293** whole-app security review (`area:security`: the owner approves the merge), then file the v1.0 issue. #93 Google sign-in stays later. **#292 stays open** until the owner does DEPLOYMENT.md H5 (setup) and the H7 drill on the home server.
+1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Done: brief #331, CSP + headers #291 ([ADR-0122](decisions/0122-csp-and-security-headers.md)), backup code #292 ([ADR-0123](decisions/0123-encrypted-nightly-backups.md), PR #333), dependency advisories #294 (`pnpm audit` clean on 2026-12-15), sync after a restore #335 ([ADR-0124](decisions/0124-sync-after-restore.md)). Security review #293 ([report](security-review-2026-12.md), [ADR-0125](decisions/0125-security-review-decisions.md)): its PR waits for the owner's approval. **Next: #338** (error logs, body caps), then #341 (backup pruning, container rights), #339 (sign-out, UX first). #340 (member removal, key rotation) is accepted for v1.0. Then file the v1.0 issue. #93 Google sign-in stays later. **#292 stays open** until the owner does DEPLOYMENT.md H5 (setup) and the H7 drill on the home server.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
 

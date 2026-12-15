@@ -137,9 +137,9 @@ passkey PRF (optional fast unlock) ------------┘
   PDF and its password never reach any server
 - Price fetches download **whole public universes** (all AMFI NAVs, NSE universe, top US
   tickers), never per-symbol queries — so request patterns can't leak your holdings
-- Rate limiting, no PII in logs, encrypted nightly backups (`pg_dump | age`) with a
+- Rate limiting on sign-in (not on data routes, ADR-0125), no household data in logs, encrypted nightly backups (`pg_dump | age`) with a
   scheduled restore drill
-- CI security gates: gitleaks, CodeQL/semgrep, `osv-scanner`, SBOM, dependency review
+- CI security gates: gitleaks, CodeQL, `pnpm audit`, dependency review (ADR-0125)
 - **Plaintext-scan test**: dump the test DB and assert no known plaintext value appears in
   any column — the regression test that keeps zero-knowledge honest
 
