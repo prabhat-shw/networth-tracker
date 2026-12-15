@@ -1,14 +1,14 @@
-_Last updated: 2026-12-13 (session 75: #326 M7 acceptance E2E (PR #327) and #328 M7 guide (PR #329) merged; **M7 closed**; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-15 (session 76: M8 brief #331; #291 and #292 started in parallel; earlier sessions: see SESSION_LOG.md) · next session: start here_
 
 ## Where we are
 
-**Milestone: M8 — Hardening & home deploy.** No brief yet (`docs/phases/M8.md` does not exist). **Order is fixed by the owner: M6 → M7 → M8; do not ask which milestone comes next.** M6 and M7 closed 2026-12-13.
+**Milestone: M8 — Hardening & home deploy.** Brief: [`docs/phases/M8.md`](phases/M8.md). **Order is fixed by the owner: M6 → M7 → M8; do not ask which milestone comes next.** M6 and M7 closed 2026-12-13.
 
 **M7 (closed, 20 issues):** estimated values on read ([ADR-0113](decisions/0113-m7-estimated-values.md)): dated rate table ([0114](decisions/0114-dated-rate-table.md)), accrual rules ([0115](decisions/0115-accrual-rules.md)), NPS universe ([0116](decisions/0116-nps-nav-universe.md)), money lent + chit ([0117](decisions/0117-money-lent-and-chit-schedules.md)), vehicle curve ([0118](decisions/0118-vehicle-depreciation.md)), RSU vest → lots ([0119](decisions/0119-rsu-vest-lots.md)), revalue nudge ([0120](decisions/0120-revalue-nudge.md)), won chit as a liability ([0121](decisions/0121-won-chit-liability.md)). Code: `src/domain/rates/`, `src/domain/estimates/`. Acceptance: `e2e/m7-acceptance.spec.ts`; guide 04 "Estimated values" + 06 revalue nudge, shots from `guide/estimates.spec.ts`. Open follow-up (ADR-0119): once a sell flow removes units from lots, `pendingTranches` must count sold units.
 
 ## Next session picks up
 
-1. **M8 brief first** (as M7 did with #303): file a docs issue, write `docs/phases/M8.md` from PLAN.md's M8 row, plus a design ADR if one is needed. Then work the issues in brief order. Open on M8: #294 dependency advisories (size:S), #291 CSP + security headers, #292 encrypted backups + restore drill, #293 whole-app security review (all size:M, `area:security`: owner approves merges), #93 Google sign-in (later).
+1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). In flight from session 76: #291 CSP + headers (ADR-0122, main checkout) and #292 encrypted backups (ADR-0123, background agent, branch `feat/encrypted-backups`). Check `gh pr list` first. Then #294 dependency advisories (after #291, it changes the lockfile), #293 security review (after 291/292/294 merge), then file the v1.0 issue. #291, #292 and #293 are `area:security`: the owner approves merges. #93 Google sign-in stays later.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
 
