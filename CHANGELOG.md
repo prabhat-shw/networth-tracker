@@ -6,6 +6,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- Settings now lists your signed-in devices and can sign any of them out, for example a lost phone
+  (#339, ADR-0128). Signing out of the device you're on also deletes the key and records it keeps.
 - **Home server: add `APP_DB_PASSWORD` to `.env` before upgrading** (#341, ADR-0127, DEPLOYMENT.md H4).
   The app now runs with the fewest rights it needs and can no longer change database tables.
 - An emptied database no longer removes older backups from the other device (#341).

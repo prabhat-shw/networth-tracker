@@ -7,6 +7,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 import type { IdentityVault } from "@/crypto/vault";
 import {
   type DeviceSlot,
@@ -42,9 +43,12 @@ import {
   SecurityContext,
   type SecuritySource,
 } from "@/features/settings/security-settings";
+import { endThisSession } from "@/features/settings/sessions-client";
 import { SyncProvider } from "@/features/sync/sync-provider";
 import { authClient } from "./auth-client";
+import { Centered } from "./centered";
 import { SignIn } from "./sign-in";
+import { signOutHere } from "./sign-out";
 
 export interface GateSession {
   pending: boolean;
@@ -84,6 +88,7 @@ export function AppGateView({
   prf,
   signInApi,
   storageEnv,
+  endSession = endThisSession,
   children,
 }: {
   session: GateSession;
@@ -95,6 +100,7 @@ export function AppGateView({
   prf?: PrfApi;
   signInApi?: SignInApi;
   storageEnv?: StorageEnv;
+  endSession?: () => Promise<void>;
   children: ReactNode;
 }) {
   const { status } = useSyncExternalStore(
@@ -110,7 +116,7 @@ export function AppGateView({
   // pending again. Only the first check may replace the screen; otherwise coming back from
   // the mail app unmounts sign-in and loses the code step (#82).
   const [settled, setSettled] = useState(!session.pending);
-  const { userId, email } = session;
+  const { userId, email, refetch } = session;
   const store = useMemo(
     () => (userId ? devices(userId) : null),
     [devices, userId],
@@ -179,9 +185,15 @@ export function AppGateView({
               await store.clear();
               setDevice({ status: "none" });
             },
+            async signOut() {
+              await signOutHere(endSession, store, keys, () =>
+                flushSync(() => setDevice({ status: "none" })),
+              );
+              refetch();
+            },
           }
         : null,
-    [ready, slot, store, email, firstRunApi],
+    [ready, slot, store, email, firstRunApi, keys, endSession, refetch],
   );
   // Adding a recovery method from the open device slot (#90) is the same source, narrowed.
   const recovery = useMemo<RecoverySource | null>(
@@ -190,8 +202,7 @@ export function AppGateView({
   );
 
   if (session.pending && !settled) return <Centered>Loading…</Centered>;
-  if (!email || !store)
-    return <SignIn api={signInApi} onSignedIn={session.refetch} />;
+  if (!email || !store) return <SignIn api={signInApi} onSignedIn={refetch} />;
   if (vault.status === "error")
     return (
       <Centered>
@@ -270,14 +281,6 @@ export function AppGateView({
         </HouseholdGate>
       </SecurityContext>
     </RecoveryContext>
-  );
-}
-
-function Centered({ children }: { children: ReactNode }) {
-  return (
-    <main className="flex min-h-dvh flex-col items-center justify-center p-8 text-center text-sm text-neutral-500">
-      {children}
-    </main>
   );
 }
 

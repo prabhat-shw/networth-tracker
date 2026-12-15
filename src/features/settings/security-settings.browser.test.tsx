@@ -69,6 +69,7 @@ async function settings(vault: IdentityVault, device: DeviceSlot | null) {
         calls.dropped++;
         setD(null);
       },
+      signOut: async () => {},
     };
     return (
       <SecurityContext value={source}>

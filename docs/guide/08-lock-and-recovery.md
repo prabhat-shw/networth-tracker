@@ -44,3 +44,15 @@ kit instead**, type the 24 words, and choose a new passphrase for that device.
 > If you lose every way back in (passkey, passphrase and recovery kit), your data cannot be
 > opened again, even by the person running the server. The other members of your household
 > keep their own access. If you have only one way back in, add a second today.
+
+## Signing a device out
+
+**Settings → Signed-in devices** lists every browser signed in as you.
+
+- **Lost a phone?** Press **Sign out** next to it. It gets nothing new from then on. It keeps what it
+  already downloaded, and whoever can open your email on it can sign in again, so lock or erase the
+  phone as well.
+- **Signing out of the device you're on** also deletes the key and the records kept on it. To come back,
+  sign in and use your passkey, passphrase or recovery kit. Wait until Home says *Synced* first.
+- If it says *Add a way back in first*, this device holds your only key. Add a passkey, passphrase or
+  recovery kit before signing out.
