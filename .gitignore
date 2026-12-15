@@ -54,3 +54,7 @@ next-env.d.ts
 
 # user guide PDF: built on demand, attached to releases (ADR-0087)
 /user-guide.pdf
+
+# Encrypted backups and their SSH key (ADR-0123): never committed
+/backups/
+/backup-ssh/
