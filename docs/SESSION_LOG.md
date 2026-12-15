@@ -166,5 +166,7 @@ One line per session: date · issue · outcome.
 - 2026-12-13 · #326 M7 acceptance E2E: `e2e/m7-acceptance.spec.ts` (two clocked check-ins a year apart: PPF accrues with two deposits, RSU grant vests past its cliff, chit wins its prize as a liability, vehicle depreciates; snapshots, member B, same-origin requests, leak scan); CI-only run (Docker down)
 - 2026-12-13 · #326 merged (PR #327, CI fixes: exact labels, first check-in typed offline since the snapshot writer runs after every sync); #328 M7 guide: `guide/estimates.spec.ts` (estimated Accounts phone+desktop, Record N vested sheet, revalue nudge), guide 04 shots + 06 revalue nudge text
 - 2026-12-13 · #328 merged (PR #329); M7 milestone closed (20 issues); STATE.md moved to M8 (brief `docs/phases/M8.md` to write first)
+- 2026-12-15 · #292 encrypted backups (ADR-0123): `scripts/backup/` + compose profiles `backup`/`restore`, `backup.yml` round trip in CI, DEPLOYMENT H5–H7, SECURITY "What a backup holds"; parallel track, owner approves the merge; **drill on the home server not run yet**
 - 2026-12-15 · #331 M8 brief (`docs/phases/M8.md`): order, parallel tracks (#291 + #292), reserved ADR-0122/0123, owner's backup target (tailnet device over SSH)
 - 2026-12-15 · #291 CSP + security headers (ADR-0122): nonce policy from `src/proxy.ts`, fixed policy on scripts/API (workers offline), headers moved from Caddy to the app, zod jitless, own 404, `e2e/csp.spec.ts`
+- 2026-12-15 · #331 and #291 merged (PRs #332, #334); #335 filed (a device ahead of a restored server misses changes) and added to the M8 brief

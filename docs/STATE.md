@@ -1,4 +1,4 @@
-_Last updated: 2026-12-15 (session 76: M8 brief #331; #291 and #292 started in parallel; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334 and encrypted backups #333; #335 filed; earlier sessions: see SESSION_LOG.md) · next session: start here_
 
 ## Where we are
 
@@ -8,7 +8,7 @@ _Last updated: 2026-12-15 (session 76: M8 brief #331; #291 and #292 started in p
 
 ## Next session picks up
 
-1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Open PRs from session 76, waiting for the owner: #332 brief, #291 CSP + headers (ADR-0122, branch `feat/csp-headers`), #333 encrypted backups (#292, ADR-0123; the owner's drill stays open). Check `gh pr list` first. Then #294 dependency advisories (after #291, it changes the lockfile), #293 security review (after 291/292/294 merge), then file the v1.0 issue. #291, #292 and #293 are `area:security`: the owner approves merges. #93 Google sign-in stays later.
+1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Done: brief #331, CSP + headers #291 ([ADR-0122](decisions/0122-csp-and-security-headers.md)), backup code #292 ([ADR-0123](decisions/0123-encrypted-nightly-backups.md), PR #333). **Next: #294 dependency advisories** (size:S), then #335 (devices miss changes after a restore from an older backup; ADR first), #293 whole-app security review, then file the v1.0 issue. #293 and #335 are `area:security`: the owner approves merges. #93 Google sign-in stays later. **#292 stays open** until the owner does DEPLOYMENT.md H5 (setup) and the H7 drill on the home server.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
 

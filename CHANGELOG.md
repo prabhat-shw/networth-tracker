@@ -6,6 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- Encrypted nightly backups (#292, ADR-0123): the home server can dump its database every night,
+  encrypt it to a key it never holds, and copy it to another device on your tailnet. Restoring
+  is all or nothing. Off until you set it up (DEPLOYMENT.md H5 to H7).
 - The app now tells the browser to block every connection to another site (#291, ADR-0122).
   Even a compromised library can't quietly send data out, and the worker that reads your
   statements can't use the network at all.

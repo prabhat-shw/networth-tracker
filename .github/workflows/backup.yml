@@ -1,0 +1,37 @@
+name: Backup
+
+# Dump -> wipe -> restore -> every row identical, plus the failure cases (ADR-0123). Runs when the
+# scripts, the compose file or the schema change; ci.yml still gates every PR.
+on:
+  pull_request:
+    paths: &paths
+      - "scripts/backup/**"
+      - "docker-compose.yml"
+      - "drizzle/**"
+      - "drizzle.config.ts"
+      - ".github/workflows/backup.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+concurrency:
+  group: backup-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  round-trip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: shellcheck scripts/backup/*.sh
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: scripts/backup/roundtrip-test.sh

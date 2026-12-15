@@ -39,12 +39,43 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
 | Malicious server swaps an invitee's public key | Relays a key it controls | Static-static ECDH wrap + out-of-band key fingerprint check before inviting ([ADR-0019](decisions/0019-household-key-wrapping.md)) |
 | Stranger reaching a fresh server | Signs up before the owner | One-time, atomic first-owner claim only while no user exists ([ADR-0046](decisions/0046-first-sign-up-owns-empty-server.md)); production is Tailscale-only; sign in right after the first deploy |
 | Curious household member | Legitimate login | Per-record ownership; private (non-shared) records are wrapped only to their owner |
+| Thief of a backup file | Has the file, or the device or disk it sits on | `age`-encrypted to a key that is never on the server ([ADR-0123](decisions/0123-encrypted-nightly-backups.md)). Without that key only file sizes and dates show. With it, see *What a backup holds* |
 | Us (the developers) | Bugs | Plaintext-scan test on the DB, cross-household E2E isolation test, no PII in logs |
+
+## What a backup holds
+
+A backup is a full `pg_dump`, encrypted with `age` ([ADR-0123](decisions/0123-encrypted-nightly-backups.md)). Inside that layer it's the same
+as the live database: household data is still ciphertext, and the metadata is readable. Someone
+with a backup **and** the age private key sees:
+
+| Table | Readable content |
+| --- | --- |
+| `user` | Email, display name, whether the email is verified, dates |
+| `session` | Session tokens, IP address, user agent, dates. Includes sessions still live that night. The cookie must also be signed with `BETTER_AUTH_SECRET`, which isn't in the dump, so a token alone doesn't sign anyone in |
+| `passkey` | Passkey name, public key, credential id, use counter, device type, whether it is synced |
+| `account`, `verification` | Which sign-in provider; the email and a hash of each pending code or link. The OAuth token and password columns exist, but email sign-in leaves them empty |
+| `rate_limit` | Client IP addresses with the path they called |
+| `households`, `household_members`, `household_invites`, `invites`, `server_owner` | Who shares a household with whom, member public keys, wrapped household keys, dates, and unsalted SHA-256 hashes of invited addresses and the first owner's (a guessed address can be confirmed) |
+| `identity_vaults` | Public key, KDF settings, which unlock methods exist, and the private key wrapped under each |
+| `records` | Ids, household, version, `seq`, last update, deleted flag and padded size. So: how many records, and when they change. No type, name or amount |
+| `price_universes` | Public prices, the same for everyone |
+
+| Threat | Mitigation and what is left |
+| --- | --- |
+| Stolen backup, no age key | Nothing readable. A quantum computer could break X25519 one day; what it would open is the row below |
+| Stolen backup **and** age key | The metadata above leaks. Records stay sealed, but the passphrase can be guessed offline against the vault, slowed by Argon2id, so a weak one is the real risk. The recovery code is too long to guess. Changing the passphrase doesn't protect older backups: make a new age key and delete the old files on both sides |
+| Age key lost | No backup can be opened; live data is unaffected. Make a new key, set `BACKUP_AGE_RECIPIENT`, take a backup at once. Keep the key in two places, or add a second recipient. The drill (DEPLOYMENT.md H7) proves the key still works |
+| Server taken over | It holds no key that opens backups, but its SSH key can delete or replace the other device's copies. The key is limited to file transfer. Keep an occasional offline copy if this matters to you |
+| Forged backup | `age` public keys don't prove who wrote a file. A planted one could hold any SQL, and a restore runs it as the database superuser. Restore only files you trust; records inside still fail closed on the client unless sealed under the household key |
+| Impostor of the receiving device | SSH host key pinned in `known_hosts`; a mismatch fails the copy. It would only receive an encrypted file |
 
 ## Controls (enforced in CI)
 
 - gitleaks (secrets), CodeQL/semgrep (SAST), `osv-scanner` + dependency review, SBOM
 - Doc-size caps, typecheck, Biome, unit tests
+- Backup round trip (`backup.yml`, [ADR-0123](decisions/0123-encrypted-nightly-backups.md)): dump, wipe, restore, every row identical; a wrong
+  key, a cut file, SQL that fails half way and a database in use all change nothing; a failed dump
+  leaves no file and prunes nothing; an unknown SSH host key fails the copy
 - `src/crypto` known-answer vectors (RFC/Wycheproof/PHC) and fail-closed tests on every PR
   ([ADR-0013](decisions/0013-crypto-primitives-and-envelope.md)); production Argon2id params
   asserted there, while other tests use the bounds floor for speed ([ADR-0028](decisions/0028-fast-kdf-in-tests.md))
@@ -144,6 +175,7 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
   manual override and a staleness indicator.
 - Auth tables (ADR-0020) hold account data in the clear: email, display name, session IP
   and user agent, passkey public keys. Needed to decide who may sync; none of it is financial.
+  Backups carry the same data, inside the `age` layer (*What a backup holds*).
 - Whoever controls a member's mailbox can sign in as them (email code or magic link,
   [ADR-0039](decisions/0039-magic-link-sign-in.md)). Sign-in gates ciphertext only; it never yields a data key. Links carry the
   token in the URL fragment (never in logs), work once, and need a tap on *Continue*.

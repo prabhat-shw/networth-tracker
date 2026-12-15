@@ -70,6 +70,59 @@ services:
       - caddy-data:/data
       - caddy-config:/config
 
+  # Nightly encrypted backups (ADR-0123). Off until .env sets COMPOSE_PROFILES=backup.
+  # DEPLOYMENT.md H5 sets it up; ./backups is a host folder, so `down -v` can't delete it.
+  backup: &backup
+    profiles: ["backup"]
+    build: ./scripts/backup
+    image: networth-backup
+    command: ["backup", "nightly"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-networth}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-networth}
+      TZ: ${BACKUP_TZ:-Asia/Kolkata}
+      BACKUP_AT: ${BACKUP_AT:-02:30}
+      # Public key(s) only. The private key is never stored on this machine.
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_KEEP_DAILY: ${BACKUP_KEEP_DAILY:-7}
+      BACKUP_KEEP_WEEKLY: ${BACKUP_KEEP_WEEKLY:-4}
+      BACKUP_KEEP_MONTHLY: ${BACKUP_KEEP_MONTHLY:-12}
+      BACKUP_SSH_HOST: ${BACKUP_SSH_HOST:-}
+      BACKUP_SSH_PORT: ${BACKUP_SSH_PORT:-22}
+      BACKUP_SSH_USER: ${BACKUP_SSH_USER:-}
+      BACKUP_SSH_DIR: ${BACKUP_SSH_DIR:-}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+      - ${BACKUP_SSH_FILES:-./backup-ssh}:/ssh:ro
+    healthcheck:
+      test: ["CMD", "backup", "healthy"]
+      interval: 1m
+      timeout: 10s
+      retries: 1
+      start_period: 15m
+
+  # By hand only: docker compose run --rm restore <file>. Asks for the age identity.
+  restore:
+    <<: *backup
+    profiles: ["restore"]
+    command: []
+    entrypoint: ["restore"]
+    restart: "no"
+    healthcheck:
+      disable: true
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups:ro
+
 volumes:
   db-data:
   caddy-data:
