@@ -34,7 +34,7 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
 | Network attacker | MITM, traffic analysis | TLS everywhere; Tailscale-only in production; whole-universe price downloads hide holdings |
 | Stolen unlocked laptop | Live session | Auto-lock, keys wiped from memory on lock, passphrase/passkey to unlock |
 | Stolen locked device | Disk read | IndexedDB holds ciphertext only; unlock key derived per session, never persisted. Built in #97 ([ADR-0041](decisions/0041-silent-first-run.md)). With app lock off ([ADR-0037](decisions/0037-onboarding-v2-key-on-device.md), [ADR-0038](decisions/0038-vault-v3-device-slot.md)), a non-extractable device key + the wrapped private key are kept in IndexedDB, so disk access yields the key (user's choice, banner [ADR-0042](decisions/0042-protection-banner.md); turning app lock off re-asks for the passphrase or a passkey, turning it on deletes the device key, [ADR-0043](decisions/0043-app-lock-and-slot-removal.md)); with app lock on, unchanged (E2E: no slot in IndexedDB, #92) |
-| Malicious dependency | Exfiltration at runtime | Strict CSP (no third-party origins), lockfile + `osv-scanner` + dependency review, no analytics/CDN |
+| Malicious dependency | Exfiltration at runtime | Strict CSP on pages, workers and API replies, no third-party origins ([ADR-0122](decisions/0122-csp-and-security-headers.md)), lockfile + `osv-scanner` + dependency review, no analytics/CDN |
 | Malicious statement file | Parser exploit | PDF/CSV parsed in a Web Worker with no network access; pdf.js sandboxed; fuzz-style parser tests; XLSX unzip capped (entries, bytes per entry and in total) and XML without DTDs ([ADR-0083](decisions/0083-xlsx-reader.md)); the import screen parses XLSX in a one-shot module worker with a 30 s timeout, file kept in page state only ([ADR-0092](decisions/0092-import-review-screen.md)); CSV read strictly (RFC-4180, UTF-8 only, 20 MiB / 100k rows / 200 columns, errors never echo content) and headers matched exactly against presets ([ADR-0101](decisions/0101-csv-reader-header-presets.md)); PDF text read by pdf.js in that worker's own thread (no worker script, cMap, font, wasm or any other request; no rendering), capped at 20 MiB and 300 pages, errors shape-only and the password never kept or echoed ([ADR-0099](decisions/0099-pdf-reader.md)); the import screen routes by extension then `detectStatement`, refuses an unknown PDF, and holds a PDF password only in the field until it is sent to that worker ([ADR-0107](decisions/0107-import-screen-pdf-csv.md)); a saved column mapping holds only a header hash, a layout id, column numbers and a date format in `localStorage`, read back through Zod ([ADR-0108](decisions/0108-column-mapping-step.md)) |
 | Malicious server swaps an invitee's public key | Relays a key it controls | Static-static ECDH wrap + out-of-band key fingerprint check before inviting ([ADR-0019](decisions/0019-household-key-wrapping.md)) |
 | Stranger reaching a fresh server | Signs up before the owner | One-time, atomic first-owner claim only while no user exists ([ADR-0046](decisions/0046-first-sign-up-owns-empty-server.md)); production is Tailscale-only; sign in right after the first deploy |
@@ -124,6 +124,9 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
   confirms that sender's code; **No** installs nothing ([ADR-0030](decisions/0030-household-key-after-unlock.md))
 - Household panel (browser tests): the inviter wraps the HDK only after *It matches*, to the
   exact key whose code was shown; *It doesn't match* cancels the invite and wraps nothing ([ADR-0031](decisions/0031-inviter-household-panel.md))
+- CSP E2E (`e2e/csp.spec.ts`, [ADR-0122](decisions/0122-csp-and-security-headers.md)): fetch, beacon, image, script and frame
+  to a third party are blocked, a worker can send nothing at all, and `expectNoLeaks` fails on any
+  violation the app causes itself
 - E2E security specs: *household B cannot read household A*, *DB contains no plaintext*
 - Succession packet ([ADR-0097](decisions/0097-succession-packet.md)): the printed accounts list picks name, kind, institution, owners
   and nominee only (unit test: no value, note, last4 or folio); printing calls no `fetch`, XHR or
@@ -144,6 +147,8 @@ map, never a key: no passwords, PINs, OTPs or recovery words.
 - Whoever controls a member's mailbox can sign in as them (email code or magic link,
   [ADR-0039](decisions/0039-magic-link-sign-in.md)). Sign-in gates ciphertext only; it never yields a data key. Links carry the
   token in the URL fragment (never in logs), work once, and need a tap on *Continue*.
+- A malicious script in the page could still **navigate** it to another site with data in the
+  address: no CSP directive prevents that ([ADR-0122](decisions/0122-csp-and-security-headers.md)).
 - Traffic *volume* (roughly how many records exist) is visible to the host. Accepted.
 - A succession packet's ciphertext size can tell the host that a household has an unusually
   long record. Its content and type stay sealed ([ADR-0097](decisions/0097-succession-packet.md)).

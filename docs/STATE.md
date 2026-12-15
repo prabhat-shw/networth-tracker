@@ -8,7 +8,7 @@ _Last updated: 2026-12-15 (session 76: M8 brief #331; #291 and #292 started in p
 
 ## Next session picks up
 
-1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). In flight from session 76: #291 CSP + headers (ADR-0122, main checkout) and #292 encrypted backups (ADR-0123, background agent, branch `feat/encrypted-backups`). Check `gh pr list` first. Then #294 dependency advisories (after #291, it changes the lockfile), #293 security review (after 291/292/294 merge), then file the v1.0 issue. #291, #292 and #293 are `area:security`: the owner approves merges. #93 Google sign-in stays later.
+1. **M8 in brief order** ([`docs/phases/M8.md`](phases/M8.md)). Open PRs from session 76, waiting for the owner: #332 brief, #291 CSP + headers (ADR-0122, branch `feat/csp-headers`), #333 encrypted backups (#292, ADR-0123; the owner's drill stays open). Check `gh pr list` first. Then #294 dependency advisories (after #291, it changes the lockfile), #293 security review (after 291/292/294 merge), then file the v1.0 issue. #291, #292 and #293 are `area:security`: the owner approves merges. #93 Google sign-in stays later.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Home server upgrade** is the owner's (not this machine): DEPLOYMENT.md H4, then smoke-test on a real phone.
 
@@ -58,6 +58,7 @@ _Last updated: 2026-12-15 (session 76: M8 brief #331; #291 and #292 started in p
 - **Price E2E:** seed with `ingestFixtures()` (`e2e/prices.ts`), never real feeds; `reload()` after seeding (404s are remembered per page load).
 - **Check exit codes, not output text** (Biome's ANSI output hides failures; use `NO_COLOR=1`). **E2E specs that import a CAS:** may skip setting a display name since #288 (ADR-0112); `selectOption({ index })` on a missing option waits out the test timeout. A killed `pnpm start` shell leaves `node` on port 3100: stop it by port. Python/sed edits: check for CRLF first.
 
+- **CSP (ADR-0122):** no third-party asset, `blob:` worker or server-rendered `style=`. New worker → import `@/lib/zod-jitless` first. All pages render per request (root layout awaits `connection()`).
 - **Accruing fixtures (M7):** a browser or E2E fixture with a PPF/EPF/SSY/FD/RD/NSC/KVP/SCSS dated in the past now grows with the real clock (ADR-0113): give it `asOf` = today (`istDate(new Date())`) or use a deposit that has already matured, else totals drift.
 - **Form-fields test** (`src/features/add/fields.test.ts`) fills required fields plus optional units and ints: a fully filled form must be valid (NPS scheme needs units, RSU grant needs months).
 - **Rate table chore (ADR-0114):** after each quarter's DEA small-savings OM (end Mar/Jun/Sep/Dec) and each EPFO credit order, add a row or move `through` in `src/domain/rates/table.ts` (small savings through 2026-12-31, EPF through 2026-03-31), else captions say "latest rate assumed".
