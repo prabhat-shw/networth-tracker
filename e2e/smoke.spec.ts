@@ -34,3 +34,21 @@ test("page colours follow light and dark mode", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await colours()).toEqual(["rgb(13, 13, 13)", "rgb(255, 255, 255)"]);
 });
+
+// #352, ADR-0130: Chrome's own check says the app can be installed.
+test("the app can be installed", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  const cdp = await page.context().newCDPSession(page);
+  const { errors } = await cdp.send("Page.getAppManifest");
+  expect(errors).toEqual([]);
+  const { installabilityErrors } = await cdp.send(
+    "Page.getInstallabilityErrors",
+  );
+  // Playwright's pages are incognito windows, which never install anything.
+  const real = installabilityErrors.filter((e) => e.errorId !== "in-incognito");
+  expect(real).toEqual([]);
+  const apple = page.locator('link[rel="apple-touch-icon"]');
+  const icon = await page.request.get((await apple.getAttribute("href")) ?? "");
+  expect(icon.headers()["content-type"]).toBe("image/png");
+});

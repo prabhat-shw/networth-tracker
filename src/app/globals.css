@@ -36,3 +36,8 @@ body {
   background-color: var(--page-bg);
   color: var(--page-fg);
 }
+
+/* Bottom sheets stay clear of an installed window's home bar (ADR-0130). 1rem is their `p-4`. */
+dialog.mt-auto {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}

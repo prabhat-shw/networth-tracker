@@ -32,7 +32,7 @@ export const INSTALL_HINT_KEY = "nwt.storageHint";
 type Hint = "ios" | "not-persisted" | null;
 
 const COPY: Record<Exclude<Hint, null>, string> = {
-  ios: "Add NetWorth to your Home Screen (Share → Add to Home Screen). Safari deletes a site's data after 7 days without a visit, and your key is kept on this device.",
+  ios: "Add NetWorth to your Home Screen (Share → Add to Home Screen): Safari deletes a site's data after 7 days without a visit, and your key is kept on this device. The Home Screen app starts empty, so first add a way back in (Settings → Security).",
   "not-persisted":
     "This browser may clear NetWorth's data when space runs low. Add a way back in (passkey, passphrase or recovery kit) so you can always sign in again.",
 };
