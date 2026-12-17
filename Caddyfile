@@ -1,10 +1,21 @@
-# Served only on the tailnet (ADR-0006). APP_ORIGIN is the tailnet hostname.
-{$APP_ORIGIN:localhost} {
+{
+	servers {
+		# Tailscale Serve and Docker's own network stand in front (ADR-0129): believe their
+		# X-Forwarded-* headers. Nothing else can reach this port.
+		trusted_proxies static private_ranges
+	}
+}
+
+# Plain HTTP on purpose: published on 127.0.0.1 only. Tailscale Serve on the host ends HTTPS.
+:80 {
 	encode zstd gzip
 	# A second cap on every request body (ADR-0126). The largest real one, a sync push, is 4 MiB.
 	request_body {
 		max_size 5MB
 	}
 	# Security headers come from the app itself, the same on every host (ADR-0122).
-	reverse_proxy app:3000
+	reverse_proxy app:3000 {
+		# One address, the device's own: sign-in rate limits count per address.
+		header_up X-Forwarded-For {client_ip}
+	}
 }

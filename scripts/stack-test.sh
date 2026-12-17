@@ -9,7 +9,11 @@ cd "$(dirname "$0")/.."
 
 export COMPOSE_PROJECT_NAME=nwt-stack-test
 export POSTGRES_PASSWORD=stack-test-owner APP_DB_PASSWORD=stack-test-app-role
-export BETTER_AUTH_SECRET=stack-test-only-not-a-real-secret-000000 APP_ORIGIN=https://localhost
+export BETTER_AUTH_SECRET=stack-test-only-not-a-real-secret-000000 APP_ORIGIN=https://networth.example.ts.net
+# As Tailscale Serve does it (ADR-0129): plain HTTP to 127.0.0.1, with the real name and address.
+export CADDY_PORT=18480
+base=http://127.0.0.1:$CADDY_PORT
+device=100.64.0.7
 # Nothing listens there: a sign-in code can't be sent, which must not show in the answer.
 export SMTP_HOST=127.0.0.1 SMTP_PORT=1025 SMTP_FROM=test@example.test PRICE_INGEST=off
 work=$(mktemp -d)
@@ -18,16 +22,19 @@ trap 'docker compose down -v --timeout 5 >/dev/null 2>&1 || true; rm -rf "$work"
 step() { printf '\n=== %s\n' "$*"; }
 fail() { echo "::error::stack test: $*" >&2; docker compose logs --tail 40 app migrate caddy >&2; exit 1; }
 app() { docker compose exec -T app "$@"; }
-call() { curl -sk --max-time 30 -o "$work/body" -w '%{http_code}' "$@" || true; }
+call() {
+  curl -s --max-time 30 -o "$work/body" -w '%{http_code}' -H "host: ${APP_ORIGIN#https://}" \
+    -H "x-forwarded-for: $device" -H 'x-forwarded-proto: https' "$@" || true
+}
 
 step "Start the stack"
 docker compose up -d --build || fail "the stack did not start"
 for _ in {1..60}; do
-  [[ $(call https://localhost/api/health) != 200 ]] || break
+  [[ $(call "$base/api/health") != 200 ]] || break
   sleep 2
 done
 grep -q '"db":"ok"' "$work/body" || fail "health: $(cat "$work/body")"
-[[ $(call https://localhost/) == 200 ]] || fail "the first page does not load"
+[[ $(call "$base/") == 200 ]] || fail "the first page does not load"
 
 step "The app container: not root, no capabilities, no new privileges, read-only"
 [[ $(app id -u) == 1001 ]] || fail "the app runs as $(app id -u)"
@@ -46,8 +53,8 @@ for bad in "CREATE TABLE evil (i int)" "DROP TABLE records"; do
 done
 
 step "A sign-in request writes to the database and answers 200 though no mail can be sent"
-otp=https://localhost/api/auth/email-otp/send-verification-otp
-post=(-X POST -H 'content-type: application/json' -H 'origin: https://localhost')
+otp=$base/api/auth/email-otp/send-verification-otp
+post=(-X POST -H 'content-type: application/json' -H "origin: $APP_ORIGIN")
 code=$(call "${post[@]}" -d '{"email":"nobody@example.test","type":"sign-in"}' "$otp")
 [[ $code == 200 ]] || fail "sign-in answered $code: $(cat "$work/body")"
 for _ in {1..10}; do
@@ -57,6 +64,13 @@ done
 docker compose logs app >"$work/app.log"
 grep -q '"event":"mail-failed"' "$work/app.log" || fail "the failed mail is not in the log"
 ! grep -q 'nobody@example' "$work/app.log" || fail "the log names the address"
+
+step "The sign-in rate limit counts the device's address, not a proxy's"
+keys=$(docker compose exec -T db psql -U networth -d networth -XqAtc "SELECT key FROM rate_limit")
+grep -qF "$device" <<<"$keys" || fail "rate limit keys: $keys"
+
+step "Caddy is published on 127.0.0.1 only"
+[[ $(docker compose port caddy 80) == "127.0.0.1:$CADDY_PORT" ]] || fail "published on $(docker compose port caddy 80)"
 
 step "Caddy cuts off a body over 5 MB"
 { printf '{"email":"'; head -c 6000000 /dev/zero | tr '\0' a; printf '"}'; } >"$work/large"

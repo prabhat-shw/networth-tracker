@@ -1,4 +1,4 @@
-_Last updated: 2026-12-15 (session 76: M8 brief #332, CSP #334, encrypted backups #333, dependency advisories #336, sync after a restore #337, security review #342, safe error logs #343, least privilege #345, sign-out #346; earlier sessions: see SESSION_LOG.md) · next session: start here_
+_Last updated: 2026-12-17 (session 77: first home setup, HTTPS through Tailscale Serve #349; session 76: M8 brief #332, CSP #334, encrypted backups #333, dependency advisories #336, sync after a restore #337, security review #342, safe error logs #343, least privilege #345, sign-out #346; earlier sessions: see SESSION_LOG.md) · next session: start here_
 
 ## Where we are
 
@@ -12,7 +12,7 @@ Brief: [`docs/phases/M8.md`](phases/M8.md). All M8 code is merged; the owner's c
 
 **#347: release v1.0.0, once the owner's checks are done**
 
-1. **[#347](https://github.com/prabhat-shw/networth-tracker/issues/347) is blocked on the owner**, and lists every step: home upgrade (DEPLOYMENT.md H4, `APP_DB_PASSWORD` in `.env` first), backup setup (H5), restore drill (H7), phone smoke test, GitHub Advanced Security switches. Ask which are done before starting. **#292 stays open** until H5 and H7 are done. Then one small PR (version, CHANGELOG, README, PLAN) and the tag.
+1. **[#347](https://github.com/prabhat-shw/networth-tracker/issues/347) is in progress with the owner**, one step at a time. The home server is the owner's Windows PC (Docker Desktop), first set up 2026-12-17; HTTPS works through Tailscale Serve (#349, [ADR-0129](decisions/0129-https-through-tailscale-serve.md)). **Left, in order:** sign in as the first owner and add data, backups (H5; needs a second device for the age key and the copy), restore drill (H7), phone smoke test. **#292 stays open** until H5 and H7 are done. Then one small PR (version, CHANGELOG, README, PLAN) and the tag.
    Last merged: #341 (PR #345, [ADR-0127](decisions/0127-least-privilege-on-the-server.md)) and #339 (PR #346, [ADR-0128](decisions/0128-sign-out-and-signed-in-devices.md)). Earlier in M8: ADR-[0122](decisions/0122-csp-and-security-headers.md) to [0126](decisions/0126-safe-error-logs-and-body-caps.md), [security review](security-review-2026-12.md). Not blocking v1.0: #340 (member removal, key rotation), #112, #93.
 2. **Owner checks after deploy:** the first real `price-ingest` log line for `nps` (≈150 schemes; ADR-0116 §5, the source was not verified live); one PPF estimate against a real passbook (rupee rounding, ADR-0115); the rate rows in `table.ts` against the DEA/EPFO notifications.
 3. **Guide screenshot to redo:** `docs/guide/img/security-phone.png` predates the Signed-in devices list. It needs Docker: `guide/shots.spec.ts` (see Guide shots below).
@@ -42,7 +42,7 @@ Brief: [`docs/phases/M8.md`](phases/M8.md). All M8 code is merged; the owner's c
   the Better Auth memory adapter, which hides schema bugs.
 - Repo is **public** (ADR-0010); `main` protected (PR + green `verify`/`security`). Kanban: https://github.com/users/prabhat-shw/projects/2. Move cards as you go.
 - **Merging:** `gh pr merge <N> --squash` works from this machine (runs as the owner's account) once checks are green. "Base branch policy prohibits the merge" with green checks = a cancelled duplicate CI run (labels set at `gh pr create`): `gh run rerun <id>` each cancelled one.
-- The app can't change tables at run time (ADR-0127): every DDL is a migration. Compose, Dockerfile or Caddy changes run `scripts/stack-test.sh` in CI.
+- The app can't change tables at run time (ADR-0127): every DDL is a migration. Compose, Dockerfile or Caddy changes run `scripts/stack-test.sh` in CI. It refuses to run next to a real `.env`: locally, run it in a copy of the repo.
 - Merge policy (owner): merge when CI is green **and the owner says so** in the session
   (the auto-mode classifier blocks unrequested merges). `area:crypto`/`area:security` always wait for approval.
 - `docs/` is excluded from Biome; `next dev` appends an agent-rules block to `CLAUDE.md` (committed on purpose).

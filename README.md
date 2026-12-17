@@ -44,7 +44,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | Version | `0.1.0` |
 | Milestone | M8 — Hardening & home deploy |
 | Next up | #347: release v1.0.0, once the owner's checks are done |
-| Decisions recorded | 127 ADRs |
+| Decisions recorded | 128 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every
 work session.
@@ -68,7 +68,7 @@ Verification: `pnpm test` · `pnpm typecheck` · `pnpm check` · `pnpm check:doc
 Self-host (production topology, ADR-0006):
 
 ```bash
-docker compose up -d --build   # db → migrate → app → Caddy, published only on your tailnet
+docker compose up -d --build   # db → migrate → app → Caddy, on 127.0.0.1; Tailscale Serve adds HTTPS
 curl -k https://localhost/api/health   # {"status":"ok","app":"ok","db":"ok"}
 ```
 
