@@ -63,7 +63,7 @@ or has little effect.
 - **Prices:** URLs are fixed, or built from a date or the committed ticker list.
 - **Supply chain:** frozen lockfile in CI, read-only default token, no repository secrets, no known
   vulnerability in shipped packages, no environment file or key committed.
-- **Deployment:** Postgres isn't published; Caddy binds to the configured address; `.env` is kept
+- **Deployment:** Postgres isn't published; Caddy binds to the configured address (since #349: `127.0.0.1` only, behind Tailscale Serve); `.env` is kept
   out of the image.
 
 ## For the owner

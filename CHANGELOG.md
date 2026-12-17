@@ -6,6 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Security
+- **Home server: HTTPS now comes from Tailscale Serve** (#349, ADR-0129, DEPLOYMENT.md H2). Before this,
+  a home server couldn't be opened on its Tailscale name. Caddy now listens on `127.0.0.1` only, and
+  sign-in limits count per device.
 - Settings now lists your signed-in devices and can sign any of them out, for example a lost phone
   (#339, ADR-0128). Signing out of the device you're on also deletes the key and records it keeps.
 - **Home server: add `APP_DB_PASSWORD` to `.env` before upgrading** (#341, ADR-0127, DEPLOYMENT.md H4).

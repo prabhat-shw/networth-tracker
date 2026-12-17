@@ -70,14 +70,12 @@ services:
     image: caddy:2-alpine
     restart: unless-stopped
     depends_on: [app]
-    # Bind to the Tailscale interface only; never 0.0.0.0.
+    # This machine only, never 0.0.0.0. Tailscale Serve on the host adds HTTPS and the tailnet
+    # (ADR-0129): tailscale serve --bg http://127.0.0.1:8480
     ports:
-      - "${BIND_ADDR:-127.0.0.1}:443:443"
-      - "${BIND_ADDR:-127.0.0.1}:80:80"
+      - "127.0.0.1:${CADDY_PORT:-8480}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
 
   # Nightly encrypted backups (ADR-0123). Off until .env sets COMPOSE_PROFILES=backup.
   # DEPLOYMENT.md H5 sets it up; ./backups is a host folder, so `down -v` can't delete it.
@@ -134,5 +132,3 @@ services:
 
 volumes:
   db-data:
-  caddy-data:
-  caddy-config:

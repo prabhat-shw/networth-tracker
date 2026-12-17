@@ -23,6 +23,9 @@ time; if one is missing, look for the nearest equivalent and fix this file in yo
 - A machine that stays on, with **Docker Desktop** (Windows/macOS) or Docker Engine (Linux)
   running. On Windows, start Docker Desktop and wait until `docker info` prints a version.
 - **Tailscale** installed and logged in on that machine and on every device that will use the app.
+- On Tailscale's [DNS page](https://login.tailscale.com/admin/dns), **MagicDNS** on and **HTTPS
+  Certificates** enabled. This puts the machine's name in public certificate logs for good, so give
+  it a plain name first (Machines → ⋯ → Edit machine name).
 - The repo cloned, and once per clone: `git config core.hooksPath .githooks`.
 
 ### H1. Create `.env`
@@ -38,7 +41,7 @@ time; if one is missing, look for the nearest equivalent and fix this file in yo
 | `APP_DB_PASSWORD` | A different long random value: the app's own database login, which can't change tables ([ADR-0127](decisions/0127-least-privilege-on-the-server.md)) |
 | `BETTER_AUTH_SECRET` | A different long random value |
 | `APP_ORIGIN` | `https://<machine>.<tailnet>.ts.net`, from `tailscale status` or the Tailscale admin console |
-| `BIND_ADDR` | The machine's Tailscale IP, from `tailscale ip -4` (e.g. `100.x.y.z`). **Never `0.0.0.0`** |
+| `CADDY_PORT` | Leave unset (`8480`), unless another program uses that port on this machine |
 | `DEMO_MODE` | `false` |
 | `PRICE_INGEST` | Leave unset. Prices are fetched daily at 23:30 and 07:00 IST ([ADR-0066](decisions/0066-price-ingest-schedule.md)); `off` stops it |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Mail server for sign-in codes (ADR-0020). Gmail: `smtp.gmail.com`, `465`, your address, an [app password](https://myaccount.google.com/apppasswords). The server must offer TLS (port 465, or 587 with STARTTLS), or no mail is sent |
@@ -63,18 +66,29 @@ Compose starts, in order: `db` (waits until healthy) → `migrate` (applies `dri
 creates the app's database login, then exits 0) → `app` → `caddy` ([ADR-0011](decisions/0011-database-access-and-migrations.md)).
 The first build takes a few minutes.
 
+**Once, turn on HTTPS.** Tailscale Serve gets the certificate, renews it, and passes requests to Caddy
+on `127.0.0.1` ([ADR-0129](decisions/0129-https-through-tailscale-serve.md)). It stays on after a restart:
+
+```bash
+tailscale serve --bg http://127.0.0.1:8480
+tailscale serve status                       # your https:// address, "(tailnet only)"
+```
+
+**Never use `tailscale funnel`:** it would put the app on the public internet.
+
 ### H3. Verify
 
 ```bash
 docker compose ps -a                 # db healthy, migrate "Exited (0)", app + caddy "Up"
 docker compose logs migrate          # ends without an error
-curl -k https://<tailnet-host>/api/health
+curl https://<tailnet-host>/api/health # the first request can take a while (certificate)
 ```
 
 Expected: `{"status":"ok","app":"ok","db":"ok"}` with HTTP 200. A `503` with `"db":"down"`
-means the app cannot reach Postgres: check `docker compose logs db`.
+means the app cannot reach Postgres: check `docker compose logs db`. A connection or certificate error
+means HTTPS isn't on: check `tailscale serve status`. (PowerShell: type `curl.exe`.)
 
-**Security headers:** `curl -skI https://<tailnet-host>/` lists `content-security-policy` and
+**Security headers:** `curl -sI https://<tailnet-host>/` lists `content-security-policy` and
 `Strict-Transport-Security` once each. The app sends them, not Caddy ([ADR-0122](decisions/0122-csp-and-security-headers.md)).
 
 **Daily prices:** the app fetches every public price universe at 23:30 IST and retries at
@@ -275,7 +289,7 @@ hour. It wipes the real database, so step 5 keeps a safety copy to go back to.
 
   Expected: the last command prints `17`.
 - [ ] **6. Wipe:** `docker volume rm networth-tracker_db-data`. Expected: it prints the name.
-      (Not `down -v`, which would also delete Caddy's volumes.)
+      (Not `down -v`: name the one volume you mean.)
 - [ ] **7. Restore:** `docker compose run --rm restore <file from step 3>`, then paste the key.
       Expected: `restore: done:` with the count from step 2.
 - [ ] **8. Compare:** run step 2's query again. Expected: exactly the same three numbers.
@@ -326,7 +340,7 @@ ends with a check.
 4. Expand **Environment Variables**. Vercel **pre-fills rows from `.env.example`**: placeholders
    such as `POSTGRES_PASSWORD=change-me` and `DATABASE_URL=postgres://…@localhost…`.
    Before adding anything:
-   - **Remove** the rows `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `APP_DB_PASSWORD`, `BIND_ADDR`,
+   - **Remove** the rows `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `APP_DB_PASSWORD`,
      and `DATABASE_URL` (Neon provides the real one in S3; if it is left here, S3 fails with
      *"already has an existing environment variable with name DATABASE_URL"*).
 5. Make sure these four rows exist with exactly these values (edit pre-filled ones, add the rest):
