@@ -292,8 +292,9 @@ makes the key, keeps it in the device slot, uploads the vault and creates the ho
 goes to *Waiting to join*). On failure: *"Couldn't finish setting up. Check your
 connection."* + **[Try again]**, which reuses the same key. While the key lives only in the
 device slot, a dismissable strip above the app warns about storage: on iOS Safari outside a
-Home Screen app, *"Add NetWorth to your Home Screen (Share → Add to Home Screen). Safari
-deletes a site's data after 7 days without a visit, and your key is kept on this device."*;
+Home Screen app, *"Add NetWorth to your Home Screen (Share → Add to Home Screen): Safari
+deletes a site's data after 7 days without a visit, and your key is kept on this device. The Home
+Screen app starts empty, so first add a way back in (Settings → Security)."*;
 elsewhere, if the browser refused persistent storage, *"This browser may clear NetWorth's
 data when space runs low. Add a way back in (passkey, passphrase or recovery kit) so you can
 always sign in again."* **[Got it]**.

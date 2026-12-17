@@ -179,3 +179,4 @@ One line per session: date · issue · outcome.
 - 2026-12-15 · #341 merged (PR #345, replaces #344: a test string tripped the secret scan), #339 merged (PR #346). Filed #347 (v1.0.0 release), blocked on the owner's upgrade, backup setup, restore drill and phone test
 - 2026-12-17 · #349 (ADR-0129): first home setup for #347 (Windows PC) found HTTPS broken on the Tailscale name; Tailscale Serve now ends HTTPS, Caddy on 127.0.0.1 only, stack test uses a ts.net name. Health 200 with a valid certificate on the real server
 - 2026-12-17 · Vite 8.3.4 → 8.3.8 (PR #351): a newly listed critical dev-server advisory failed the security check on every PR; not in the server image
+- 2026-12-18 · #352 (ADR-0130): installable app (manifest, icons from `scripts/make-icons.mjs`, iPhone settings, guide 11). Home PC split into prod and pre-prod folders, both on the tailnet over HTTPS; pre-prod survives restarts

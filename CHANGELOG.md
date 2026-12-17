@@ -5,6 +5,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 
 ## [Unreleased]
 
+### Added
+- NetWorth can be installed on a phone or computer, with its own icon and window (#352, ADR-0130). See
+  *Installing the app* in the user guide. On an iPhone, install it before you sign in.
+
 ### Security
 - **Home server: HTTPS now comes from Tailscale Serve** (#349, ADR-0129, DEPLOYMENT.md H2). Before this,
   a home server couldn't be opened on its Tailscale name. Caddy now listens on `127.0.0.1` only, and

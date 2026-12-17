@@ -43,3 +43,4 @@ day from public price lists.
 8. [Lock, unlock and getting back in](08-lock-and-recovery.md)
 9. [Offline and sync](09-offline-and-sync.md)
 10. [Importing statements](10-importing.md)
+11. [Installing the app](11-installing.md)

@@ -34,7 +34,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 - 🔒 **Zero-knowledge** — records are AES-256-GCM encrypted on your device. A full server
   breach yields random bytes. Sharing with your spouse works by wrapping keys, not by
   trusting a server.
-- 📴 **Offline-first PWA** — mobile-first, with dense tables on the laptop.
+- 📴 **Installable and offline-first** — mobile-first, with dense tables on the laptop. (Opening it with the server off is still to come: #353.)
 
 ## Status
 
@@ -44,7 +44,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | Version | `0.1.0` |
 | Milestone | M8 — Hardening & home deploy |
 | Next up | #347: release v1.0.0, once the owner's checks are done |
-| Decisions recorded | 128 ADRs |
+| Decisions recorded | 129 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every
 work session.
