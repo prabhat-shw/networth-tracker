@@ -1,8 +1,20 @@
-// Loading the app offline (#353, ADR-0131): after one visit the service worker serves the page
-// and its scripts with the server unreachable. It keeps no API answer and no household data,
-// and signing out deletes what it kept. Unlocking offline is #355.
+// Opening the app offline. #353, ADR-0131: after one visit the service worker serves the page
+// and its scripts with the server unreachable; it keeps no API answer and no household data.
+// #355, ADR-0132: the device copy of the session, vault and household key then unlocks it,
+// and edits made offline reach the server once it is back.
 import { expect, type Page, test } from "@playwright/test";
-import { appHeading, firstRun, invite, newEmail, signIn } from "./support";
+import { seal } from "./household";
+import {
+  appHeading,
+  database,
+  expectNoLeaks,
+  firstRun,
+  invite,
+  newEmail,
+  profiles,
+  protectWithKit,
+  signIn,
+} from "./support";
 
 /** Every entry the worker kept: its path, and the body of anything that isn't a script. */
 const cached = (page: Page) =>
@@ -57,18 +69,65 @@ test("after one visit the page loads offline, and the cache holds no household d
   // A kept page keeps the policy it came with, so its nonce still matches its scripts.
   expect(kept.find((e) => e.path === "/")?.csp).toContain("'nonce-");
 
-  // Server unreachable: the page and its scripts still load. (The gate still asks the
-  // server who is signed in, so it lands on sign-in until #355.)
+  // Server unreachable: the page loads, and the device copy opens the app (ADR-0132).
   await page.context().setOffline(true);
   await page.reload();
-  await expect(page.getByRole("heading", { name: "NetWorth" })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(appHeading(page)).toBeVisible({ timeout: 30_000 });
   await page.goto("/settings");
-  await expect(page.getByRole("heading", { name: "NetWorth" })).toBeVisible({
-    timeout: 30_000,
-  });
+  await expect(page.locator("main").first()).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByLabel("Email")).toHaveCount(0);
   await page.context().setOffline(false);
+});
+
+test("offline: reload, unlock with this device's key, edit; reconnect, synced", async ({
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  const run = profiles(browser);
+  const sql = database();
+  const email = newEmail("offline-sync");
+  const text = `written with the server off ${Date.now()}`;
+  try {
+    invite(email);
+    const p = await run.open();
+    await signIn(p, email);
+    await firstRun(p);
+    // A way back in, or the server takes no pushes from this member (ADR-0040).
+    await p.goto("/settings");
+    await p.getByRole("button", { name: "Add a way back in" }).click();
+    const words = await protectWithKit(p, "Add a way back in");
+    for (const path of ["/", "/"]) {
+      await p.goto(path);
+      await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
+    }
+    await controlled(p);
+
+    await p.context().setOffline(true);
+    await p.reload();
+    await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
+    await expect(p.getByLabel("Email")).toHaveCount(0);
+    const written = await seal(p, text);
+    await p.waitForTimeout(1_000);
+    const before = await sql`
+      select count(*)::int as n from records where id = ${written.id}`;
+    expect(before[0].n).toBe(0);
+
+    await p.context().setOffline(false);
+    await expect
+      .poll(
+        async () =>
+          (
+            await sql`select count(*)::int as n from records where id = ${written.id}`
+          )[0].n,
+        { timeout: 30_000 },
+      )
+      .toBe(1);
+
+    await expectNoLeaks(run, sql, [text, words.slice(0, 4).join(" ")]);
+  } finally {
+    await run.close();
+    await sql.end();
+  }
 });
 
 test("a new build's worker takes over and drops the old build's cache", async ({

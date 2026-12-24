@@ -17,6 +17,16 @@ when the connection returns.
 
 ![Offline: changes wait on the device](img/offline-phone.png)
 
+## Opening NetWorth without a connection
+
+Once you have opened NetWorth with a connection, it also opens without one: on a flight, or
+when the home server is off. It unlocks the way it always does on this device (by itself, or
+with your passphrase, passkey or recovery kit if the app lock is on) and shows what is saved on
+the device. Pages you have never opened online can't open offline.
+
+If you were signed out from another device, this one finds out the next time it reaches the
+server, and then asks you to sign in.
+
 ## Changes are waiting
 
 If you have no way back in yet, the server does not take your changes, because losing this

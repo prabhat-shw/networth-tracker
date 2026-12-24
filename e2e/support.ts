@@ -259,10 +259,11 @@ export async function expectNoLeaks(
   for (const page of run.pages) {
     const stored = await page.evaluate(async () => {
       const idb = (await indexedDB.databases()).map((d) => d.name);
-      // Every row of the record store and the public price store (ADR-0067), bytes as
-      // Latin-1 text. Opened only if it exists: opening it here would create it empty.
+      // Every row of the record store, the public price store (ADR-0067) and the device copy
+      // of the server's answers (ADR-0132), bytes as Latin-1 text. Opened only if it exists:
+      // opening it here would create it empty.
       let records = "";
-      for (const store of ["nwt-records", "nwt-prices"]) {
+      for (const store of ["nwt-records", "nwt-prices", "nwt-kept"]) {
         if (!idb.includes(store)) continue;
         const db = await new Promise<IDBDatabase>((resolve, reject) => {
           const req = indexedDB.open(store);
@@ -292,7 +293,9 @@ export async function expectNoLeaks(
       };
     });
     for (const name of stored.idb)
-      expect(["nwt-device", "nwt-records", "nwt-prices"]).toContain(name);
+      expect(["nwt-device", "nwt-records", "nwt-prices", "nwt-kept"]).toContain(
+        name,
+      );
     for (const s of secrets) {
       expect(stored.local).not.toContain(s);
       expect(stored.session).not.toContain(s);

@@ -1,0 +1,143 @@
+/**
+ * Falling back on the device copy when the server can't be reached (ADR-0132). A good answer
+ * is kept; only an unreachable server reads the copy. Any other failure is the server's truth.
+ */
+import type { IdentityVault } from "@/crypto/vault";
+import { decodeVault, encodeVault } from "@/crypto/wire";
+import type {
+  HouseholdApi,
+  MyHouseholds,
+} from "@/features/household/household-client";
+import { type KeptStore, keptStore } from "./kept-store";
+
+const SESSION = "session";
+
+export interface KeptIdentity {
+  userId: string;
+  email: string;
+}
+
+const statusOf = (e: unknown): number | null => {
+  if (typeof e !== "object" || e === null) return null;
+  const s = (e as { status?: unknown }).status;
+  if (typeof s === "number") return s;
+  const m = /: (\d{3})$/.exec(String((e as { message?: unknown }).message));
+  return m ? Number(m[1]) : null;
+};
+
+/**
+ * No answer from our app: the fetch itself failed, or the proxy in front said the app is down
+ * (Tailscale Serve answers 502 then, ADR-0129).
+ */
+export function isUnreachable(e: unknown): boolean {
+  if (e instanceof TypeError) return true;
+  const s = statusOf(e);
+  return s === 502 || s === 503 || s === 504;
+}
+
+/** The server answered, and its answer is "not signed in". */
+export function isSignedOut(error: unknown): boolean {
+  return error == null || statusOf(error) === 401;
+}
+
+/**
+ * Asks the server and keeps its answer, or reads the copy when the server can't be reached.
+ * `save` gives the form to keep; `undefined` means the answer is "nothing", and drops the copy.
+ */
+async function keep<T>(
+  store: KeptStore,
+  key: string,
+  ask: () => Promise<T>,
+  read: (kept: unknown) => T,
+  save: (answer: T) => unknown = (answer) => answer,
+): Promise<T> {
+  try {
+    const answer = await ask();
+    const form = save(answer);
+    await (form === undefined ? store.delete(key) : store.set(key, form)).catch(
+      () => {},
+    );
+    return answer;
+  } catch (e) {
+    if (!isUnreachable(e)) throw e;
+    const kept = await store.get(key).catch(() => undefined);
+    if (kept === undefined) throw e;
+    return read(kept);
+  }
+}
+
+const isMyHouseholds = (x: unknown): x is MyHouseholds =>
+  typeof x === "object" &&
+  x !== null &&
+  Array.isArray((x as MyHouseholds).households) &&
+  Array.isArray((x as MyHouseholds).invites);
+
+function expect<T>(guard: (x: unknown) => x is T) {
+  return (x: unknown): T => {
+    if (!guard(x)) throw new TypeError("device copy: unexpected shape");
+    return x;
+  };
+}
+
+/** The vault, kept in the server's own wire form. A 404 (no vault yet) drops the copy. */
+export function keptVault(
+  userId: string,
+  load: () => Promise<IdentityVault | null>,
+  store: KeptStore = keptStore,
+): () => Promise<IdentityVault | null> {
+  return () =>
+    keep(store, `${userId}:vault`, load, decodeVault, (vault) =>
+      vault ? encodeVault(vault) : undefined,
+    );
+}
+
+/** Wraps the household API: the household list and this member's wrap fall back offline. */
+export function keptHouseholdApi(
+  userId: string,
+  api: HouseholdApi,
+  store: KeptStore = keptStore,
+): HouseholdApi {
+  return {
+    myHouseholds: () =>
+      keep(
+        store,
+        `${userId}:households`,
+        () => api.myHouseholds(),
+        expect(isMyHouseholds),
+      ),
+    myWrap: (householdId) =>
+      keep(
+        store,
+        `${userId}:wrap:${householdId}`,
+        () => api.myWrap(householdId),
+        expect((x): x is string => typeof x === "string"),
+      ),
+    decline: (householdId) => api.decline(householdId),
+  };
+}
+
+export async function keepIdentity(
+  who: KeptIdentity,
+  store: KeptStore = keptStore,
+): Promise<void> {
+  await store.set(SESSION, { userId: who.userId, email: who.email });
+}
+
+export async function keptIdentity(
+  store: KeptStore = keptStore,
+): Promise<KeptIdentity | null> {
+  const v = (await store.get(SESSION).catch(() => null)) as
+    | Partial<KeptIdentity>
+    | null
+    | undefined;
+  return typeof v?.userId === "string" && typeof v.email === "string"
+    ? { userId: v.userId, email: v.email }
+    : null;
+}
+
+/** Deletes the device copy: at sign-out, and when the server says nobody is signed in. */
+export async function forgetKept(store: KeptStore = keptStore): Promise<void> {
+  const who = await keptIdentity(store);
+  if (who) await store.clearUser(who.userId);
+  await store.delete(SESSION);
+}

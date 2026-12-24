@@ -29,6 +29,7 @@ import {
   type RecoverySource,
 } from "@/features/lock/recovery-chooser";
 import { UnlockScreen, useAutoLock } from "@/features/lock/unlock-screen";
+import { useKept, useKeptSession } from "@/features/offline/kept-session";
 import {
   FirstRun,
   type FirstRunApi,
@@ -284,17 +285,17 @@ export function AppGateView({
   );
 }
 
-/** The gate wired to Better Auth's session. */
+/**
+ * The gate wired to Better Auth's session. With the server unreachable, the device copy stands
+ * in for the session, the vault and the household key (ADR-0132).
+ */
 export function AppGate({ children }: { children: ReactNode }) {
-  const { data, isPending, refetch } = authClient.useSession();
+  const { data, error, isPending, refetch } = authClient.useSession();
+  const who = useKeptSession({ data, error, isPending });
   return (
     <AppGateView
-      session={{
-        pending: isPending,
-        userId: data?.user.id ?? null,
-        email: data?.user.email ?? null,
-        refetch: () => void refetch(),
-      }}
+      session={{ ...who, refetch: () => void refetch() }}
+      {...useKept(who.userId)}
     >
       {children}
     </AppGateView>

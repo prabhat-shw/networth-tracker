@@ -127,6 +127,10 @@ with a backup **and** the age private key sees:
   public files; never `/api/`, another origin, a non-GET or router data (`cacheRule`, unit-tested and copied into the
   worker). Its own CSP allows `connect-src 'self'` and nothing else. Sign-out deletes every cache; the E2E checks the
   cache holds no `/api/` answer and no email
+- Device copy ([ADR-0132](decisions/0132-unlock-offline.md)): IndexedDB `nwt-kept` holds the server's last answers
+  (signed-in id and email, vault wire form, household ids, wrapped HDK), read only when a fetch throws or a proxy
+  answers 502/503/504; it opens nothing without an unlock, and the HDK's sender is checked as online. Deleted at
+  sign-out and whenever the server answers with no session; the E2E leak scan reads it
 - Sync engine ([ADR-0049](decisions/0049-sync-engine.md)): an envelope that fails to decrypt is skipped and never stored or
   shown; a locked session stops every run (`LockedError`); conflict retries are bounded
 - M2 E2E (`e2e/m2-acceptance.spec.ts`, [ADR-0050](decisions/0050-sync-wire-up.md)): an offline write reaches the other member

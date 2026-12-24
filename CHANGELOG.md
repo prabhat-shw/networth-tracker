@@ -6,8 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Added
-- After one visit, NetWorth's page loads even when the home server can't be reached (#353, ADR-0131).
-  Unlocking without the server comes next (#355); until then it stops at sign-in.
+- NetWorth opens, unlocks and shows your figures without a connection, once you have opened it online
+  (#353, #355, ADR-0131, ADR-0132). Changes made offline sync when the home server is back. See
+  *Offline and sync* in the user guide.
 - NetWorth can be installed on a phone or computer, with its own icon and window (#352, ADR-0130). See
   *Installing the app* in the user guide. On an iPhone, install it before you sign in.
 
