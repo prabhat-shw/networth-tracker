@@ -175,7 +175,7 @@ describe("Goals", () => {
       .toBeVisible();
     await expect
       .element(college.getByRole("link", { name: "Details" }))
-      .toHaveAttribute("href", `/goals/${GOAL}`);
+      .toHaveAttribute("href", `/goals/view?id=${GOAL}`);
 
     // Nothing earmarked, but a ₹1,000 target 13 years out needs only a small SIP.
     const trip = cards.filter({ hasText: "Weekend trip" });

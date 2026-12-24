@@ -5,6 +5,7 @@ import { formatINR } from "@/domain/money";
 import { LensBar } from "@/features/lens/lens-bar";
 import { PriceCaption } from "@/features/prices/price-caption";
 import { GoalDialog } from "./goal-dialog";
+import { goalHref } from "./goal-href";
 import { GOAL_KIND_LABEL } from "./goal-kinds";
 import {
   type GoalView,
@@ -59,7 +60,7 @@ function GoalCard({ goal }: { goal: GoalView }) {
           <SipLine goal={goal} />
         </>
       )}
-      <Link href={`/goals/${id}`} className="self-start text-xs underline">
+      <Link href={goalHref(id)} className="self-start text-xs underline">
         Details
       </Link>
     </li>

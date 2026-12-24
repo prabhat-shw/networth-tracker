@@ -6,6 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Fixed
+- Accounts, Goals and the other screens didn't open offline unless you had opened them online
+  first, so nothing could be edited without a connection (#365). Every screen now opens offline.
+  A goal's page has a new address; old links still work.
 - Opening offline on a phone with Tailscale still connected took a long time, and "Syncing…" stayed
   up (#364). The app now waits a few seconds at most for the home server before using what the
   device kept.
@@ -301,6 +304,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 - Docs: plan, architecture, threat model, session/context framework, ADRs 0001–0009.
 
 ### Fixed
+- Accounts, Goals and the other screens didn't open offline unless you had opened them online
+  first, so nothing could be edited without a connection (#365). Every screen now opens offline.
+  A goal's page has a new address; old links still work.
 - Statement import owner question (#288): "Who is …?" now lists you and every household
   member, even before anyone has saved a display name, so the rows can always be imported.
 - Unlock screen copy (#238): the footer no longer promises that another household member can

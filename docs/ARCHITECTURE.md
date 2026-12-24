@@ -44,7 +44,7 @@
   The sync handle exposes them as `universes()`; `valuation()` / `valuedItems()` (`src/domain/prices/valuation.ts`)
   value each holding on read before `netWorth()`, with "as of"/stale/"manual value" captions ([ADR-0068](decisions/0068-valuation-on-read.md)).
   The add form's instrument picker searches those cached files locally (`search.ts`, [ADR-0069](decisions/0069-instrument-picker.md)).
-- **offline start** — the service worker `/sw.js` keeps pages and hashed scripts, never `/api/` ([ADR-0131](decisions/0131-service-worker.md)).
+- **offline start** — the service worker `/sw.js` keeps every screen (saved at install) and hashed scripts, never `/api/` ([ADR-0131](decisions/0131-service-worker.md)).
   IndexedDB `nwt-kept` (`src/features/offline/`) keeps the server's last session, vault and household-key answers; the gate
   reads it only when the server can't be reached (no answer within 4 s counts, `src/lib/time-limit.ts`), and the server's "signed out" deletes it ([ADR-0132](decisions/0132-unlock-offline.md)).
 - **features/ui** — client components only; they never touch crypto directly, only the

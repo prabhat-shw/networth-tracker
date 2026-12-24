@@ -3,7 +3,24 @@
  * and files offline and never touches an API answer, another origin or a non-GET request.
  */
 
-export type CacheRule = "page" | "static" | "public" | "skip";
+/** `router`: Next's page data, passed to the network with a time limit and never kept. */
+export type CacheRule = "page" | "static" | "public" | "router" | "skip";
+
+/**
+ * Every screen, saved when the worker installs (#365) so one never opened online still opens
+ * offline. A goal's id rides in the query (`/goals/view?id=`), so one copy serves every goal.
+ */
+export const SCREENS = [
+  "/",
+  "/accounts",
+  "/goals",
+  "/goals/view",
+  "/insights",
+  "/networth",
+  "/import",
+  "/settings",
+  "/settings/succession",
+] as const;
 
 export interface RequestFacts {
   url: string;
@@ -18,7 +35,7 @@ export interface RequestFacts {
  * from outside its own body.
  */
 export function cacheRule(req: RequestFacts, origin: string): CacheRule {
-  if (req.method !== "GET" || req.rsc) return "skip";
+  if (req.method !== "GET") return "skip";
   let url: URL;
   try {
     url = new URL(req.url);
@@ -29,13 +46,25 @@ export function cacheRule(req: RequestFacts, origin: string): CacheRule {
   const path = url.pathname;
   if (path === "/api" || path.startsWith("/api/") || path === "/sw.js")
     return "skip";
+  if (req.rsc) return "router";
   if (req.mode === "navigate") return "page";
   if (path.startsWith("/_next/static/")) return "static";
   if (path.startsWith("/_next/")) return "skip";
   return "public";
 }
 
-/** How long a page or public file waits for the network before the kept copy answers. */
+/**
+ * The hashed files a page names: its scripts, styles and fonts, in tags or in the router's
+ * inline data. Self-contained, like `cacheRule`. Only this origin's `/_next/static/`.
+ */
+export function assetsIn(html: string): string[] {
+  // Not after a host or path: another origin's `/_next/static/` is not ours.
+  const found =
+    html.match(/(?<![\w./:-])\/_next\/static\/[^"'\\\s)<>,;]+/g) ?? [];
+  return [...new Set(found)].filter((path) => !path.endsWith("/"));
+}
+
+/** How long a page, public file or router request waits for the network before the kept copy answers. */
 export const NETWORK_LIMIT_MS = 3_000;
 
 /** The name of a build's cache; anything else is deleted when that build's worker takes over. */
@@ -47,8 +76,35 @@ export function serviceWorkerSource(build: string): string {
 "use strict";
 const CACHE = ${JSON.stringify(cacheName(build))};
 const cacheRule = ${cacheRule.toString()};
+const assetsIn = ${assetsIn.toString()};
+const SCREENS = ${JSON.stringify(SCREENS)};
 
-self.addEventListener("install", () => self.skipWaiting());
+// Every screen and the files its page names, saved ahead (#365). Best effort: a screen that
+// fails now is kept the next time it opens online.
+const saveScreens = async () => {
+  const cache = await caches.open(CACHE);
+  const assets = new Set();
+  for (const path of SCREENS) {
+    try {
+      const response = await fetch(path, { credentials: "same-origin" });
+      if (!response.ok || response.type !== "basic" || response.redirected) continue;
+      for (const asset of assetsIn(await response.clone().text())) assets.add(asset);
+      await cache.put(path, response);
+    } catch {}
+  }
+  for (const asset of assets) {
+    try {
+      if (await cache.match(asset)) continue;
+      const response = await fetch(asset);
+      if (response.ok && response.type === "basic") await cache.put(asset, response);
+    } catch {}
+  }
+};
+
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(saveScreens());
+});
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
@@ -96,6 +152,23 @@ const networkFirst = async (event) => {
   }
 };
 
+// Router data is never kept. A request that fails, or gets no answer in time, is a quick
+// network error, so the router falls back to a full load that the worker answers (#365).
+const router = async (event) => {
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(resolve, ${NETWORK_LIMIT_MS}, "late");
+  });
+  try {
+    const first = await Promise.race([fetch(event.request), late]);
+    return first === "late" ? Response.error() : first;
+  } catch {
+    return Response.error();
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 const cacheFirst = async (event) => {
   const cache = await caches.open(CACHE);
   const kept = await cache.match(event.request);
@@ -113,6 +186,7 @@ self.addEventListener("fetch", (event) => {
   );
   if (rule === "skip") return;
   if (rule === "static") event.respondWith(cacheFirst(event));
+  else if (rule === "router") event.respondWith(router(event));
   else event.respondWith(networkFirst(event));
 });
 `;
