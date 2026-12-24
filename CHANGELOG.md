@@ -6,6 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Fixed
+- Opening offline on a phone with Tailscale still connected took a long time, and "Syncing…" stayed
+  up (#364). The app now waits a few seconds at most for the home server before using what the
+  device kept.
 - A phone set up in one sitting couldn't open its household offline (#360). It now keeps what it
   needs from the first sign-in.
 

@@ -1,7 +1,8 @@
 // Opening the app offline. #353, ADR-0131: after one visit the service worker serves the page
 // and its scripts with the server unreachable; it keeps no API answer and no household data.
 // #355, ADR-0132: the device copy of the session, vault and household key then unlocks it,
-// and edits made offline reach the server once it is back.
+// and edits made offline reach the server once it is back. #364: a network that hangs instead
+// of failing (a VPN left connected) gets time limits, not a wait for every hang.
 import { expect, type Page, test } from "@playwright/test";
 import { seal } from "./household";
 import {
@@ -126,6 +127,62 @@ test("set up in one visit, offline: reopen, unlock with this device's key, edit;
       .toBe(1);
 
     await expectNoLeaks(run, sql, [text, words.slice(0, 4).join(" ")]);
+  } finally {
+    await run.close();
+    await sql.end();
+  }
+});
+
+test("a network that hangs instead of failing: reopen within the time limits, edit; answers again, synced", async ({
+  browser,
+}) => {
+  // #364: a phone in airplane mode with Tailscale still connected. Requests don't fail, they
+  // never answer, so every step used to wait for its own hang (ADR-0131 §3, ADR-0132 §2).
+  test.setTimeout(240_000);
+  const run = profiles(browser);
+  const sql = database();
+  const email = newEmail("offline-hang");
+  const text = `written into a hanging network ${Date.now()}`;
+  try {
+    invite(email);
+    const p = await run.open();
+    await p.goto("/");
+    await controlled(p);
+    await signIn(p, email);
+    await firstRun(p);
+    await p.getByRole("link", { name: "Fix" }).click();
+    await p.getByRole("button", { name: "Add a way back in" }).click();
+    await protectWithKit(p, "Add a way back in");
+    await p.getByRole("link", { name: "← Home" }).click();
+    await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
+    // Once online through the worker, so the copy of the page holds this build.
+    await p.reload();
+    await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
+
+    // Every request, the worker's included, is held and never answered.
+    await p.context().route("**/*", () => {});
+    const started = Date.now();
+    await p.reload({ waitUntil: "commit", timeout: 30_000 });
+    await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
+    // Page 3 s, session 4 s, then vault and household key 4 s each at most: well under 20 s.
+    expect(Date.now() - started).toBeLessThan(20_000);
+    await expect(p.getByLabel("Email")).toHaveCount(0);
+    await expect(p.getByText("Syncing…")).toHaveCount(0, { timeout: 15_000 });
+
+    const written = await seal(p, text);
+    await p.context().unrouteAll({ behavior: "ignoreErrors" });
+    // A push held by the route gives up at its own limit; the next trigger then goes out.
+    await expect
+      .poll(
+        async () => {
+          await p.evaluate(() => window.dispatchEvent(new Event("online")));
+          return (
+            await sql`select count(*)::int as n from records where id = ${written.id}`
+          )[0].n;
+        },
+        { timeout: 60_000 },
+      )
+      .toBe(1);
   } finally {
     await run.close();
     await sql.end();

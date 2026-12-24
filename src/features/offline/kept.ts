@@ -9,6 +9,7 @@ import type {
   MyHouseholds,
 } from "@/features/household/household-client";
 import type { FirstRunApi } from "@/features/onboarding/first-run";
+import { NoAnswer, STARTUP_LIMIT_MS, within } from "@/lib/time-limit";
 import { type KeptStore, keptStore } from "./kept-store";
 
 const SESSION = "session";
@@ -27,8 +28,9 @@ const statusOf = (e: unknown): number | null => {
 };
 
 /**
- * No answer from our app: the fetch itself failed, or the proxy in front said the app is down
- * (Tailscale Serve answers 502 then, ADR-0129).
+ * No answer from our app: the fetch itself failed or ran out of time (`NoAnswer`, a
+ * `TypeError`), or the proxy in front said the app is down (Tailscale Serve answers 502 then,
+ * ADR-0129).
  */
 export function isUnreachable(e: unknown): boolean {
   if (e instanceof TypeError) return true;
@@ -44,6 +46,8 @@ export function isSignedOut(error: unknown): boolean {
 /**
  * Asks the server and keeps its answer, or reads the copy when the server can't be reached.
  * `save` gives the form to keep; `undefined` means the answer is "nothing", and drops the copy.
+ * No answer within `STARTUP_LIMIT_MS` counts as unreachable when there is a copy to read; the
+ * late answer, if it comes, still becomes the copy. With no copy, it waits for the answer.
  */
 async function keep<T>(
   store: KeptStore,
@@ -52,17 +56,26 @@ async function keep<T>(
   read: (kept: unknown) => T,
   save: (answer: T) => unknown = (answer) => answer,
 ): Promise<T> {
+  const asked = Promise.resolve()
+    .then(ask)
+    .then(async (answer) => {
+      const form = save(answer);
+      await (form === undefined
+        ? store.delete(key)
+        : store.set(key, form)
+      ).catch(() => {});
+      return answer;
+    });
   try {
-    const answer = await ask();
-    const form = save(answer);
-    await (form === undefined ? store.delete(key) : store.set(key, form)).catch(
-      () => {},
-    );
-    return answer;
+    return await within(STARTUP_LIMIT_MS, asked);
   } catch (e) {
     if (!isUnreachable(e)) throw e;
     const kept = await store.get(key).catch(() => undefined);
-    if (kept === undefined) throw e;
+    if (kept === undefined) {
+      if (e instanceof NoAnswer) return asked;
+      throw e;
+    }
+    asked.catch(() => {});
     return read(kept);
   }
 }

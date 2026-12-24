@@ -1,6 +1,6 @@
 # ADR-0131 — A service worker that loads the app offline
 
-**Status:** Accepted · **Date:** 2026-12-24 · **Issue:** #353
+**Status:** Accepted, §3 amended by #364 · **Date:** 2026-12-24 · **Issue:** #353
 
 ## Context
 
@@ -23,6 +23,10 @@ session, vault and household key without the server: that is #355, not this deci
    Only when the network fails does the worker answer with the copy it kept, *with the headers it
    came with*, so its CSP nonce still matches its own inline scripts. A nonce replayed offline is
    only as strong as the page it came in: that page is the same app shell, served by us.
+   **Time limit (#364):** a phone in airplane mode with Tailscale still connected doesn't fail
+   a request to the tailnet, it hangs. So when the network hasn't answered a page or public file
+   within 3 s (`NETWORK_LIMIT_MS`) and a copy exists, the copy answers; the request carries on,
+   and its answer still replaces the copy. With no copy, the worker waits for the network.
    A page never opened has no copy and gets the browser's offline error: the copy of `/` would
    render the home screen at the wrong address.
 4. **Hashed scripts are cache first** (`/_next/static/` names change with their contents); other
