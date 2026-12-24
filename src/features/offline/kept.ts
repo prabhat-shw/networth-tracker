@@ -8,6 +8,7 @@ import type {
   HouseholdApi,
   MyHouseholds,
 } from "@/features/household/household-client";
+import type { FirstRunApi } from "@/features/onboarding/first-run";
 import { type KeptStore, keptStore } from "./kept-store";
 
 const SESSION = "session";
@@ -113,6 +114,28 @@ export function keptHouseholdApi(
         expect((x): x is string => typeof x === "string"),
       ),
     decline: (householdId) => api.decline(householdId),
+    async refreshCopy(householdId) {
+      // Through the same keep(): a good answer is stored, an unreachable server changes nothing.
+      // Best effort, so it never fails: the key is already loaded either way.
+      await this.myHouseholds().catch(() => {});
+      await this.myWrap(householdId).catch(() => {});
+    },
+  };
+}
+
+/** Wraps vault uploads: every vault the server accepted becomes the copy. */
+export function keptFirstRunApi(
+  userId: string,
+  api: FirstRunApi,
+  store: KeptStore = keptStore,
+  encode: (vault: IdentityVault) => unknown = encodeVault,
+): FirstRunApi {
+  return {
+    ...api,
+    async putVault(vault) {
+      await api.putVault(vault);
+      await store.set(`${userId}:vault`, encode(vault)).catch(() => {});
+    },
   };
 }
 

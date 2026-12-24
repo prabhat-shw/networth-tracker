@@ -5,6 +5,10 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 
 ## [Unreleased]
 
+### Fixed
+- A phone set up in one sitting couldn't open its household offline (#360). It now keeps what it
+  needs from the first sign-in.
+
 ### Added
 - NetWorth opens, unlocks and shows your figures without a connection, once you have opened it online
   (#353, #355, ADR-0131, ADR-0132). Changes made offline sync when the home server is back. See

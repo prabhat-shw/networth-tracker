@@ -16,7 +16,9 @@ the device's records can't be seen without the home server.
    (`VaultWire`), the household list and the wrapped household key. Nothing new is stored in the
    clear: the vault and the wrap are already built to sit on an untrusted server, and the list
    holds only ids. The email is the one personal detail; the session cookie already implies it.
-2. **Written on every good answer, read only when the server can't be reached:** a fetch that
+2. **Written on every good answer** (and on every vault upload the server accepts, and once per
+   gate mount while the household key is loaded, so a device set up in one visit has it, #360),
+   **read only when the server can't be reached:** a fetch that
    throws, or a 502, 503 or 504 (Tailscale Serve answers 502 when the app is down, ADR-0129).
    Any other answer, a 401 or 404 included, is the truth and the copy is not used.
 3. **The copy opens nothing by itself.** Unlocking still needs the passphrase, a passkey, the

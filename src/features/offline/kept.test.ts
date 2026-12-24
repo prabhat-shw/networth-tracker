@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { IdentityVault } from "@/crypto/vault";
 import type { HouseholdApi } from "@/features/household/household-client";
+import type { FirstRunApi } from "@/features/onboarding/first-run";
 import {
   forgetKept,
   isUnreachable,
   keepIdentity,
+  keptFirstRunApi,
   keptHouseholdApi,
   keptIdentity,
 } from "./kept";
@@ -76,6 +79,49 @@ describe("keptHouseholdApi", () => {
     store.entries.set("u1:households", { households: "x" });
     const down = keptHouseholdApi("u1", api({ myHouseholds: offline }), store);
     await expect(down.myHouseholds()).rejects.toThrow("unexpected shape");
+  });
+});
+
+describe("keeping the copy current (#360)", () => {
+  it("refreshCopy keeps the list and the wrap when the key was never fetched", async () => {
+    const store = memoryKeptStore();
+    await keptHouseholdApi("u1", api(), store).refreshCopy?.("h1");
+    expect(store.entries.get("u1:households")).toEqual({
+      households: [{ id: "h1" }],
+      invites: [],
+    });
+    expect(store.entries.get("u1:wrap:h1")).toBe("wrapped-hdk");
+  });
+
+  it("refreshCopy offline leaves the copy as it was", async () => {
+    const store = memoryKeptStore();
+    store.entries.set("u1:wrap:h1", "older-wrap");
+    const down = api({ myHouseholds: offline, myWrap: offline });
+    await keptHouseholdApi("u1", down, store).refreshCopy?.("h1");
+    expect(store.entries.get("u1:wrap:h1")).toBe("older-wrap");
+  });
+
+  it("every vault the server accepts becomes the copy, and a refused one doesn't", async () => {
+    const store = memoryKeptStore();
+    const accepted: IdentityVault[] = [];
+    const http: FirstRunApi = {
+      putVault: async (v) => {
+        accepted.push(v);
+      },
+      myHouseholds: async () => ({ households: [], invited: false }),
+      createHousehold: async () => {},
+    };
+    const vault = { stand: "in" } as unknown as IdentityVault;
+    const encode = (v: IdentityVault) => ({ wire: v });
+    await keptFirstRunApi("u1", http, store, encode).putVault(vault);
+    expect(accepted).toEqual([vault]);
+    expect(store.entries.get("u1:vault")).toEqual({ wire: vault });
+
+    const refusing = { ...http, putVault: status(409) };
+    await expect(
+      keptFirstRunApi("u1", refusing, store, () => "newer").putVault(vault),
+    ).rejects.toThrow("409");
+    expect(store.entries.get("u1:vault")).toEqual({ wire: vault });
   });
 });
 
