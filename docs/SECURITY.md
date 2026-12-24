@@ -124,7 +124,8 @@ with a backup **and** the age private key sees:
   universe files the server serves to everyone; the refresher never reads a record, so every device asks for all
   kinds in the same order; the E2E leak scan allows this database and searches it too
 - Service worker ([ADR-0131](decisions/0131-service-worker.md)): caches only this origin's pages, `/_next/static/` and
-  public files; never `/api/`, another origin, a non-GET or router data (`cacheRule`, unit-tested and copied into the
+  public files, every screen saved at install with the hashed files its HTML names; never `/api/`, another origin, a
+  non-GET or router data, which goes to the network with a 3 s limit (`cacheRule`, unit-tested and copied into the
   worker). Its own CSP allows `connect-src 'self'` and nothing else. Sign-out deletes every cache; the E2E checks the
   cache holds no `/api/` answer and no email
 - Device copy ([ADR-0132](decisions/0132-unlock-offline.md)): IndexedDB `nwt-kept` holds the server's last answers

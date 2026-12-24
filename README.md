@@ -43,7 +43,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | --- | --- |
 | Version | `0.1.0` |
 | Milestone | M8 — Hardening & home deploy |
-| Next up | #364 (time limits) is in review |
+| Next up | #364 merged |
 | Decisions recorded | 131 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every

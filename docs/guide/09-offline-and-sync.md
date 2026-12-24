@@ -22,7 +22,8 @@ when the connection returns.
 Once you have opened NetWorth with a connection, it also opens without one: on a flight, or
 when the home server is off. It unlocks the way it always does on this device (by itself, or
 with your passphrase, passkey or recovery kit if the app lock is on) and shows what is saved on
-the device. Pages you have never opened online can't open offline.
+the device. Every screen opens offline, including ones you have never opened: the app saves
+them the first time it opens online, and again after each update.
 
 If you were signed out from another device, this one finds out the next time it reaches the
 server, and then asks you to sign in.

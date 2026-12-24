@@ -189,6 +189,100 @@ test("a network that hangs instead of failing: reopen within the time limits, ed
   }
 });
 
+test("a screen never opened online opens offline, through a hanging network, and an edit there syncs", async ({
+  browser,
+}) => {
+  // #365: every screen is saved when the worker installs, and a router request that gets no
+  // answer fails fast, so the router falls back to a full load the worker answers.
+  test.setTimeout(240_000);
+  const run = profiles(browser);
+  const sql = database();
+  const email = newEmail("offline-screens");
+  const name = `Kept bank ${Date.now()}`;
+  try {
+    invite(email);
+    const p = await run.open();
+    await p.goto("/");
+    await controlled(p);
+    await signIn(p, email);
+    await firstRun(p);
+    await p.getByRole("link", { name: "Fix" }).click();
+    await p.getByRole("button", { name: "Add a way back in" }).click();
+    await protectWithKit(p, "Add a way back in");
+    await p.getByRole("link", { name: "← Home" }).click();
+    await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
+
+    // An account, added on Home: Accounts itself is never opened online.
+    await p.getByRole("button", { name: "Add your first account" }).click();
+    const form = p.getByRole("dialog");
+    await form.getByRole("button", { name: "Cash & Bank" }).click();
+    await form
+      .getByRole("button", { name: "Bank account", exact: true })
+      .click();
+    await form.getByLabel("Name").fill(name);
+    await form.getByLabel("Current value ₹").fill("50000");
+    await form.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(form).toBeHidden();
+
+    const [{ householdId }] = await sql<{ householdId: string }[]>`
+      select m.household_id as "householdId" from household_members m
+      join "user" u on u.id = m.member_id where u.email = ${email}`;
+    const versions = async () =>
+      (
+        await sql<{ v: number }[]>`
+          select coalesce(sum(version), 0)::int as v from records
+          where household_id = ${householdId}`
+      )[0].v;
+    await expect.poll(versions, { timeout: 30_000 }).toBeGreaterThan(0);
+    const before = await versions();
+
+    // The worker saved every screen when it installed, without them being opened.
+    await expect
+      .poll(
+        () =>
+          p.evaluate(async () => {
+            const keys = await caches.keys();
+            const cache = await caches.open(keys[0] ?? "none");
+            return Boolean(await cache.match("/accounts"));
+          }),
+        { timeout: 30_000 },
+      )
+      .toBe(true);
+    expect(
+      (await cached(p)).map((e) => e.path).filter((x) => x.startsWith("/api")),
+    ).toEqual([]);
+
+    // Every request held, as with Tailscale connected in airplane mode.
+    await p.context().route("**/*", () => {});
+    await p.getByRole("link", { name: "Accounts", exact: true }).click();
+    const row = p.getByRole("button", { name, exact: true });
+    await expect(row).toBeVisible({ timeout: 30_000 });
+    expect(new URL(p.url()).pathname).toBe("/accounts");
+    await expect(p.getByLabel("Email")).toHaveCount(0);
+
+    await row.click();
+    const edit = p.getByRole("dialog");
+    await edit.getByLabel("Current value ₹").fill("60000");
+    await edit.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(edit).toBeHidden();
+    expect(await versions()).toBe(before);
+
+    await p.context().unrouteAll({ behavior: "ignoreErrors" });
+    await expect
+      .poll(
+        async () => {
+          await p.evaluate(() => window.dispatchEvent(new Event("online")));
+          return versions();
+        },
+        { timeout: 60_000 },
+      )
+      .toBeGreaterThan(before);
+  } finally {
+    await run.close();
+    await sql.end();
+  }
+});
+
 test("a new build's worker takes over and drops the old build's cache", async ({
   page,
 }) => {

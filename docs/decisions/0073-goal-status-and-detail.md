@@ -25,7 +25,7 @@ detail live? And how do Home's nudges stay consistent with the cards?
    goals, lens and Household earmarks, projections and per-goal funding once. The list,
    detail and Home's nudges (`useOverview`) all read it, so a nudge and a card can't disagree.
    This replaces ADR-0072 §6's zero SIP.
-5. **Detail route** `/goals/[id]`. The id is the record id, and the goal is decrypted on the
+5. **Detail route** `/goals/[id]` (since #365 `/goals/view?id=`, ADR-0131 §3). The id is the record id, and the goal is decrypted on the
    device. An unknown id says the goal isn't here (deleted, or not synced yet).
    Desktop puts funding in a side column.
 6. **Funding taps open Accounts filtered to the holding's bucket** (`?bucket=`, ADR-0072 §4).
