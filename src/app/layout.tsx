@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/features/version/demo-banner";
+import { ServiceWorker } from "@/features/version/service-worker";
 import { UpdateBanner } from "@/features/version/update-banner";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default async function RootLayout({
         <DemoBanner />
         {children}
         <UpdateBanner />
+        <ServiceWorker />
       </body>
     </html>
   );
