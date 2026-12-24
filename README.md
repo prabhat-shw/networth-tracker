@@ -43,7 +43,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | --- | --- |
 | Version | `0.1.0` |
 | Milestone | M8 — Hardening & home deploy |
-| Next up | #347: release v1.0.0, once the owner's checks are done |
+| Next up | [#362](https://github.com/prabhat-shw/networth-tracker/issues/362) (size M, `area:security`, blocks v1.0): offline is slow while Tailscale stays connected, and screens other than Home don't open. |
 | Decisions recorded | 131 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every
