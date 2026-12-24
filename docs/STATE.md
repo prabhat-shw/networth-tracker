@@ -11,7 +11,6 @@ Brief: [`docs/phases/M8.md`](phases/M8.md). Left: #365 (offline blocker; #364 in
 ## Next session picks up
 
 **#364 (time limits) is in review**, `area:security`: wait for the owner's approval to merge. Startup requests (session, vault, households, wrap) and sync's pull count no answer in 4 s as unreachable, push 15 s, the worker's pages 3 s (`src/lib/time-limit.ts`, ADR-0131 §3 / 0132 §2 and §6 amended). New E2E holds every request with a route that never answers; it failed on the old build (reload hung), passes with the fix.
-
 **Next: [#365](https://github.com/prabhat-shw/networth-tracker/issues/365) (size M, `area:security`, blocks v1.0): screens never opened online don't open offline**, so nothing can be edited (editing is on Accounts). Amend ADR-0131 first (pages saved ahead, `RSC` offline, `/goals/[id]`). Plan: save every screen plus the assets its HTML names at install, a quick network error for `RSC` requests offline so the router does a full load the worker answers, E2E opening Accounts offline never opened online. Guide 09 then needs its "pages you have never opened" line changed. Then pre-prod, and the phone check with Tailscale left connected (both issues).
 
 **Then #347: release v1.0.0, once the owner's checks are done**
