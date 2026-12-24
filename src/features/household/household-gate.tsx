@@ -44,7 +44,11 @@ export function HouseholdGate({
   );
 
   useEffect(() => {
-    if (keys.householdKey()) return;
+    const loaded = keys.householdKey();
+    if (loaded) {
+      api.refreshCopy?.(loaded.householdId).catch(() => {});
+      return;
+    }
     const identity = keys.identity();
     if (!identity) return;
     let live = true;

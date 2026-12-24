@@ -5,13 +5,14 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { httpHouseholdApi } from "@/features/household/household-client";
-import { fetchVault } from "@/features/onboarding/first-run";
+import { fetchVault, httpFirstRunApi } from "@/features/onboarding/first-run";
 import {
   forgetKept,
   isSignedOut,
   isUnreachable,
   type KeptIdentity,
   keepIdentity,
+  keptFirstRunApi,
   keptHouseholdApi,
   keptIdentity,
   keptVault,
@@ -84,7 +85,7 @@ export function useKeptSession(
   return chooseIdentity(live, kept);
 }
 
-/** The gate's vault loader and household API, falling back on this user's device copy. */
+/** The gate's vault calls and household API, kept in and read from this user's device copy. */
 export function useKept(userId: string | null) {
   return useMemo(
     () =>
@@ -92,6 +93,7 @@ export function useKept(userId: string | null) {
         ? {
             loadVault: keptVault(userId, fetchVault),
             householdApi: keptHouseholdApi(userId, httpHouseholdApi),
+            firstRunApi: keptFirstRunApi(userId, httpFirstRunApi),
           }
         : {},
     [userId],

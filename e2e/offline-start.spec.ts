@@ -79,7 +79,7 @@ test("after one visit the page loads offline, and the cache holds no household d
   await page.context().setOffline(false);
 });
 
-test("offline: reload, unlock with this device's key, edit; reconnect, synced", async ({
+test("set up in one visit, offline: reopen, unlock with this device's key, edit; reconnect, synced", async ({
   browser,
 }) => {
   test.setTimeout(240_000);
@@ -90,17 +90,19 @@ test("offline: reload, unlock with this device's key, edit; reconnect, synced", 
   try {
     invite(email);
     const p = await run.open();
+    // Set up in one visit, as on the owner's phone (#360): the installed app opens on sign-in,
+    // through the worker, then nothing reloads until the connection is gone.
+    await p.goto("/");
+    await controlled(p);
     await signIn(p, email);
     await firstRun(p);
-    // A way back in, or the server takes no pushes from this member (ADR-0040).
-    await p.goto("/settings");
+    // A way back in, or the server takes no pushes from this member (ADR-0040). The app's
+    // own links, not goto: a reload would ask the server for the household key and keep it.
+    await p.getByRole("link", { name: "Fix" }).click();
     await p.getByRole("button", { name: "Add a way back in" }).click();
     const words = await protectWithKit(p, "Add a way back in");
-    for (const path of ["/", "/"]) {
-      await p.goto(path);
-      await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
-    }
-    await controlled(p);
+    await p.getByRole("link", { name: "← Home" }).click();
+    await expect(appHeading(p)).toBeVisible({ timeout: 30_000 });
 
     await p.context().setOffline(true);
     await p.reload();

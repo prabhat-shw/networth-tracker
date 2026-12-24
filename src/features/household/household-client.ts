@@ -23,6 +23,11 @@ export interface HouseholdApi {
   /** The caller's own wrapped HDK for a household they belong to (base64url). */
   myWrap(householdId: string): Promise<string>;
   decline(householdId: string): Promise<void>;
+  /**
+   * Keeps the device copy (ADR-0132) current while the key is already loaded, as after first
+   * run, when the gate never asked. Only the kept wrapper has it.
+   */
+  refreshCopy?(householdId: string): Promise<void>;
 }
 
 async function ok(res: Response, what: string): Promise<Response> {
