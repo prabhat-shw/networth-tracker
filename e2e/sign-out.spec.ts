@@ -36,6 +36,16 @@ const storedRows = (page: Page) =>
     }
   });
 
+/** The paths the service worker kept (ADR-0131). */
+const keptPaths = (page: Page) =>
+  page.evaluate(async () => {
+    const out: string[] = [];
+    for (const key of await caches.keys())
+      for (const req of await (await caches.open(key)).keys())
+        out.push(new URL(req.url).pathname);
+    return out;
+  });
+
 /** The page's own fetch, so it carries this device's session and nothing else. */
 const householdsStatus = (page: Page) =>
   page.evaluate(async () => (await fetch("/api/households")).status);
@@ -88,12 +98,15 @@ test("signing out another device cuts it off; signing out here leaves nothing be
 
     expect(await deviceSlots(p)).toHaveLength(1);
     expect((await storedRows(p)).envelopes).toBeGreaterThan(0);
+    expect(await keptPaths(p)).toContain("/settings");
     await p.getByRole("button", { name: "Sign out this device" }).click();
     await p.getByRole("button", { name: "Yes, sign out" }).click();
     await expect(p.getByLabel("Email")).toBeVisible({ timeout: 30_000 });
     expect(await householdsStatus(p)).toBe(401);
     expect(await deviceSlots(p)).toEqual([]);
     expect(Object.values(await storedRows(p))).toEqual([0, 0, 0]);
+    // The worker's copies went too (ADR-0131): Settings was kept, and isn't any more.
+    expect(await keptPaths(p)).not.toContain("/settings");
     await p.reload();
     await expect(p.getByLabel("Email")).toBeVisible({ timeout: 30_000 });
     await expect(appHeading(p)).toHaveCount(0);

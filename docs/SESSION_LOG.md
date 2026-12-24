@@ -180,3 +180,4 @@ One line per session: date · issue · outcome.
 - 2026-12-17 · #349 (ADR-0129): first home setup for #347 (Windows PC) found HTTPS broken on the Tailscale name; Tailscale Serve now ends HTTPS, Caddy on 127.0.0.1 only, stack test uses a ts.net name. Health 200 with a valid certificate on the real server
 - 2026-12-17 · Vite 8.3.4 → 8.3.8 (PR #351): a newly listed critical dev-server advisory failed the security check on every PR; not in the server image
 - 2026-12-18 · #352 (ADR-0130): installable app (manifest, icons from `scripts/make-icons.mjs`, iPhone settings, guide 11). Home PC split into prod and pre-prod folders, both on the tailnet over HTTPS; pre-prod survives restarts
+- 2026-12-24 · #353 (ADR-0131): split in two; this half is the service worker (pages, hashed scripts and public files only, never `/api/`; own CSP; build-named cache; cleared on sign-out). Offline unlock filed as #355. E2E not run locally (Docker Desktop off on the home PC): CI

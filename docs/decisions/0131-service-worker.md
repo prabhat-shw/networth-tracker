@@ -1,0 +1,48 @@
+# ADR-0131 — A service worker that loads the app offline
+
+**Status:** Accepted · **Date:** 2026-12-24 · **Issue:** #353
+
+## Context
+
+Records are kept on the device, but the page itself comes from the home server. With the server
+off, an installed app (ADR-0130) shows the browser's offline error. ADR-0009 planned for a service
+worker and said updates would surface through the update banner. Unlocking offline also needs the
+session, vault and household key without the server: that is #355, not this decision.
+
+## Decision
+
+1. **One worker, `/sw.js`, scope `/`, this origin only.** A request to any other origin, any
+   non-GET, any `/api/` path and any Next data request (`RSC` header) is not touched: the browser
+   handles it as if there were no worker. The rule is one pure function (`cacheRule` in
+   `src/lib/service-worker.ts`), unit-tested and copied into the worker's source.
+2. **What is cached:** pages you have opened, `/_next/static/*` and the app's own public files
+   (icons, manifest). Never an API answer: household records, the vault, sessions and prices all
+   come from `/api/` and stay out. Pages hold no household data: the app is client-rendered and
+   decrypts on the device (CLAUDE.md), and the E2E checks the cache for `/api/` answers.
+3. **Pages are network first.** Online, every page is fresh, with a fresh CSP nonce (ADR-0122).
+   Only when the network fails does the worker answer with the copy it kept, *with the headers it
+   came with*, so its CSP nonce still matches its own inline scripts. A nonce replayed offline is
+   only as strong as the page it came in: that page is the same app shell, served by us.
+   A page never opened has no copy and gets the browser's offline error: the copy of `/` would
+   render the home screen at the wrong address.
+4. **Hashed scripts are cache first** (`/_next/static/` names change with their contents); other
+   public files are network first.
+5. **Updates:** the worker's source carries the build's SHA, so every deploy is a new worker. It
+   takes over at once (`skipWaiting`, `clients.claim`) and deletes other builds' caches. Pages are
+   network first, so nobody stays on an old build while online. When a new worker takes over, the
+   update banner checks `/api/version` at once instead of waiting for its next poll, and offers
+   the reload as before.
+6. **Its own CSP:** `/sw.js` is left out of the page policy (`src/proxy.ts`) and gets
+   `SW_CSP`: `connect-src 'self'` so it can fetch this origin, nothing else. `Cache-Control:
+   no-cache`, so the browser always checks for a new worker.
+7. **Signing out (ADR-0128) deletes every cache** this origin holds, though none holds household
+   data.
+8. **Registered only in production builds.** In development the worker would serve stale chunks.
+
+## Consequences
+
+- After one visit, the app's page loads with the server off. Until #355 it then stops at sign-in,
+  or at "Couldn't load your account", because the gate still asks the server.
+- Pages never opened online, and scripts they alone use, don't load offline.
+- The worker is a new place for a bug to strand a device; the update path is what fixes that, so
+  it must stay simple. To remove the worker, ship one that unregisters itself.

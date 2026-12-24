@@ -1,7 +1,12 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { config, proxy } from "@/proxy";
-import { COMMON_HEADERS, pageCsp, RESOURCE_CSP } from "./security-headers";
+import {
+  COMMON_HEADERS,
+  pageCsp,
+  RESOURCE_CSP,
+  SW_CSP,
+} from "./security-headers";
 
 const parse = (csp: string) =>
   new Map(
@@ -13,7 +18,7 @@ const parse = (csp: string) =>
 
 describe("security headers (ADR-0122)", () => {
   it("names no origin but our own in any policy", () => {
-    for (const csp of [pageCsp("abc"), RESOURCE_CSP])
+    for (const csp of [pageCsp("abc"), RESOURCE_CSP, SW_CSP])
       for (const [name, values] of parse(csp))
         for (const v of values)
           expect(v, name).toMatch(/^'(self|none|nonce-abc|wasm-unsafe-eval)'$/);
@@ -30,6 +35,13 @@ describe("security headers (ADR-0122)", () => {
     const d = parse(RESOURCE_CSP);
     expect(d.get("default-src")).toEqual(["'none'"]);
     expect(d.has("connect-src")).toBe(false);
+  });
+
+  it("lets the service worker reach this origin and load nothing", () => {
+    const d = parse(SW_CSP);
+    expect(d.get("default-src")).toEqual(["'none'"]);
+    expect(d.get("connect-src")).toEqual(["'self'"]);
+    expect(d.has("script-src")).toBe(false);
   });
 
   it("sends each common header once", () => {
@@ -58,12 +70,19 @@ describe("proxy", () => {
     ).toBe(nonce);
   });
 
-  it("covers every page and skips only API routes and static files", () => {
+  it("covers every page and skips only API routes, static files and the worker", () => {
     const matches = (path: string) =>
       new RegExp(`^${config.matcher}$`).test(path);
-    for (const p of ["/", "/accounts", "/goals/1", "/apiary", "/nope"])
+    for (const p of [
+      "/",
+      "/accounts",
+      "/goals/1",
+      "/apiary",
+      "/nope",
+      "/sw.jsx",
+    ])
       expect(matches(p), p).toBe(true);
-    for (const p of ["/api/health", "/_next/static/chunks/a.js"])
+    for (const p of ["/api/health", "/_next/static/chunks/a.js", "/sw.js"])
       expect(matches(p), p).toBe(false);
   });
 });

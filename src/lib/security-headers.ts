@@ -49,6 +49,16 @@ export const RESOURCE_CSP = serialise({
   "frame-ancestors": ["'none'"],
 });
 
+/**
+ * The policy for the service worker (ADR-0131). It governs the worker itself, not the pages it
+ * answers: it may fetch this origin and nothing else, and load no other script.
+ */
+export const SW_CSP = serialise({
+  "default-src": ["'none'"],
+  "connect-src": ["'self'"],
+  "frame-ancestors": ["'none'"],
+});
+
 /** Sent on every response. Browsers ignore HSTS over plain HTTP, so localhost is unaffected. */
 export const COMMON_HEADERS = [
   {

@@ -1,11 +1,13 @@
 /**
  * Signing out of this browser (ADR-0128): the session ends on the server, then the device key
- * and the household's records go from IndexedDB, then the keys from memory.
+ * and the household's records go from IndexedDB, then the keys from memory, then the app's
+ * offline copies (ADR-0131), which hold no household data but are this device's visit.
  */
 import type { DeviceSlotStore } from "@/crypto/vault-device";
 import { localStore } from "@/db/local-store";
 import type { KeySession } from "@/features/lock/key-session";
 import { LeftBehindError } from "@/features/settings/devices";
+import { clearAppCaches } from "@/features/version/service-worker";
 
 /**
  * `onForgotten` runs once the device key is gone. It must take effect before it returns: a locked
@@ -33,4 +35,5 @@ export async function signOutHere(
   keys.lock();
   // Once more: a sync running until the lock may have saved a record.
   await forget().catch(() => {});
+  await clearAppCaches().catch(() => {});
 }

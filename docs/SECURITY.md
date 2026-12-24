@@ -123,6 +123,10 @@ with a backup **and** the age private key sees:
 - Local price store ([ADR-0067](decisions/0067-client-price-cache.md)): IndexedDB `nwt-prices` holds only the public
   universe files the server serves to everyone; the refresher never reads a record, so every device asks for all
   kinds in the same order; the E2E leak scan allows this database and searches it too
+- Service worker ([ADR-0131](decisions/0131-service-worker.md)): caches only this origin's pages, `/_next/static/` and
+  public files; never `/api/`, another origin, a non-GET or router data (`cacheRule`, unit-tested and copied into the
+  worker). Its own CSP allows `connect-src 'self'` and nothing else. Sign-out deletes every cache; the E2E checks the
+  cache holds no `/api/` answer and no email
 - Sync engine ([ADR-0049](decisions/0049-sync-engine.md)): an envelope that fails to decrypt is skipped and never stored or
   shown; a locked session stops every run (`LockedError`); conflict retries are bounded
 - M2 E2E (`e2e/m2-acceptance.spec.ts`, [ADR-0050](decisions/0050-sync-wire-up.md)): an offline write reaches the other member

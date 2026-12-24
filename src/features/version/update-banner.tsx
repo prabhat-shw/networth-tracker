@@ -31,10 +31,15 @@ export function UpdateBanner() {
     check();
     const timer = setInterval(check, POLL_INTERVAL_MS);
     document.addEventListener("visibilitychange", check);
+    // A new build's service worker just took over (ADR-0131): ask now, not at the next poll.
+    const worker =
+      "serviceWorker" in navigator ? navigator.serviceWorker : null;
+    worker?.addEventListener("controllerchange", check);
     return () => {
       cancelled = true;
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
+      worker?.removeEventListener("controllerchange", check);
     };
   }, []);
 

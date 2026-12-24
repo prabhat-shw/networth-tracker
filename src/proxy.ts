@@ -18,4 +18,5 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: "/((?!api/|_next/static/).*)" };
+// `/sw.js` sends its own policy (ADR-0131).
+export const config = { matcher: "/((?!api/|_next/static/|sw\\.js$).*)" };
