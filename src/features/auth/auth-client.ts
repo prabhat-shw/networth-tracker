@@ -6,12 +6,26 @@
 import { passkeyClient } from "@better-auth/passkey/client";
 import { emailOTPClient, magicLinkClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
+import { fetchWithin, STARTUP_LIMIT_MS } from "@/lib/time-limit";
+
+/**
+ * The session check gives up after `STARTUP_LIMIT_MS` (ADR-0132 §2), so a network that hangs
+ * opens from the device copy. Sign-in calls are not limited: sending a code may take longer.
+ */
+const sessionFetch = fetchWithin(STARTUP_LIMIT_MS);
+const isSessionCheck = (input: RequestInfo | URL) =>
+  /\/get-session(\?|$)/.test(
+    typeof input === "string" ? input : "url" in input ? input.url : input.href,
+  );
 
 export const authClient = createAuthClient({
   plugins: [emailOTPClient(), magicLinkClient(), passkeyClient()],
   // Looks `fetch` up per call rather than capturing it at startup, so the global that
   // browser tests intercept is the one every auth request goes through.
-  fetchOptions: { customFetchImpl: (input, init) => fetch(input, init) },
+  fetchOptions: {
+    customFetchImpl: (input, init) =>
+      isSessionCheck(input) ? sessionFetch(input, init) : fetch(input, init),
+  },
 });
 
 export type SignInError =

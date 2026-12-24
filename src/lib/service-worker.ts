@@ -35,6 +35,9 @@ export function cacheRule(req: RequestFacts, origin: string): CacheRule {
   return "public";
 }
 
+/** How long a page or public file waits for the network before the kept copy answers. */
+export const NETWORK_LIMIT_MS = 3_000;
+
 /** The name of a build's cache; anything else is deleted when that build's worker takes over. */
 export const cacheName = (build: string) => `nwt-app-${build}`;
 
@@ -63,16 +66,33 @@ const keep = async (request, response) => {
   await cache.put(request, response);
 };
 
+// Network first, but a network that hangs (a VPN still up with no connection) gets
+// ${NETWORK_LIMIT_MS} ms before the kept copy answers; the late answer still updates it.
 const networkFirst = async (event) => {
-  try {
-    const response = await fetch(event.request);
+  const fresh = fetch(event.request).then((response) => {
     event.waitUntil(keep(event.request, response.clone()));
     return response;
+  });
+  event.waitUntil(fresh.catch(() => {}));
+  const copy = () =>
+    caches
+      .open(CACHE)
+      .then((cache) => cache.match(event.request, { ignoreSearch: true }));
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(resolve, ${NETWORK_LIMIT_MS}, "late");
+  });
+  try {
+    const first = await Promise.race([fresh, late]);
+    if (first !== "late") return first;
+    const kept = await copy();
+    return kept ?? (await fresh);
   } catch (error) {
-    const cache = await caches.open(CACHE);
-    const kept = await cache.match(event.request, { ignoreSearch: true });
+    const kept = await copy();
     if (kept) return kept;
     throw error;
+  } finally {
+    clearTimeout(timer);
   }
 };
 

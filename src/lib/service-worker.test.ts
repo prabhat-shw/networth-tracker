@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   cacheName,
   cacheRule,
+  NETWORK_LIMIT_MS,
   type RequestFacts,
   serviceWorkerSource,
 } from "./service-worker";
@@ -62,7 +63,11 @@ describe("cacheRule", () => {
 
 describe("serviceWorkerSource", () => {
   /** Runs the worker's source against a fake `self`, and returns its handlers. */
-  function boot(build: string) {
+  function boot(
+    build: string,
+    fetcher: (req: unknown) => Promise<unknown> = () =>
+      Promise.reject(new TypeError("Failed to fetch")),
+  ) {
     const handlers: Record<string, (e: unknown) => void> = {};
     const self = {
       location: { origin: ORIGIN },
@@ -70,20 +75,19 @@ describe("serviceWorkerSource", () => {
         handlers[type] = fn;
       },
     };
-    const kept = new Map<string, string>();
+    const kept = new Map<string, unknown>();
     const caches = {
       open: async () => ({
         match: async (req: { url: string }) => kept.get(req.url),
-        put: async (req: { url: string }, res: string) => {
+        put: async (req: { url: string }, res: unknown) => {
           kept.set(req.url, res);
         },
       }),
     };
-    const offline = () => Promise.reject(new TypeError("Failed to fetch"));
     new Function("self", "caches", "fetch", serviceWorkerSource(build))(
       self,
       caches,
-      offline,
+      fetcher,
     );
     return { handlers, kept };
   }
@@ -123,5 +127,60 @@ describe("serviceWorkerSource", () => {
     await expect(again.respondWith.mock.calls[0]?.[0]).resolves.toBe(
       "kept page",
     );
+  });
+
+  it("answers from the copy when the network hangs past the limit, then updates it", async () => {
+    vi.useFakeTimers();
+    try {
+      let answer!: (r: unknown) => void;
+      const copy = { ok: true, type: "basic" };
+      const fresh = { ok: true, type: "basic", clone: () => copy };
+      const { handlers, kept } = boot(
+        "abc1234",
+        () =>
+          new Promise((r) => {
+            answer = r;
+          }),
+      );
+      kept.set(`${ORIGIN}/accounts`, "kept page");
+      const page = fetchEvent(`${ORIGIN}/accounts`, "navigate");
+      handlers.fetch?.(page);
+      let got: unknown;
+      page.respondWith.mock.calls[0]?.[0].then((r: unknown) => {
+        got = r;
+      });
+      await vi.advanceTimersByTimeAsync(NETWORK_LIMIT_MS - 1);
+      expect(got).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(got).toBe("kept page");
+
+      answer(fresh);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(kept.get(`${ORIGIN}/accounts`)).toBe(copy);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("with no copy, waits for a slow network instead of failing", async () => {
+    vi.useFakeTimers();
+    try {
+      let answer!: (r: unknown) => void;
+      const { handlers } = boot(
+        "abc1234",
+        () =>
+          new Promise((r) => {
+            answer = r;
+          }),
+      );
+      const page = fetchEvent(`${ORIGIN}/goals`, "navigate");
+      handlers.fetch?.(page);
+      await vi.advanceTimersByTimeAsync(NETWORK_LIMIT_MS * 3);
+      const fresh = { ok: true, type: "basic", clone: () => "fresh" };
+      answer(fresh);
+      await expect(page.respondWith.mock.calls[0]?.[0]).resolves.toBe(fresh);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

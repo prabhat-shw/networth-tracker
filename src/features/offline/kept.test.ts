@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IdentityVault } from "@/crypto/vault";
 import type { HouseholdApi } from "@/features/household/household-client";
 import type { FirstRunApi } from "@/features/onboarding/first-run";
+import { NoAnswer, STARTUP_LIMIT_MS } from "@/lib/time-limit";
 import {
   forgetKept,
   isUnreachable,
@@ -28,6 +29,7 @@ function api(over: Partial<HouseholdApi> = {}): HouseholdApi {
 describe("isUnreachable", () => {
   it("is a failed fetch or a proxy saying the app is down", () => {
     expect(isUnreachable(new TypeError("Failed to fetch"))).toBe(true);
+    expect(isUnreachable(new NoAnswer(4_000))).toBe(true);
     for (const n of [502, 503, 504]) {
       expect(isUnreachable(new Error(`vault: ${n}`))).toBe(true);
       expect(isUnreachable({ status: n, statusText: "" })).toBe(true);
@@ -79,6 +81,49 @@ describe("keptHouseholdApi", () => {
     store.entries.set("u1:households", { households: "x" });
     const down = keptHouseholdApi("u1", api({ myHouseholds: offline }), store);
     await expect(down.myHouseholds()).rejects.toThrow("unexpected shape");
+  });
+});
+
+describe("a server that never answers (#364)", () => {
+  afterEach(() => vi.useRealTimers());
+  const late = <T>() => {
+    let answer!: (v: T) => void;
+    const p = new Promise<T>((r) => {
+      answer = r;
+    });
+    return { ask: () => p, answer };
+  };
+
+  it("reads the copy once the limit passes, and a late answer still becomes the copy", async () => {
+    vi.useFakeTimers();
+    const store = memoryKeptStore();
+    store.entries.set("u1:wrap:h1", "older-wrap");
+    const wrap = late<string>();
+    const out = keptHouseholdApi("u1", api({ myWrap: wrap.ask }), store).myWrap(
+      "h1",
+    );
+    await vi.advanceTimersByTimeAsync(STARTUP_LIMIT_MS);
+    expect(await out).toBe("older-wrap");
+    wrap.answer("newer-wrap");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.entries.get("u1:wrap:h1")).toBe("newer-wrap");
+  });
+
+  it("with no copy, waits for the answer instead of failing", async () => {
+    vi.useFakeTimers();
+    const store = memoryKeptStore();
+    const wrap = late<string>();
+    let got: string | undefined;
+    keptHouseholdApi("u1", api({ myWrap: wrap.ask }), store)
+      .myWrap("h1")
+      .then((w) => {
+        got = w;
+      });
+    await vi.advanceTimersByTimeAsync(STARTUP_LIMIT_MS * 3);
+    expect(got).toBeUndefined();
+    wrap.answer("wrapped-hdk");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(got).toBe("wrapped-hdk");
   });
 });
 
