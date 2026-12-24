@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import type { HouseholdApi } from "@/features/household/household-client";
+import {
+  forgetKept,
+  isUnreachable,
+  keepIdentity,
+  keptHouseholdApi,
+  keptIdentity,
+} from "./kept";
+import { chooseIdentity, type LiveSession } from "./kept-session";
+import { memoryKeptStore } from "./kept-store";
+
+const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+const status = (n: number) => () => Promise.reject(new Error(`members: ${n}`));
+
+function api(over: Partial<HouseholdApi> = {}): HouseholdApi {
+  return {
+    myHouseholds: async () => ({ households: [{ id: "h1" }], invites: [] }),
+    myWrap: async () => "wrapped-hdk",
+    decline: async () => {},
+    ...over,
+  };
+}
+
+describe("isUnreachable", () => {
+  it("is a failed fetch or a proxy saying the app is down", () => {
+    expect(isUnreachable(new TypeError("Failed to fetch"))).toBe(true);
+    for (const n of [502, 503, 504]) {
+      expect(isUnreachable(new Error(`vault: ${n}`))).toBe(true);
+      expect(isUnreachable({ status: n, statusText: "" })).toBe(true);
+    }
+  });
+
+  it("is not any answer from the app itself", () => {
+    for (const n of [400, 401, 403, 404, 500])
+      expect(isUnreachable(new Error(`vault: ${n}`)), String(n)).toBe(false);
+    expect(isUnreachable(new Error("no wrap"))).toBe(false);
+    expect(isUnreachable(null)).toBe(false);
+  });
+});
+
+describe("keptHouseholdApi", () => {
+  it("keeps good answers and reads them only when the server is unreachable", async () => {
+    const store = memoryKeptStore();
+    const online = keptHouseholdApi("u1", api(), store);
+    await online.myHouseholds();
+    await online.myWrap("h1");
+    expect([...store.entries.keys()].sort()).toEqual([
+      "u1:households",
+      "u1:wrap:h1",
+    ]);
+
+    const down = keptHouseholdApi(
+      "u1",
+      api({ myHouseholds: offline, myWrap: status(502) }),
+      store,
+    );
+    expect(await down.myHouseholds()).toEqual({
+      households: [{ id: "h1" }],
+      invites: [],
+    });
+    expect(await down.myWrap("h1")).toBe("wrapped-hdk");
+  });
+
+  it("passes the server's own answers on, and never reads another user's copy", async () => {
+    const store = memoryKeptStore();
+    await keptHouseholdApi("u1", api(), store).myWrap("h1");
+    const refused = keptHouseholdApi("u1", api({ myWrap: status(404) }), store);
+    await expect(refused.myWrap("h1")).rejects.toThrow("members: 404");
+    const other = keptHouseholdApi("u2", api({ myWrap: offline }), store);
+    await expect(other.myWrap("h1")).rejects.toThrow(TypeError);
+  });
+
+  it("refuses a copy of the wrong shape", async () => {
+    const store = memoryKeptStore();
+    store.entries.set("u1:households", { households: "x" });
+    const down = keptHouseholdApi("u1", api({ myHouseholds: offline }), store);
+    await expect(down.myHouseholds()).rejects.toThrow("unexpected shape");
+  });
+});
+
+describe("forgetKept", () => {
+  it("deletes the signed-in identity and every entry of that user only", async () => {
+    const store = memoryKeptStore();
+    await keepIdentity({ userId: "u1", email: "a@example.test" }, store);
+    store.entries.set("u1:vault", {});
+    store.entries.set("u1:wrap:h1", "w");
+    store.entries.set("u10:vault", {});
+    await forgetKept(store);
+    expect(await keptIdentity(store)).toBeNull();
+    expect([...store.entries.keys()]).toEqual(["u10:vault"]);
+  });
+});
+
+describe("chooseIdentity", () => {
+  const user = { id: "u1", email: "a@example.test" };
+  const kept = { userId: "u1", email: "a@example.test" };
+  const live = (over: Partial<LiveSession>): LiveSession => ({
+    data: null,
+    error: null,
+    isPending: false,
+    ...over,
+  });
+
+  it("takes the server's session when it has one", () => {
+    expect(chooseIdentity(live({ data: { user } }), null)).toEqual({
+      pending: false,
+      userId: "u1",
+      email: "a@example.test",
+    });
+  });
+
+  it("uses the copy only while the server can't be reached", () => {
+    const down = live({ error: new TypeError("Failed to fetch") });
+    expect(chooseIdentity(down, undefined).pending).toBe(true);
+    expect(chooseIdentity(down, kept).userId).toBe("u1");
+    expect(chooseIdentity(down, null)).toMatchObject({
+      pending: false,
+      userId: null,
+    });
+    expect(chooseIdentity(live({ error: { status: 502 } }), kept).userId).toBe(
+      "u1",
+    );
+  });
+
+  it("lets the server's 'nobody' win over the copy", () => {
+    expect(chooseIdentity(live({}), kept).userId).toBeNull();
+    expect(
+      chooseIdentity(live({ error: { status: 401 } }), kept).userId,
+    ).toBeNull();
+  });
+
+  it("keeps the copy through a refetch", () => {
+    expect(chooseIdentity(live({ isPending: true }), kept)).toMatchObject({
+      pending: false,
+      userId: "u1",
+    });
+  });
+});
