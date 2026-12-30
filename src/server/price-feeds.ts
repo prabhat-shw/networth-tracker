@@ -29,6 +29,12 @@ const HEADERS = {
   Accept: "application/json, text/html;q=0.9",
 };
 
+/**
+ * For the published files (text, CSV, zip). AMFI answers 406 to the JSON/HTML `Accept`
+ * above, because NAVAll.txt is text/plain (#380).
+ */
+export const FILE_HEADERS = { Accept: "*/*" } as const;
+
 const ymd = (date: string) => date.replaceAll("-", "");
 const dmy = (date: string) => date.split("-").reverse().join("");
 
@@ -91,7 +97,10 @@ export async function fetchMetal(f: Fetch = fetch): Promise<FeedResult> {
 
 /** AMFI publishes one file, always the latest NAVs, so `date` isn't part of the request. */
 export async function fetchAmfi(f: Fetch = fetch): Promise<FeedResult> {
-  return parseAmfi(await (await get(f, FEED_URLS.amfi)).text(), now());
+  return parseAmfi(
+    await (await get(f, FEED_URLS.amfi, FILE_HEADERS)).text(),
+    now(),
+  );
 }
 
 /** NSE's bhavcopy for a trading day, zipped. */
@@ -100,7 +109,7 @@ export async function fetchNse(
   f: Fetch = fetch,
 ): Promise<FeedResult> {
   const zip = new Uint8Array(
-    await (await get(f, FEED_URLS.nse(date))).arrayBuffer(),
+    await (await get(f, FEED_URLS.nse(date), FILE_HEADERS)).arrayBuffer(),
   );
   return parseNse(new TextDecoder().decode(firstZipEntry(zip)), now());
 }
@@ -111,6 +120,7 @@ export async function fetchBse(
   f: Fetch = fetch,
 ): Promise<FeedResult> {
   const res = await get(f, FEED_URLS.bse(date), {
+    ...FILE_HEADERS,
     Referer: "https://www.bseindia.com/",
   });
   return parseBse(await res.text(), now());
@@ -122,7 +132,7 @@ export async function fetchIndex(
   f: Fetch = fetch,
 ): Promise<FeedResult> {
   return parseIndexClose(
-    await (await get(f, FEED_URLS.index(date))).text(),
+    await (await get(f, FEED_URLS.index(date), FILE_HEADERS)).text(),
     now(),
   );
 }
@@ -133,7 +143,7 @@ export async function fetchNps(
   f: Fetch = fetch,
 ): Promise<FeedResult> {
   const zip = new Uint8Array(
-    await (await get(f, FEED_URLS.nps(date))).arrayBuffer(),
+    await (await get(f, FEED_URLS.nps(date), FILE_HEADERS)).arrayBuffer(),
   );
   return parseNps(new TextDecoder().decode(firstZipEntry(zip)), date, now());
 }

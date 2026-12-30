@@ -119,6 +119,21 @@ describe("Indian feeds at the network edge", () => {
     expect(a.urls).toEqual([FEED_URLS.amfi]);
   });
 
+  it("asks for the published files with an Accept their servers take (#380)", async () => {
+    // AMFI answered 406 to `Accept: application/json, text/html` (NAVAll.txt is text/plain).
+    const accepts: Record<string, string | null> = {};
+    const f = async (url: string, init?: RequestInit) => {
+      accepts[new URL(url).host] = new Headers(init?.headers).get("accept");
+      if (url === FEED_URLS.amfi)
+        return new Response(fixture("amfi-navall-2026-10-30.txt"));
+      return new Response(fixture("bse-bhavcopy-2026-10-30.csv"));
+    };
+    await fetchUniverse("amfi", "2026-10-30", f);
+    await fetchBse("2026-10-30", f);
+    expect(accepts["portal.amfiindia.com"]).toBe("*/*");
+    expect(accepts["www.bseindia.com"]).toBe("*/*");
+  });
+
   it("reads the first zip entry and refuses anything else", () => {
     const csv = fixture("nse-bhavcopy-2026-10-30.csv");
     expect(new TextDecoder().decode(firstZipEntry(zip))).toBe(csv);

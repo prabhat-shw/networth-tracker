@@ -43,7 +43,7 @@ This tracks all of it — and knows **who owns what share**, and **what each rup
 | --- | --- |
 | Version | `0.1.0` |
 | Milestone | M8 — Hardening & home deploy |
-| Next up | #375 merged |
+| Next up | Price feeds are v1.0 blockers (found 2026-12-30 on pre-prod): |
 | Decisions recorded | 132 ADRs |
 
 Live detail lives in [`docs/STATE.md`](docs/STATE.md) — it is rewritten at the end of every

@@ -6,6 +6,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Fixed
+- Mutual funds never got a NAV on the home server: AMFI refused the daily price download (#380).
+  It is fetched again, so fund values update after the next price run.
 - Offline, moving to another screen took about 6 seconds with nothing on screen, then asked to
   unlock again (#368). Screens now change without reloading, so the app stays unlocked; after the
   first change offline they open at once, and a thin bar shows while a tapped link loads.
