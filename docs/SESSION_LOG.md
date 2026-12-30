@@ -192,3 +192,4 @@ One line per session: date · issue · outcome.
 - 2026-12-30 · #368 merged (owner). Pre-prod and prod updated to e69a7b4; owner re-checked #368 + #369 on Android (airplane mode, Tailscale connected): passed. Owner asked for a passphrase show/hide toggle: #375 filed
 - 2026-12-30 · Milestone M10 Post-v1.0 created (M9 is already the Rust backend): #370, #371, #340, #112, #93 moved there; PLAN.md roadmap row added
 - 2026-12-30 · #375: shared `PassphraseInput` (show/hide, `aria-pressed`, inline SVG, name from sr-only text so `getByLabel("Passphrase")` still finds only the field, hides on submit) in unlock, set passphrase, kit restore, re-auth and CAS PDF password; re-auth label now `htmlFor`
+- 2026-12-30 · #375 merged (owner, 112a061); pre-prod and prod updated to 112a061, health ok. Owner decided: iPhone/prod only after every check passes on pre-prod (Android); focus is production readiness
