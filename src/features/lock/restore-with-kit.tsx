@@ -11,6 +11,7 @@ import {
 import { type IdentityVault, restoreWithRecoveryCode } from "@/crypto/vault";
 import { httpFirstRunApi } from "@/features/onboarding/first-run";
 import type { KeySession } from "./key-session";
+import { PassphraseInput } from "./passphrase-input";
 
 const MIN_PASSPHRASE = 12;
 const KNOWN = new Set(wordlist);
@@ -154,10 +155,9 @@ export function RestoreWithKit({
           <label htmlFor="restore-passphrase" className="text-sm font-medium">
             New passphrase
           </label>
-          <input
+          <PassphraseInput
             id="restore-passphrase"
             name="passphrase"
-            type="password"
             autoComplete="new-password"
             minLength={pending.current ? undefined : MIN_PASSPHRASE}
             required={!pending.current}

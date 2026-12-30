@@ -9,6 +9,7 @@ import {
 import type { IdentityVault } from "@/crypto/vault";
 import { installAutoLock, type KeySession, keySession } from "./key-session";
 import { type PrfApi, webAuthnPrf } from "./passkey-prf";
+import { PassphraseInput } from "./passphrase-input";
 import { RestoreWithKit } from "./restore-with-kit";
 
 /** Passkey failures before the passphrase field opens by itself (#75). */
@@ -148,10 +149,9 @@ export function UnlockScreen({
           <label htmlFor="passphrase" className="text-sm font-medium">
             Passphrase
           </label>
-          <input
+          <PassphraseInput
             id="passphrase"
             name="passphrase"
-            type="password"
             autoComplete="current-password"
             required
             disabled={busy}
