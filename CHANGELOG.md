@@ -21,6 +21,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
   needs from the first sign-in.
 
 ### Added
+- Passphrase fields, and the password field for a protected PDF, have a show/hide button (#375),
+  so a long passphrase typed on a phone can be checked before unlocking. It hides again after you
+  submit.
 - NetWorth opens, unlocks and shows your figures without a connection, once you have opened it online
   (#353, #355, ADR-0131, ADR-0132). Changes made offline sync when the home server is back. See
   *Offline and sync* in the user guide.

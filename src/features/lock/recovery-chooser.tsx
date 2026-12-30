@@ -11,6 +11,7 @@ import {
 import { authClient, PASSKEY_HINT_KEY } from "@/features/auth/auth-client";
 import { RecoveryKit } from "@/features/onboarding/recovery-kit";
 import { markFastUnlock, type PrfApi, webAuthnPrf } from "./passkey-prf";
+import { PassphraseInput } from "./passphrase-input";
 
 const MIN_PASSPHRASE = 12;
 
@@ -200,10 +201,9 @@ export function RecoveryChooser({
           <label htmlFor="recovery-passphrase" className="font-medium">
             Passphrase
           </label>
-          <input
+          <PassphraseInput
             id="recovery-passphrase"
             name="passphrase"
-            type="password"
             autoComplete="new-password"
             minLength={MIN_PASSPHRASE}
             required

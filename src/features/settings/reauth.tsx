@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import type { IdentityVault } from "@/crypto/vault";
 import {
   type DeviceSlot,
@@ -9,6 +9,7 @@ import {
 } from "@/crypto/vault-device";
 import { useInlinePanel } from "@/features/dialog/use-inline-panel";
 import { type PrfApi, webAuthnPrf } from "@/features/lock/passkey-prf";
+import { PassphraseInput } from "@/features/lock/passphrase-input";
 
 export const primary =
   "rounded-md bg-neutral-900 px-3 py-2 font-medium text-white disabled:opacity-60 dark:bg-white dark:text-neutral-900";
@@ -34,6 +35,7 @@ export function Reauth({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const panel = useInlinePanel<HTMLElement>();
+  const fieldId = useId();
 
   async function run(make: () => Promise<DeviceSlot | null>, fail: string) {
     setBusy(true);
@@ -87,16 +89,16 @@ export function Reauth({
       )}
       {vault.byPassphrase && (
         <form onSubmit={withPassphrase} className="flex flex-col gap-2">
-          <label className="flex flex-col gap-1">
-            <span>Passphrase</span>
-            <input
+          <div className="flex flex-col gap-1">
+            <label htmlFor={fieldId}>Passphrase</label>
+            <PassphraseInput
+              id={fieldId}
               name="passphrase"
               data-autofocus
-              type="password"
               autoComplete="current-password"
               className="rounded-md border border-neutral-300 px-3 py-2 dark:border-neutral-700 dark:bg-neutral-900"
             />
-          </label>
+          </div>
           <button type="submit" disabled={busy} className={primary}>
             Confirm
           </button>

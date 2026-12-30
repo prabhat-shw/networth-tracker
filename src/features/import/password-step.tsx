@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
+import { PassphraseInput } from "@/features/lock/passphrase-input";
 
 /**
  * Asks for a protected PDF's password (ADR-0098 §3, ADR-0107). The password lives only in
@@ -52,10 +53,10 @@ export function PasswordStep({
       <label htmlFor={id} className="font-medium">
         PDF password
       </label>
-      <input
+      <PassphraseInput
+        noun="password"
         ref={field}
         id={id}
-        type="password"
         autoComplete="off"
         spellCheck={false}
         value={password}
