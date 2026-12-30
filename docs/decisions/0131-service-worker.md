@@ -1,6 +1,6 @@
 # ADR-0131 — A service worker that loads the app offline
 
-**Status:** Accepted, §3 amended by #364, §1–3 by #365 · **Date:** 2026-12-24 · **Issue:** #353
+**Status:** Accepted, §3 amended by #364, §1–3 by #365, §1 by #368 (ADR-0133) · **Date:** 2026-12-24 · **Issue:** #353
 
 ## Context
 
@@ -14,9 +14,10 @@ session, vault and household key without the server: that is #355, not this deci
 1. **One worker, `/sw.js`, scope `/`, this origin only.** A request to any other origin, any
    non-GET and any `/api/` path is not touched: the browser handles it as if there were no
    worker. The rule is one pure function (`cacheRule` in `src/lib/service-worker.ts`),
-   unit-tested and copied into the worker's source. **Router data** (`RSC` header, #365) goes to
-   the network and is never kept; a failure, or no answer in 3 s, is a quick network error, so
-   Next falls back to a full load of the page, which the worker answers.
+   unit-tested and copied into the worker's source. **Router data** (`RSC` header) goes to the
+   network first and a live answer is never kept. A failure, or no answer in 3 s, gets the
+   screen's copy from install ([ADR-0133](0133-offline-screen-changes.md)); with no copy, or for a prefetch, a quick network error, so
+   Next falls back to a full load of the page, which the worker answers (#365).
 2. **What is cached:** every screen (`SCREENS`), fetched when the worker installs with the
    `/_next/static/` files its HTML names (`assetsIn`), best effort (#365); pages opened since,
    `/_next/static/*` and the app's own public files (icons, manifest). Never an API answer: household records, the vault, sessions and prices all

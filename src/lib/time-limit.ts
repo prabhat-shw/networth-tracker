@@ -6,6 +6,12 @@
 
 /** Session, vault, household list, wrap and sync's pull: answered in milliseconds at home. */
 export const STARTUP_LIMIT_MS = 4_000;
+/**
+ * The same calls once one of them found the server unreachable in this page (#368): every
+ * screen change asks again, and offline each would wait the full limit. Long enough for a
+ * server that is back to answer at home.
+ */
+export const KNOWN_DOWN_LIMIT_MS = 500;
 /** A push carries up to a batch of records, so its upload gets longer. */
 export const PUSH_LIMIT_MS = 15_000;
 

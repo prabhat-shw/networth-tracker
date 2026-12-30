@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { DemoBanner } from "@/features/version/demo-banner";
+import { NavigationProgress } from "@/features/version/navigation-progress";
 import { ServiceWorker } from "@/features/version/service-worker";
 import { UpdateBanner } from "@/features/version/update-banner";
 import "./globals.css";
@@ -34,6 +35,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <body>
         <DemoBanner />
+        <NavigationProgress />
         {children}
         <UpdateBanner />
         <ServiceWorker />
