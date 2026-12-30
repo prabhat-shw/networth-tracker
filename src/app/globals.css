@@ -32,6 +32,16 @@
   }
 }
 
+/*
+ * No pull to refresh (#369): a reload drops the in-memory key, so app lock asks again, and
+ * sync already runs by itself. The root's value applies to the viewport; inner scrollers
+ * (screens, sheets) keep their own default behaviour.
+ */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
 body {
   background-color: var(--page-bg);
   color: var(--page-fg);
