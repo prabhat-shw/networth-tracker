@@ -1,6 +1,6 @@
 # ADR-0132 — Unlocking without the server
 
-**Status:** Accepted, §2 and §6 amended by #364 · **Date:** 2026-12-24 · **Issue:** #355
+**Status:** Accepted, §2 and §6 amended by #364, §2 by #368 · **Date:** 2026-12-24 · **Issue:** #355
 
 ## Context
 
@@ -25,6 +25,8 @@ the device's records can't be seen without the home server.
    (#364: a VPN left connected makes requests hang, not fail). The session check is aborted then;
    vault, list and wrap read the copy if there is one, and a late answer still becomes the copy.
    With no copy they wait for the server. Sign-in calls have no limit (sending a code is slow).
+   Once one of them found the server unreachable, the next wait 500 ms, not 4 s, until the
+   server answers again (#368, [ADR-0133](0133-offline-screen-changes.md)): each screen change asks again.
 3. **The copy opens nothing by itself.** Unlocking still needs the passphrase, a passkey, the
    recovery kit or this device's slot; the household key is unwrapped and its sender checked
    by `resolveHousehold` exactly as online, sender fingerprint included (ADR-0030). A stolen copy is the server's

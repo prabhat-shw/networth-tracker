@@ -125,9 +125,11 @@ with a backup **and** the age private key sees:
   kinds in the same order; the E2E leak scan allows this database and searches it too
 - Service worker ([ADR-0131](decisions/0131-service-worker.md)): caches only this origin's pages, `/_next/static/` and
   public files, every screen saved at install with the hashed files its HTML names; never `/api/`, another origin, a
-  non-GET or router data, which goes to the network with a 3 s limit (`cacheRule`, unit-tested and copied into the
-  worker). Its own CSP allows `connect-src 'self'` and nothing else. Sign-out deletes every cache; the E2E checks the
-  cache holds no `/api/` answer and no email
+  non-GET or a live router answer, which goes to the network with a 3 s limit (`cacheRule`, unit-tested and copied
+  into the worker). Each screen's whole-tree router data is saved at install in its own cache, the same app shell in
+  Next's wire form, used offline so a screen change keeps the key in memory ([ADR-0133](decisions/0133-offline-screen-changes.md)).
+  Its own CSP allows `connect-src 'self'` and nothing else. Sign-out deletes every cache; the E2E checks the
+  cache holds no `/api/` answer and no email, router copies included
 - Device copy ([ADR-0132](decisions/0132-unlock-offline.md)): IndexedDB `nwt-kept` holds the server's last answers
   (signed-in id and email, vault wire form, household ids, wrapped HDK), read only when a fetch throws, gets no
   answer within 4 s, or a proxy answers 502/503/504; it opens nothing without an unlock, and the HDK's sender is checked as online. Deleted at

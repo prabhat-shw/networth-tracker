@@ -2,9 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IdentityVault } from "@/crypto/vault";
 import type { HouseholdApi } from "@/features/household/household-client";
 import type { FirstRunApi } from "@/features/onboarding/first-run";
-import { NoAnswer, STARTUP_LIMIT_MS } from "@/lib/time-limit";
+import {
+  KNOWN_DOWN_LIMIT_MS,
+  NoAnswer,
+  STARTUP_LIMIT_MS,
+} from "@/lib/time-limit";
 import {
   forgetKept,
+  forgetReachability,
   isUnreachable,
   keepIdentity,
   keptFirstRunApi,
@@ -15,6 +20,9 @@ import { chooseIdentity, type LiveSession } from "./kept-session";
 import { memoryKeptStore } from "./kept-store";
 
 const offline = () => Promise.reject(new TypeError("Failed to fetch"));
+
+// What a call learns about the server lasts for the page (#368): start each test afresh.
+afterEach(() => forgetReachability());
 const status = (n: number) => () => Promise.reject(new Error(`members: ${n}`));
 
 function api(over: Partial<HouseholdApi> = {}): HouseholdApi {
@@ -124,6 +132,50 @@ describe("a server that never answers (#364)", () => {
     wrap.answer("wrapped-hdk");
     await vi.advanceTimersByTimeAsync(0);
     expect(got).toBe("wrapped-hdk");
+  });
+
+  it("once a call found it unreachable, the next read the copy quickly, until it answers (#368)", async () => {
+    vi.useFakeTimers();
+    const store = memoryKeptStore();
+    store.entries.set("u1:wrap:h1", "kept-wrap");
+    let online = false;
+    const kept = keptHouseholdApi(
+      "u1",
+      api({
+        myWrap: () =>
+          online ? Promise.resolve("fresh-wrap") : new Promise(() => {}),
+      }),
+      store,
+    );
+    const timed = async () => {
+      let got: string | undefined;
+      kept.myWrap("h1").then((w) => {
+        got = w;
+      });
+      return {
+        after: async (ms: number) => {
+          await vi.advanceTimersByTimeAsync(ms);
+          return got;
+        },
+      };
+    };
+
+    // The first learns it the slow way.
+    const first = await timed();
+    expect(await first.after(KNOWN_DOWN_LIMIT_MS)).toBeUndefined();
+    expect(await first.after(STARTUP_LIMIT_MS)).toBe("kept-wrap");
+    // The next (a screen change) doesn't wait the full limit again.
+    const second = await timed();
+    expect(await second.after(KNOWN_DOWN_LIMIT_MS)).toBe("kept-wrap");
+
+    // Back: the answer wins within the short limit, and the full limit returns.
+    online = true;
+    const third = await timed();
+    expect(await third.after(0)).toBe("fresh-wrap");
+    online = false;
+    const fourth = await timed();
+    expect(await fourth.after(KNOWN_DOWN_LIMIT_MS)).toBeUndefined();
+    expect(await fourth.after(STARTUP_LIMIT_MS)).toBe("fresh-wrap");
   });
 });
 

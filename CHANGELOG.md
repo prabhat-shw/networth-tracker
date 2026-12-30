@@ -6,6 +6,9 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Fixed
+- Offline, moving to another screen took about 6 seconds with nothing on screen, then asked to
+  unlock again (#368). Screens now change without reloading, so the app stays unlocked; after the
+  first change offline they open at once, and a thin bar shows while a tapped link loads.
 - Pulling down on a screen reloaded the app, and with app lock on it asked to unlock again (#369).
   A pull-down no longer reloads; sync still runs by itself.
 - Accounts, Goals and the other screens didn't open offline unless you had opened them online

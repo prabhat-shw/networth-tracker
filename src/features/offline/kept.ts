@@ -9,7 +9,12 @@ import type {
   MyHouseholds,
 } from "@/features/household/household-client";
 import type { FirstRunApi } from "@/features/onboarding/first-run";
-import { NoAnswer, STARTUP_LIMIT_MS, within } from "@/lib/time-limit";
+import {
+  KNOWN_DOWN_LIMIT_MS,
+  NoAnswer,
+  STARTUP_LIMIT_MS,
+  within,
+} from "@/lib/time-limit";
 import { type KeptStore, keptStore } from "./kept-store";
 
 const SESSION = "session";
@@ -44,10 +49,22 @@ export function isSignedOut(error: unknown): boolean {
 }
 
 /**
+ * Set when a call found the server unreachable, cleared by its next answer (#368). Lives as
+ * long as the page: a screen change keeps it, a reload starts over.
+ */
+let knownDown = false;
+
+/** For tests: forget what earlier calls learned about the server. */
+export function forgetReachability(): void {
+  knownDown = false;
+}
+
+/**
  * Asks the server and keeps its answer, or reads the copy when the server can't be reached.
  * `save` gives the form to keep; `undefined` means the answer is "nothing", and drops the copy.
  * No answer within `STARTUP_LIMIT_MS` counts as unreachable when there is a copy to read; the
  * late answer, if it comes, still becomes the copy. With no copy, it waits for the answer.
+ * Once a call found the server unreachable, the limit is `KNOWN_DOWN_LIMIT_MS` until it answers.
  */
 async function keep<T>(
   store: KeptStore,
@@ -66,10 +83,21 @@ async function keep<T>(
       ).catch(() => {});
       return answer;
     });
+  // Any answer, even a refusal, means the server is there.
+  asked.then(
+    () => {
+      knownDown = false;
+    },
+    (e) => {
+      knownDown = isUnreachable(e);
+    },
+  );
+  const limit = knownDown ? KNOWN_DOWN_LIMIT_MS : STARTUP_LIMIT_MS;
   try {
-    return await within(STARTUP_LIMIT_MS, asked);
+    return await within(limit, asked);
   } catch (e) {
     if (!isUnreachable(e)) throw e;
+    knownDown = true;
     const kept = await store.get(key).catch(() => undefined);
     if (kept === undefined) {
       if (e instanceof NoAnswer) return asked;
