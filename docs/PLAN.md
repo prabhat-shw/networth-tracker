@@ -299,6 +299,7 @@ Each milestone is a handful of issues; each issue is one session.
 | **M7** | Long-tail coverage | Estimated values on read ([ADR-0113](decisions/0113-m7-estimated-values.md)): dated rate table, accrual for EPF/PPF/SSY/NSC/KVP/SCSS/FD/RD, NPS NAV universe, RSU/ESPP vesting, money lent + chit funds, vehicle depreciation; revalue reminders for property, insurance and valuables (surrender formulas out of scope); nominee gap alerts (#31) shipped early |
 | **M8** | Hardening & home deploy | Brief: [`phases/M8.md`](phases/M8.md). CSP + headers (#291), encrypted backups + **restore drill** (#292), dependency advisories (#294), security review incl. rate limits (#293), Tailscale production, phone install + offline (#349–#369), **v1.0**; succession packet (#32) shipped early |
 | **M9** | Backend v2 (learning) | Rust/Axum reimplementation of sync + price service behind the identical contract; parity proven by contract tests |
+| **M10** | Post-v1.0 | Modern look and feel (#370), stay unlocked across reloads (#371, ADR first), remove a member + rotate the household key (#340), social recovery (#112, ADR first), Sign in with Google (#93). Filed 2026-12-30; the owner sets its order against M9 once v1.0 ships |
 
 Features borrowed from other apps (#14) are placed per [ADR-0016](decisions/0016-features-borrowed-from-other-apps.md).
 
