@@ -6,6 +6,8 @@ semantic versioning (see ADR-0009). Entries are written from Conventional Commit
 ## [Unreleased]
 
 ### Fixed
+- Pulling down on a screen reloaded the app, and with app lock on it asked to unlock again (#369).
+  A pull-down no longer reloads; sync still runs by itself.
 - Accounts, Goals and the other screens didn't open offline unless you had opened them online
   first, so nothing could be edited without a connection (#365). Every screen now opens offline.
   A goal's page has a new address; old links still work.

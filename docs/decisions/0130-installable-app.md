@@ -19,6 +19,8 @@ until the owner asked for it during the first home setup (#347).
 5. **No install button of our own.** Browsers offer it, and the guide says where. The iPhone hint
    (ADR-0041) now says to add a way back in first.
 6. **Opening without a connection is separate** (#353): it needs a service worker, with its own risks.
+7. **No pull to refresh** (#369): `overscroll-behavior-y: contain` on `html` and `body`. A reload
+   drops the in-memory key, so app lock asks again, and sync already runs by itself.
 
 ## Consequences
 
